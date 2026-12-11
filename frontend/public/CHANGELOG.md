@@ -1,3 +1,11 @@
+## [1.0.12] - 2026-12-11
+
+### Fixed
+
+- Finding collections in "Collections to Create" no longer slows down toward the end, as movies without MediUX sets no longer have to be looked up again on every scan.
+
+---
+
 ## [1.0.11] - 2026-12-11
 
 ### Updated

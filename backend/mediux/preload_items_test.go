@@ -59,6 +59,13 @@ func TestTitlesWithoutSetsAreNotAsked(t *testing.T) {
 	if !cache.MediuxItems.CheckItemExists("movie", "1") || !cache.MediuxItems.CheckItemExists("show", "2") {
 		t.Fatal("the titles with sets weren't kept")
 	}
+	// Movie 3 is kept for its dates, without sets
+	if title, found := cache.MediuxItems.Title("movie", "3"); !found || title.HasSets || cache.MediuxItems.CheckItemExists("movie", "3") {
+		t.Errorf("movie 3 = %+v, %v, want kept without sets", title, found)
+	}
+	if movies, shows := cache.MediuxItems.GetCountMediuxItems(); movies != 2 || shows != 1 {
+		t.Errorf("counted %d movies and %d shows with sets, want 2 and 1", movies, shows)
+	}
 
 	// Movie 3 and collection 4 have no sets, so MediUX isn't asked
 	for _, title := range []struct{ family, id string }{{"movies", "3"}, {"collections", "4"}} {
@@ -87,15 +94,16 @@ func TestSkippedChunkAsksForEveryTitle(t *testing.T) {
 
 func TestHasNoSetsOnlyWithTheWholeIndex(t *testing.T) {
 	t.Cleanup(func() { cache.MediuxItems.StoreMediuxItems(nil, false) })
-	withSets := map[string]map[string]cache.MediuxTitle{"movie": {"1": {}}}
+	indexTitles := map[string]map[string]cache.MediuxTitle{"movie": {"1": {HasSets: true}, "3": {HasSets: false}}}
 
-	cache.MediuxItems.StoreMediuxItems(withSets, false)
-	if cache.MediuxItems.HasNoSets("movie", "2") {
+	cache.MediuxItems.StoreMediuxItems(indexTitles, false)
+	if cache.MediuxItems.HasNoSets("movie", "2") || cache.MediuxItems.HasNoSets("movie", "1") {
 		t.Error("a title missing from part of the index has no sets")
 	}
-	cache.MediuxItems.StoreMediuxItems(withSets, true)
-	if !cache.MediuxItems.HasNoSets("movie", "2") || cache.MediuxItems.HasNoSets("movie", "1") || cache.MediuxItems.HasNoSets("show", "2") {
-		t.Error("with the whole index, only movie 2 has no sets")
+	cache.MediuxItems.StoreMediuxItems(indexTitles, true)
+	if !cache.MediuxItems.HasNoSets("movie", "2") || !cache.MediuxItems.HasNoSets("movie", "3") ||
+		cache.MediuxItems.HasNoSets("movie", "1") || cache.MediuxItems.HasNoSets("show", "2") {
+		t.Error("with the whole index, only movies 2 and 3 have no sets")
 	}
 }
 

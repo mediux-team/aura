@@ -61,14 +61,17 @@ func loadTitleIndex(ctx context.Context) (counts map[string]int, Err logging.Log
 	titleIndex.nextRead = time.Now().Add(titleIndexRetry)
 	titleIndex.Unlock()
 
-	withSets := map[string]map[string]cache.MediuxTitle{}
+	// Titles without sets are kept too, so background jobs can reuse their details while they're unchanged
+	indexTitles := map[string]map[string]cache.MediuxTitle{}
+	counts = map[string]int{}
 	complete := true
 	for _, index := range titleIndexes {
-		withSets[index.itemType] = map[string]cache.MediuxTitle{}
+		indexTitles[index.itemType] = map[string]cache.MediuxTitle{}
 		skipped, Err := readIndex(ctx, index.path, func(titles []apiIndexTitle) {
 			for _, title := range titles {
+				indexTitles[index.itemType][strconv.Itoa(title.ID)] = cache.MediuxTitle{HasSets: title.HasSets, UpdatedAt: title.UpdatedAt, ArtworkUpdatedAt: title.ArtworkUpdatedAt}
 				if title.HasSets {
-					withSets[index.itemType][strconv.Itoa(title.ID)] = cache.MediuxTitle{UpdatedAt: title.UpdatedAt, ArtworkUpdatedAt: title.ArtworkUpdatedAt}
+					counts[index.itemType]++
 				}
 			}
 		})
@@ -77,17 +80,13 @@ func loadTitleIndex(ctx context.Context) (counts map[string]int, Err logging.Log
 		}
 		complete = complete && skipped == 0
 	}
-	cache.MediuxItems.StoreMediuxItems(withSets, complete)
+	cache.MediuxItems.StoreMediuxItems(indexTitles, complete)
 
 	titleIndex.Lock()
 	titleIndex.nextRead = time.Now().Add(titleIndexMaxAge)
 	titleIndex.lastRead = time.Now()
 	titleIndex.Unlock()
 
-	counts = map[string]int{}
-	for itemType, titles := range withSets {
-		counts[itemType] = len(titles)
-	}
 	return counts, logging.LogErrorInfo{}
 }
 

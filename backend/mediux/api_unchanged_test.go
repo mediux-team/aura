@@ -52,7 +52,7 @@ func unchangedServer(t *testing.T) *atomic.Int32 {
 // indexSays sets movie 1's dates in the title index, read just now
 func indexSays(updatedAt, artworkUpdatedAt string) {
 	cache.MediuxItems.StoreMediuxItems(map[string]map[string]cache.MediuxTitle{
-		"movie": {"1": {UpdatedAt: updatedAt, ArtworkUpdatedAt: artworkUpdatedAt}},
+		"movie": {"1": {HasSets: true, UpdatedAt: updatedAt, ArtworkUpdatedAt: artworkUpdatedAt}},
 	}, true)
 	titleIndex.Lock()
 	titleIndex.lastRead = time.Now()
@@ -98,6 +98,23 @@ func TestUnchangedTitlesAreReused(t *testing.T) {
 	}
 	if requests.Load() != 6 {
 		t.Errorf("%d requests, want the 304s restamped and reused", requests.Load())
+	}
+}
+
+func TestUnchangedTitlesWithoutSetsAreReused(t *testing.T) {
+	requests := unchangedServer(t)
+	cache.MediuxItems.StoreMediuxItems(map[string]map[string]cache.MediuxTitle{
+		"movie": {"1": {HasSets: false, UpdatedAt: "d1"}},
+	}, true)
+	titleIndex.Lock()
+	titleIndex.lastRead = time.Now()
+	titleIndex.Unlock()
+	_, _ = getAPI(testContext(), "/movies/1", nil, nil)
+
+	// A background job uses the kept details, like Collections to Create looking up each movie's collection
+	_, _ = getAPI(ReuseUnchanged(testContext()), "/movies/1", nil, nil)
+	if requests.Load() != 1 {
+		t.Errorf("%d requests, want the details of a title without sets reused", requests.Load())
 	}
 }
 
