@@ -397,10 +397,10 @@ function ImageViewer({
     image.language,
   ].filter(Boolean);
 
-  const copyURL = async () => {
+  const copyURL = async (within: HTMLElement) => {
     if (!image.original_url) return;
     try {
-      await copyText(image.original_url);
+      await copyText(image.original_url, within);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -458,7 +458,7 @@ function ImageViewer({
               <button
                 type="button"
                 className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white/10 px-3 text-sm text-white/90 ring-1 ring-white/15 transition-colors hover:bg-white/20 hover:text-white"
-                onClick={() => void copyURL()}
+                onClick={(e) => void copyURL(e.currentTarget.parentElement ?? e.currentTarget)}
               >
                 {copied ? <Check className="size-4" /> : <Link2 className="size-4" />}
                 {copied ? "Copied" : "Copy URL"}

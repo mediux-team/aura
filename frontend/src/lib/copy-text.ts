@@ -1,5 +1,6 @@
-// copyText copies text, falling back to the old way over plain http or when the clipboard is refused
-export async function copyText(text: string) {
+// copyText copies text, falling back to the old way over plain http or when the clipboard is refused.
+// Inside a window, pass an element in it, as a window only lets its own elements be selected.
+export async function copyText(text: string, within: HTMLElement = document.body) {
   if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(text);
@@ -13,7 +14,7 @@ export async function copyText(text: string) {
   textarea.setAttribute("readonly", "");
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
-  document.body.appendChild(textarea);
+  within.appendChild(textarea);
   textarea.select();
   const copied = document.execCommand("copy");
   textarea.remove();
