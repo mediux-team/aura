@@ -23,6 +23,7 @@
 
 - Fixed issue where opening a current image would cause a jump after loading.
 - Fixed issue where clicking the Copy button didn't work on some devices.
+- Fixed issue where aura would forget your followed and hidden creators when MediUX signed you out.
 
 ---
 

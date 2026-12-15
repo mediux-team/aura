@@ -214,6 +214,12 @@ func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
 				return migrationsPerformed, migrateErr
 			}
 			migrationsPerformed++
+		case 30:
+			migrateErr = migrate_30_to_31(ctx)
+			if migrateErr.Message != "" {
+				return migrationsPerformed, migrateErr
+			}
+			migrationsPerformed++
 		default:
 			logging.Event(ctx, logging.LevelError, fmt.Sprintf("No migration path for database version %d", v), nil)
 			return migrationsPerformed, logging.LogErrorInfo{Message: fmt.Sprintf("No migration path for database version %d", v)}

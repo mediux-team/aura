@@ -14,7 +14,7 @@ type GetFollowedAndHiddenCreators_Response struct {
 
 // GetFollowedAndHiddenCreators godoc
 // @Summary      Get Followed and Hidden MediUX Creators
-// @Description  The MediUX creators you follow or hide, with their username, avatar and whether they are followed or hidden. The list is kept for 5 minutes.
+// @Description  The MediUX creators you follow or hide. aura checks for changes every 5 minutes and uses the last saved list if MediUX signs it out.
 // @Tags         Mediux
 // @Accept       json
 // @Produce      json

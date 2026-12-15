@@ -223,6 +223,9 @@ func connectAccount(ctx context.Context, token tokenResponse) logging.LogErrorIn
 		connection.AvatarID = account.Avatar.ID
 	}
 
+	// Finish any relationship sync before changing accounts. The sync takes tokenMu for each page.
+	followHideMu.Lock()
+	defer followHideMu.Unlock()
 	tokenMu.Lock()
 	defer tokenMu.Unlock()
 	if Err := saveConnection(ctx, connection); Err.Message != "" {
@@ -259,12 +262,15 @@ func SignOut(ctx context.Context) logging.LogErrorInfo {
 	defer logAction.Complete()
 
 	signIn.Lock()
+	cancelling := signIn.pending != nil
 	if signIn.stop != nil {
 		signIn.stop()
 	}
 	signIn.pending, signIn.stop, signIn.lastError = nil, nil, ""
 	signIn.Unlock()
 
+	followHideMu.Lock()
+	defer followHideMu.Unlock()
 	tokenMu.Lock()
 	defer tokenMu.Unlock()
 	connection, found, Err := getConnection(ctx)
@@ -272,7 +278,8 @@ func SignOut(ctx context.Context) logging.LogErrorInfo {
 		logAction.SetErrorFromInfo(Err)
 		return *logAction.Error
 	}
-	if !found {
+	// Cancelling a reconnect leaves the previous account's saved creators in place.
+	if !found || (cancelling && connection.NeedsReconnect) {
 		return logging.LogErrorInfo{}
 	}
 	// MediUX forgets the sign in, aura signs out even when it can't reach MediUX

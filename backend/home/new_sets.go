@@ -64,7 +64,7 @@ type NewSet struct {
 // The creators you follow and hide on MediUX, replaced in tests
 var getFollowedAndHidden = mediux.GetFollowedAndHiddenCreators
 
-// hiddenCreators is the creators you hide on MediUX, lowercase, none when aura isn't signed in
+// hiddenCreators is the creators you hide on MediUX, lowercase
 func hiddenCreators(ctx context.Context) map[string]bool {
 	hidden := map[string]bool{}
 	creators, Err := getFollowedAndHidden(ctx)

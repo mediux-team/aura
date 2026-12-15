@@ -101,11 +101,12 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     onConnectionVerifiedChange?.(account !== null, account === null);
   }, [account, onConnectionVerifiedChange]);
 
-  // The creators followed and hidden on MediUX, once signed in
+  // Keep showing the saved lists while the account needs to reconnect.
   const connected = account?.connected === true;
+  const needsReconnect = account?.needs_reconnect === true;
   const [creators, setCreators] = useState<MediuxCreatorInfo[] | null>(null);
   useEffect(() => {
-    if (!connected) {
+    if (!connected && !needsReconnect) {
       setCreators(null);
       return;
     }
@@ -116,7 +117,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [connected]);
+  }, [connected, needsReconnect]);
   const byName = (a: MediuxCreatorInfo, b: MediuxCreatorInfo) => a.username.localeCompare(b.username);
   const following = creators?.filter((creator) => creator.follow).sort(byName) ?? null;
   const hidden = creators?.filter((creator) => creator.hide).sort(byName) ?? null;
@@ -233,7 +234,8 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
           <div className="flex flex-col gap-2">
             {account?.needs_reconnect && (
               <p className="text-sm text-destructive">
-                <MediuxLink /> signed aura out of {account.username}. Sign in again.
+                <MediuxLink /> signed aura out of {account.username}. aura keeps using your saved lists. Sign in again
+                to update them.
               </p>
             )}
             {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
@@ -246,14 +248,14 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         )}
       </PreferenceRow>
 
-      {connected && (
+      {(connected || needsReconnect) && (
         <>
           <PreferenceRow
             label="Following"
             help={
               <>
                 Creators you follow on <MediuxLink />. They&apos;re always favorite creators. Changes on MediUX show
-                here within 5 minutes.
+                here within 5 minutes while signed in.
               </>
             }
             stacked
@@ -271,7 +273,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
               <>
                 Creators you hide on <MediuxLink />. Their sets are hidden on the Media Item and Collection pages and
                 left out of new set alerts, and they&apos;re never used as favorite creators. Changes on MediUX show
-                here within 5 minutes.
+                here within 5 minutes while signed in.
               </>
             }
             stacked

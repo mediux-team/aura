@@ -5943,7 +5943,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The MediUX creators you follow or hide, with their username, avatar and whether they are followed or hidden. The list is kept for 5 minutes.",
+                "description": "The MediUX creators you follow or hide. aura checks for changes every 5 minutes and uses the last saved list if MediUX signs it out.",
                 "consumes": [
                     "application/json"
                 ],

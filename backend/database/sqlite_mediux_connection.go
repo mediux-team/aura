@@ -2,8 +2,10 @@ package database
 
 import (
 	"aura/logging"
+	"aura/models"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -33,7 +35,8 @@ CREATE TABLE IF NOT EXISTS MediuxConnection (
     access_expires TIMESTAMP,
     refresh_token TEXT NOT NULL DEFAULT '',
     connected_at TIMESTAMP,
-    needs_reconnect INTEGER NOT NULL DEFAULT 0
+    needs_reconnect INTEGER NOT NULL DEFAULT 0,
+    relationships TEXT
 );`
 
 func v22_CreateMediuxConnectionTable(ctx context.Context, conn *sql.DB) (Err logging.LogErrorInfo) {
@@ -88,11 +91,49 @@ VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
     user_id = excluded.user_id, username = excluded.username, avatar_id = excluded.avatar_id, scopes = excluded.scopes,
     access_token = excluded.access_token, access_expires = excluded.access_expires, refresh_token = excluded.refresh_token,
-    connected_at = excluded.connected_at, needs_reconnect = excluded.needs_reconnect;`,
+    connected_at = excluded.connected_at, needs_reconnect = excluded.needs_reconnect,
+    relationships = CASE WHEN user_id = excluded.user_id THEN relationships END;`,
 		connection.UserID, connection.Username, connection.AvatarID, connection.Scopes, connection.AccessToken,
 		connection.AccessExpires.UTC(), connection.RefreshToken, connection.ConnectedAt.UTC(), connection.NeedsReconnect)
 	if err != nil {
 		return logging.LogErrorInfo{Message: "Failed to save the MediUX connection", Detail: map[string]any{"error": err.Error()}}
+	}
+	return logging.LogErrorInfo{}
+}
+
+// GetMediuxRelationships returns nil before the first sync and an empty slice for a synced empty list.
+func GetMediuxRelationships(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	var data []byte
+	err := conn.QueryRowContext(ctx, "SELECT relationships FROM MediuxConnection WHERE id = 1 AND relationships IS NOT NULL").Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, logging.LogErrorInfo{}
+	}
+	var creators []models.MediuxCreatorInfo
+	if err == nil {
+		err = json.Unmarshal(data, &creators)
+	}
+	if err != nil {
+		return nil, logging.LogErrorInfo{Message: "Failed to read the saved MediUX creators", Help: err.Error()}
+	}
+	return creators, logging.LogErrorInfo{}
+}
+
+// SaveMediuxRelationships updates just the list, so a token refresh can't be overwritten.
+func SaveMediuxRelationships(ctx context.Context, creators []models.MediuxCreatorInfo) logging.LogErrorInfo {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return Err
+	}
+	data, err := json.Marshal(creators)
+	if err == nil {
+		_, err = conn.ExecContext(ctx, "UPDATE MediuxConnection SET relationships = ? WHERE id = 1", string(data))
+	}
+	if err != nil {
+		return logging.LogErrorInfo{Message: "Failed to save the MediUX creators", Help: err.Error()}
 	}
 	return logging.LogErrorInfo{}
 }

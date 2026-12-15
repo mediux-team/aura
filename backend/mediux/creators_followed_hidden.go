@@ -1,6 +1,7 @@
 package mediux
 
 import (
+	"aura/database"
 	"aura/logging"
 	"aura/models"
 	"context"
@@ -11,7 +12,7 @@ import (
 	"time"
 )
 
-// The followed and hidden creators are kept for a few minutes
+// How often to check MediUX for changes
 const followHideMaxAge = 5 * time.Minute
 
 // The most relationships MediUX sends in a page
@@ -33,7 +34,7 @@ var (
 	fetchFollowingHide = fetchFollowedAndHiddenCreators
 )
 
-// GetFollowedAndHiddenCreators returns the creators you follow and hide on MediUX, none when aura isn't signed in
+// GetFollowedAndHiddenCreators keeps using the last complete list if MediUX signs aura out or a refresh fails.
 func GetFollowedAndHiddenCreators(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 	followHideMu.Lock()
 	defer followHideMu.Unlock()
@@ -42,21 +43,45 @@ func GetFollowedAndHiddenCreators(ctx context.Context) ([]models.MediuxCreatorIn
 		return slices.Clone(followHideCreators), logging.LogErrorInfo{}
 	}
 
-	creators, Err := fetchFollowingHide(ctx)
-	if Err.Message != "" {
-		return creators, Err
+	ctx, action := logging.AddSubActionToContext(ctx, "Updating Followed and Hidden Creators", logging.LevelDebug)
+	defer action.Complete()
+	if followHideCreators == nil {
+		saved, Err := database.GetMediuxRelationships(ctx)
+		if Err.Message != "" {
+			action.AppendWarning("reading_saved_creators", Err.Message)
+		}
+		followHideCreators = saved
 	}
-	followHideCreators, followHideFetched = creators, time.Now()
-	return slices.Clone(creators), logging.LogErrorInfo{}
+	if followHideCreators != nil {
+		// A failed request must not turn a response with saved creators into an HTTP error.
+		action.FailuresAsWarnings()
+	}
+
+	creators, Err := fetchFollowingHide(ctx)
+	switch {
+	case Err.Message != "" && followHideCreators == nil:
+		return nil, Err
+	case Err.Message != "" || creators == nil:
+		action.SetOutcomef("using %d saved creators", len(followHideCreators))
+		if followHideCreators == nil {
+			followHideCreators = []models.MediuxCreatorInfo{}
+		}
+	default:
+		if Err := database.SaveMediuxRelationships(ctx, creators); Err.Message != "" {
+			action.AppendWarning("saving_creators", Err.Message)
+		}
+		followHideCreators = creators
+	}
+	followHideFetched = time.Now()
+	return slices.Clone(followHideCreators), logging.LogErrorInfo{}
 }
 
-// clearFollowedAndHidden gets the creators again next time, after signing in or out
+// Called with followHideMu held when the account changes.
 func clearFollowedAndHidden() {
-	followHideMu.Lock()
-	defer followHideMu.Unlock()
 	followHideCreators, followHideFetched = nil, time.Time{}
 }
 
+// A nil list means there was no authenticated result. Only a complete response can clear the saved list.
 func fetchFollowedAndHiddenCreators(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Fetching Followed and Hidden Creators", logging.LevelDebug)
 	defer logAction.Complete()
@@ -75,11 +100,16 @@ func fetchFollowedAndHiddenCreators(ctx context.Context) ([]models.MediuxCreator
 		signedIn, Err := getAccountAPI(ctx, "/relationships?"+query.Encode(), &page, &meta)
 		if Err.Message != "" {
 			logAction.SetErrorFromInfo(Err)
-			return creators, *logAction.Error
+			return nil, *logAction.Error
 		}
 		if !signedIn {
 			logAction.AppendResult("skipped", "aura isn't signed in to MediUX")
-			return creators, logging.LogErrorInfo{}
+			return nil, logging.LogErrorInfo{}
+		}
+		hasNext := meta.NextCursor != nil && *meta.NextCursor != ""
+		if page == nil || (hasNext && (len(page) == 0 || *meta.NextCursor == after)) {
+			logAction.SetError("MediUX returned an incomplete list of creators", "Try again later", nil)
+			return nil, *logAction.Error
 		}
 		for _, relationship := range page {
 			creator := models.MediuxCreatorInfo{
@@ -93,7 +123,7 @@ func fetchFollowedAndHiddenCreators(ctx context.Context) ([]models.MediuxCreator
 			}
 			creators = append(creators, creator)
 		}
-		if meta.NextCursor == nil || *meta.NextCursor == "" || len(page) == 0 {
+		if !hasNext {
 			break
 		}
 		after = *meta.NextCursor
