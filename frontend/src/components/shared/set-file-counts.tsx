@@ -1,5 +1,6 @@
 import { makePlural } from "@/helper/make_plural";
 
+import { isSingleItemSet } from "@/components/shared/asset-image";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -36,15 +37,20 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
   // aura only adds the library's item to an included item when it is in the library
   const inLibrary = (tmdbID: string) => !!includedItems?.[tmdbID]?.media_item?.rating_key;
 
+  // A count, like "2 Logos", without the 1 when the set is for one item
+  const single = isSingleItemSet(set.images);
+  const countLabel = (count: number, name: string, plural = makePlural(count, name)) =>
+    count === 1 && single ? name : `${count} ${plural}`;
+
   // How many logos, square art and thumbs the set has, like "2 Logos"
   const logoAndSquareArtCounts = () => {
     const logoCount = set.images.filter((img) => img.type === "logo").length;
     const squareArtCount = set.images.filter((img) => img.type === "square_art").length;
     const thumbCount = set.images.filter((img) => img.type === "thumb").length;
     return [
-      logoCount > 0 ? `${logoCount} ${makePlural(logoCount, "Logo")}` : "",
-      squareArtCount > 0 ? `${squareArtCount} Square Art` : "",
-      thumbCount > 0 ? `${thumbCount} ${makePlural(thumbCount, "Thumb")}` : "",
+      logoCount > 0 ? countLabel(logoCount, "Logo") : "",
+      squareArtCount > 0 ? countLabel(squareArtCount, "Square Art", "Square Art") : "",
+      thumbCount > 0 ? countLabel(thumbCount, "Thumb") : "",
     ].filter(Boolean);
   };
 
@@ -56,8 +62,8 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     const backdropCount = set.images?.filter((img) => img.type === "backdrop").length || 0;
 
     const parts: string[] = [];
-    if (posterCount > 0) parts.push(`${posterCount} ${makePlural(posterCount, "Poster")}`);
-    if (backdropCount > 0) parts.push(`${backdropCount} ${makePlural(backdropCount, "Backdrop")}`);
+    if (posterCount > 0) parts.push(countLabel(posterCount, "Poster"));
+    if (backdropCount > 0) parts.push(countLabel(backdropCount, "Backdrop"));
     parts.push(...logoAndSquareArtCounts());
     const primary = parts.join(" • ");
 
@@ -125,15 +131,13 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     const titlecardCount = set.images?.filter((img) => img.type === "titlecard").length || 0;
 
     const line1Parts: string[] = [];
-    if (posterCount > 0) line1Parts.push(`${posterCount} ${makePlural(posterCount, "Poster")}`);
-    if (backdropCount > 0) line1Parts.push(`${backdropCount} ${makePlural(backdropCount, "Backdrop")}`);
+    if (posterCount > 0) line1Parts.push(countLabel(posterCount, "Poster"));
+    if (backdropCount > 0) line1Parts.push(countLabel(backdropCount, "Backdrop"));
     line1Parts.push(...logoAndSquareArtCounts());
     const line2Parts: string[] = [];
-    if (seasonPosterCount > 0)
-      line2Parts.push(`${seasonPosterCount} ${makePlural(seasonPosterCount, "Season Poster")}`);
-    if (seasonBackdropCount > 0)
-      line2Parts.push(`${seasonBackdropCount} ${makePlural(seasonBackdropCount, "Season Backdrop")}`);
-    if (titlecardCount > 0) line2Parts.push(`${titlecardCount} ${makePlural(titlecardCount, "Titlecard")}`);
+    if (seasonPosterCount > 0) line2Parts.push(countLabel(seasonPosterCount, "Season Poster"));
+    if (seasonBackdropCount > 0) line2Parts.push(countLabel(seasonBackdropCount, "Season Backdrop"));
+    if (titlecardCount > 0) line2Parts.push(countLabel(titlecardCount, "Titlecard"));
 
     const missingFromSet: string[] = [];
     const missingFromServer: string[] = [];
