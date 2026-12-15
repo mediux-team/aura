@@ -1,16 +1,18 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
-import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
+import { setPageHref } from "@/helper/set-page-href";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import type { CreatorBoxset } from "@/services/mediux/creator-sets";
 import { ChevronDown, Download } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
 import { MediaCarousel } from "@/components/shared/media-carousel";
-import { ShowFullSetsDisplay } from "@/components/shared/show-full-set";
+import { SetImages, hasSeasonImages, setImageCounts } from "@/components/shared/set-images";
 import { Button } from "@/components/ui/button";
 
 import { cn } from "@/lib/cn";
@@ -311,16 +313,51 @@ export const RenderBoxsetDisplay = ({
         </button>
       )}
 
+      {/* Each set with its images */}
       {isOpen && (
-        <div className="mt-4">
-          <ShowFullSetsDisplay
-            baseSetInfo={set}
-            posterSets={set.sets || []}
-            includedItems={localIncludedItems}
-            dimNotFound={true}
-          />
+        <div className="mt-5 flex flex-wrap items-start gap-x-8 gap-y-8 max-sm:gap-x-3">
+          {(set.sets || []).map((posterSet) => (
+            <BoxsetSet key={posterSet.id} set={posterSet} includedItems={localIncludedItems ?? {}} />
+          ))}
         </div>
       )}
     </div>
   );
 };
+
+// BoxsetSet is one set in a box set, with a short header over its images
+function BoxsetSet({ set, includedItems }: { set: SetRef; includedItems: { [tmdb_id: string]: IncludedItem } }) {
+  // The set's page needs a library, from an item that's in yours
+  const itemInLibrary = set.item_ids.map((id) => includedItems[id]?.media_item).find((item) => item?.rating_key);
+  const updated = formatLastUpdatedDate(set.date_updated, set.date_created);
+  const counts = setImageCounts([set]);
+  // Sets with seasons or several movies take the full width, the others sit side by side
+  const wide = hasSeasonImages(set) || new Set((set.images ?? []).map((image) => image.item_tmdb_id)).size > 1;
+  return (
+    <section className={cn("flex max-w-full flex-col", wide ? "w-full" : "w-fit")}>
+      {/* As wide as the images. A small set's name is under its images, so the images line up. */}
+      <div className={cn("flex w-0 min-w-full flex-col gap-1", wide ? "mb-3" : "order-last mt-2")}>
+        {itemInLibrary ? (
+          <Link
+            to={setPageHref({
+              id: set.id,
+              type: set.type,
+              libraryTitle: itemInLibrary.library_title,
+              tmdbID: itemInLibrary.tmdb_id,
+              edition: itemInLibrary.edition,
+            })}
+            className="w-fit text-sm font-semibold hover:underline sm:text-base"
+          >
+            {set.title}
+          </Link>
+        ) : (
+          <span className="text-sm font-semibold sm:text-base">{set.title}</span>
+        )}
+        <span className="text-xs text-muted-foreground sm:text-sm" title={formatDateAndTime(set.date_updated)}>
+          {[...counts, `Updated ${updated.charAt(0).toLowerCase() + updated.slice(1)}`].join(" · ")}
+        </span>
+      </div>
+      <SetImages set={set} includedItems={includedItems} dimNotFound={true} compact />
+    </section>
+  );
+}

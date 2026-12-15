@@ -1,4 +1,5 @@
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import { GetSetByID } from "@/services/mediux/get-set-by-id";
 
 import { useEffect, useState } from "react";
@@ -6,12 +7,14 @@ import { useParams, useSearchParams } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
-import { ShowFullSetsDisplay } from "@/components/shared/show-full-set";
+import { SetHeader } from "@/components/shared/set-header";
+import { SetImages } from "@/components/shared/set-images";
 
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { BaseSetInfo, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 import type { TYPE_DB_SET_TYPE_OPTIONS } from "@/types/ui-options";
 
@@ -93,6 +96,33 @@ const SetPageContent = () => {
     };
   }, [stored.hasHydrated, setID, setType, libraryTitle, tmdbID, edition]);
 
+  // A show's seasons and episodes, to know which of them are in your library
+  const [seriesByID, setSeriesByID] = useState<{ [tmdb_id: string]: MediaItem["series"] }>({});
+  useEffect(() => {
+    if (!latest) return;
+    const shows = Object.entries(latest.includedItems).filter(
+      ([, item]) => item.media_item?.type === "show" && item.media_item.rating_key && !item.media_item.series
+    );
+    if (shows.length === 0) return;
+    let cancelled = false;
+    void Promise.all(
+      shows.map(async ([tmdbID, { media_item }]) => {
+        const details = await GetMediaItemDetails(
+          media_item.title,
+          media_item.rating_key,
+          media_item.library_title,
+          "item"
+        );
+        return [tmdbID, details.data?.media_item?.series] as const;
+      })
+    ).then((found) => {
+      if (!cancelled) setSeriesByID(Object.fromEntries(found.filter(([, series]) => series)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [latest]);
+
   // The stored set shows while the latest loads, when it's this set
   const shown: ShownSet | null =
     latest ??
@@ -111,13 +141,32 @@ const SetPageContent = () => {
     return <Loader className="mt-10" message={loading ? "Loading the set..." : "Set not found"} />;
   }
 
+  // The included items with their seasons and episodes, once they've loaded
+  const includedItems = Object.fromEntries(
+    Object.entries(shown.includedItems).map(([tmdbID, item]) =>
+      seriesByID[tmdbID]
+        ? [tmdbID, { ...item, media_item: { ...item.media_item, series: seriesByID[tmdbID] } }]
+        : [tmdbID, item]
+    )
+  );
+
+  if (shown.posterSets.length === 0) {
+    return (
+      <div className="flex flex-col items-center p-6 gap-4">
+        <ErrorMessage error={ReturnErrorMessage("This set has no images")} />
+      </div>
+    );
+  }
+
   return (
-    <ShowFullSetsDisplay
-      baseSetInfo={shown.baseInfo}
-      posterSets={shown.posterSets}
-      includedItems={shown.includedItems}
-      dimNotFound={true}
-    />
+    <div className="p-4 pb-10 lg:p-6">
+      <SetHeader baseSetInfo={shown.baseInfo} posterSets={shown.posterSets} includedItems={includedItems} />
+      {shown.posterSets.map((set) => (
+        <div key={set.id} className="mt-10">
+          <SetImages set={set} includedItems={includedItems} dimNotFound={true} />
+        </div>
+      ))}
+    </div>
   );
 };
 

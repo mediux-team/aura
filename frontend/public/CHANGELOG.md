@@ -9,6 +9,7 @@
 ### Updated
 
 - Removed "Special Season Poster" from the Download Defaults and Download Modal, as it is now included in the "Season Poster" type. You can still rename these specially under Save Images Locally.
+- The Set page has been redesigned to look more similar to other pages.
 
 ### Fixed
 
