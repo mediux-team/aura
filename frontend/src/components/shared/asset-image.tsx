@@ -1,5 +1,5 @@
 import type { CollectionItem } from "@/app/collections/page";
-import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
 import { decode, isBlurhashValid } from "blurhash";
@@ -412,7 +412,7 @@ function ImageInfo({
   const [copied, setCopied] = useState(false);
 
   const title = imageTitle(image, itemTitle);
-  const modified = image.modified ? formatLastUpdatedDate(image.modified, image.modified) : "";
+  const modified = image.modified ? formatDateAndTime(image.modified) : "";
   // Minor chips are left out on small backdrops and titlecards
   const chips = [
     { label: image.width && image.height ? `${image.width} × ${image.height}` : "", minor: false },
@@ -502,10 +502,10 @@ function ImageInfo({
         <div className={cn("flex gap-2", compact ? "items-center justify-between" : "flex-col items-stretch")}>
           {modified && (
             <span
-              className={cn("min-w-0 truncate text-[10px] text-white/60", compact && "hidden @[260px]:block")}
-              title={formatDateAndTime(image.modified)}
+              className={cn("min-w-0 text-[10px] text-white/60", compact && "hidden truncate @[260px]:block")}
+              title={`Modified ${modified}`}
             >
-              Modified {modified.charAt(0).toLowerCase() + modified.slice(1)}
+              {modified}
             </span>
           )}
           <div className={cn("flex shrink-0 items-center gap-1", compact && "ml-auto")}>
