@@ -2,6 +2,8 @@
 
 ### Fixed
 
+- Fixed issue for users previously on beta image with v30 migration.
+
 ---
 
 ## [1.1.0] - 2026-12-15
