@@ -17,6 +17,7 @@
 - The Saved Sets table now shows the selected image types under each set, like the Card View, with a thin separator between rows.
 - Set IDs on the Saved Items page are now right aligned for a cleaner look.
 - Removed the redundant Standalone label from standalone image cards on the Saved Items page.
+- Updated the frontend dependencies to latest versions for better security and performance.
 
 ### Fixed
 
