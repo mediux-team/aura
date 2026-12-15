@@ -421,8 +421,9 @@ function ImageViewer({
             src={fullLoaded ? src : thumbSrc}
             alt={imageName(image, itemTitle)}
             className={cn(
-              "max-h-full max-w-full rounded-md object-contain shadow-2xl",
-              aspect === "logo" && "bg-neutral-900 p-[3%]"
+              "max-h-full max-w-full rounded-md object-contain",
+              // A logo shows on the window's own background, with no box around it
+              aspect !== "logo" && "shadow-2xl"
             )}
             onClick={(e) => e.stopPropagation()}
           />
