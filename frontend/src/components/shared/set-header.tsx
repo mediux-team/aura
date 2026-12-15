@@ -20,8 +20,11 @@ import { Switch } from "@/components/ui/switch";
 import { H1 } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
+import { resizedImage } from "@/lib/image-sizes";
 import { mediuxImageURL } from "@/lib/mediux-image-url";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+
+import { useImageTheme } from "@/hooks/use-image-theme";
 
 import type { BaseSetInfo, ImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 
@@ -97,6 +100,19 @@ export function SetHeader({
     }
     return "";
   }, [posterSets, includedItems]);
+
+  // The page takes its colours from the poster, else the backdrop, else MediUX's accent for the poster's item, like an item's page
+  const themeImages = useMemo(() => {
+    const urls = [];
+    if (poster) {
+      const libraryTitle = includedItems[poster.item_tmdb_id]?.media_item?.library_title;
+      urls.push(resizedImage(mediuxImageURL(poster, undefined, libraryTitle), 640));
+    }
+    // Only aura's own images, as MediUX's can't be read for their colours
+    if (backdropURL.startsWith("/api/")) urls.push(backdropURL);
+    return urls;
+  }, [poster, backdropURL, includedItems]);
+  useImageTheme(themeImages, poster ? includedItems[poster.item_tmdb_id]?.mediux_info?.accent_color : undefined);
 
   const counts = setImageCounts(posterSets);
   const title = baseSetInfo.title;
