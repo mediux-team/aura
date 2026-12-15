@@ -134,6 +134,7 @@ SonarrRadarr.Applications[].Library: string
 SonarrRadarr.Applications[].Type: string
 SonarrRadarr.Applications[].URL: string
 TMDB.ApiToken: string
+UserPreferences.ApplyImages: bool
 UserPreferences.AutoDownloadNewItems: bool
 UserPreferences.AutoUpgradeSets: bool
 UserPreferences.DateFormat: string

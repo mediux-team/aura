@@ -25,6 +25,8 @@ import {
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 
+import { useSavesOnly } from "@/hooks/use-saves-only";
+
 import type { DBPosterSetDetail } from "@/types/database/db-poster-set";
 import type { DownloadHistoryEntry, DownloadQueueJob } from "@/types/database/download-queue";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -107,6 +109,8 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
 
   const isQueue = props.mode === "queue";
 
+  // With Apply Images to Media Server off, the images are only saved
+  const savesOnly = useSavesOnly();
   const mediaItem: MediaItem | undefined = isQueue ? props.job.item.media_item : undefined;
   const posterSets = isQueue ? (Array.isArray(props.job.item.poster_sets) ? props.job.item.poster_sets : []) : [];
 
@@ -254,6 +258,17 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
         ]
       : []),
     ...(source ? [{ key: "source", label: sourceLabel(source), tone: "muted" as const }] : []),
+    ...(isQueue && savesOnly
+      ? [
+          {
+            key: "saved-only",
+            label: "Saved only",
+            tone: "muted" as const,
+            title:
+              "Apply Images to Media Server is off, so the images are saved next to your media without applying them",
+          },
+        ]
+      : []),
     // A retry of a failed download
     ...(isQueue && props.job.item.retry
       ? [

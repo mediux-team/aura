@@ -4,9 +4,12 @@ import (
 	"aura/config"
 	"aura/logging"
 	"aura/mediaserver/ej"
+	"aura/mediaserver/localimage"
 	"aura/mediaserver/plex"
 	"aura/mediaserver/silo"
+	"aura/mediux"
 	"aura/models"
+	"aura/utils"
 	"context"
 	"fmt"
 )
@@ -261,6 +264,10 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 	if Err.Message != "" {
 		return Err
 	}
+	// With Apply Images off, the image is only saved next to your media
+	if !config.AppliesImages() {
+		return logging.LogErrorInfo{}
+	}
 
 	applyToOtherMediaServers(ctx, *item, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, imageFile)
@@ -278,11 +285,36 @@ func DownloadApplyImageToMainMediaServer(ctx context.Context, item *models.Media
 			return Err
 		}
 	}
-	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	msClient, Err := newMainMediaServerClient(&config.Current.MediaServer)
 	if Err.Message != "" {
 		return Err
 	}
+	if !config.AppliesImages() {
+		return saveImageOnly(ctx, msClient, item, imageFile)
+	}
 	return msClient.DownloadApplyImageToMediaItem(ctx, item, imageFile)
+}
+
+// Set in tests
+var (
+	newMainMediaServerClient = NewMediaServerClient
+	getImageForSave          = mediux.GetImage
+	saveImageLocally         = localimage.SaveImageLocally
+)
+
+// saveImageOnly saves the image next to your media without applying it, for Apply Images off
+func saveImageOnly(ctx context.Context, msClient MediaServerInterface, item *models.MediaItem, imageFile models.ImageFile) logging.LogErrorInfo {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Saving %s Image for %s without applying it", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)), logging.LevelDebug)
+	defer logAction.Complete()
+	imageData, imageType, Err := getImageForSave(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
+	if Err.Message != "" {
+		return Err
+	}
+	if Err := saveImageLocally(ctx, item, imageFile, imageData, imageType, msClient.GetMediaItemDetails); Err.Message != "" {
+		return Err
+	}
+	logAction.SetOutcome("saved only, Apply Images to Media Server is off")
+	return logging.LogErrorInfo{}
 }
 
 // ApplyCollectionImage applies a collection image on the main media server, once a download slot is free

@@ -1,6 +1,7 @@
 package downloadqueue
 
 import (
+	"aura/config"
 	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
@@ -321,6 +322,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				SeasonNumber:  r.Image.SeasonNumber,
 				EpisodeNumber: r.Image.EpisodeNumber,
 				Success:       r.Err.Message == "",
+				SavedOnly:     r.SavedOnly,
 			}
 			if r.Err.Message != "" {
 				setErrors = append(setErrors, fmt.Sprintf("%s: %s", utils.GetFileDownloadName(queueItem.MediaItem.Title, r.Image), r.Err.Message))
@@ -338,7 +340,9 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		failedCount += len(setFailed)
 		database.RecordDownloadEvent(ctx, event)
 		// Plex refreshes the item after the upload, which shouldn't apply the images again
-		recordApplied(queueItem.MediaItem, downloaded, time.Now())
+		if config.AppliesImages() {
+			recordApplied(queueItem.MediaItem, downloaded, time.Now())
+		}
 		downloadedSets[posterSet.ID] = len(downloaded) > 0
 		replacedApplied = append(replacedApplied, downloaded...)
 		posterApplied = posterApplied || appliedItemPoster(queueItem.MediaItem, downloaded)
@@ -414,6 +418,11 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 
 	finalize()
 
+	// Labels and tags are for images on the media server, with Apply Images off there are none
+	if !config.AppliesImages() {
+		return
+	}
+
 	// Handle any labels and tags asynchronously
 	followUp := logging.FollowUp(ctx)
 	go func() {
@@ -463,9 +472,12 @@ func saveSets(ctx context.Context, queueItem *models.DBSavedItem, downloadedSets
 	return true
 }
 
-// jobOutcome says what a job did, like "12 images applied, 1 failed"
+// jobOutcome says what a job did, like "12 images applied, 1 failed", or "saved only" with Apply Images off
 func jobOutcome(applied, failed, errors, warnings int) string {
 	text := fmt.Sprintf("%d images applied", applied)
+	if !config.AppliesImages() {
+		text = fmt.Sprintf("%d images saved only", applied)
+	}
 	if failed > 0 {
 		text += fmt.Sprintf(", %d failed", failed)
 	}
@@ -480,7 +492,7 @@ func jobOutcome(applied, failed, errors, warnings int) string {
 
 // setOutcome is what the job did with a set, for its notification
 func setOutcome(ctx context.Context, item models.MediaItem, set models.DBPosterSetDetail, applied, failed []models.ImageFile, errors, warnings []string) utils.DownloadOutcome {
-	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, Errors: errors, Warnings: warnings}
+	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, Errors: errors, Warnings: warnings, SavedOnly: !config.AppliesImages()}
 	if len(errors) > 0 {
 		next, retries := database.DownloadRetryState(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, set.ID)
 		if next != nil {

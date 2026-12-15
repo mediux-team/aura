@@ -1,6 +1,7 @@
 package downloadqueue
 
 import (
+	"aura/config"
 	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
@@ -176,7 +177,9 @@ func applyAssets(ctx, stop context.Context, queueItem *models.DBSavedItem, asset
 		event.AddImage(r.Image, r.Err.Message == "")
 	}
 	database.RecordDownloadEvent(ctx, event)
-	recordApplied(queueItem.MediaItem, result.applied, time.Now())
+	if config.AppliesImages() {
+		recordApplied(queueItem.MediaItem, result.applied, time.Now())
+	}
 	result.posterApplied = appliedItemPoster(queueItem.MediaItem, result.applied)
 	if result.stopped {
 		return result

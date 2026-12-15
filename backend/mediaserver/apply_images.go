@@ -12,9 +12,10 @@ import (
 
 // ImageResult is how an image's download went
 type ImageResult struct {
-	Image   models.ImageFile
-	Err     logging.LogErrorInfo
-	Stopped bool // Not downloaded, as the downloads were stopped first
+	Image     models.ImageFile
+	Err       logging.LogErrorInfo
+	Stopped   bool // Not downloaded, as the downloads were stopped first
+	SavedOnly bool // Saved next to your media without applying it, as Apply Images to Media Server is off
 }
 
 // ImageUpdate is sent when an image starts downloading, and when it finishes
@@ -147,6 +148,7 @@ func applyOneImage(ctx, stop context.Context, item models.MediaItem, image model
 		}()
 		result.Err = apply(ctx, &copy, image)
 	}()
+	result.SavedOnly = result.Err.Message == "" && !config.AppliesImages()
 	update(ImageUpdate{Image: image, Finished: true, Failed: result.Err.Message != ""})
 
 	if copy.RatingKey != item.RatingKey {

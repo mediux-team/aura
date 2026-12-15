@@ -227,6 +227,7 @@ export interface AppConfigUserPreferences {
   home_page?: string; // The page aura opens on
   date_format?: DateFormat; // How pages show dates
   time_format?: TimeFormat; // How pages show times
+  apply_images?: boolean; // Whether downloads apply images to the media servers, only off while Save Images Locally is on
 }
 
 // How pages show dates: the browser's, 12/31/2026, 31/12/2026 or 2026-12-31

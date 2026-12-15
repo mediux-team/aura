@@ -262,6 +262,30 @@ func reApplyNow(item PlexRefreshedItem) {
 	flushPlexRefreshBatches()
 }
 
+func TestPlexRefreshSkipsWithApplyImagesOff(t *testing.T) {
+	saved := []models.DBSavedItem{savedItem("3", "movie", savedSet("set-3", "someone", "movie", false, models.SelectedTypes{Poster: true}))}
+	saved[0].MediaItem.RatingKey = "key-3"
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{{ID: "poster-3", Type: "poster", ItemTMDB_ID: "3"}}
+	queued := setupUpgradeTest(t, nil, &saved)
+	oldConfig := config.Current
+	t.Cleanup(func() { config.Current = oldConfig })
+	config.Current.UserPreferences.ApplyImages = false
+	config.Current.Images.SaveImagesLocally.Enabled = true
+
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 0 {
+		t.Errorf("queued = %+v, want nothing with Apply Images off", *queued)
+	}
+
+	// Without saving locally, images are always applied
+	config.Current.Images.SaveImagesLocally.Enabled = false
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 {
+		t.Errorf("queued = %d jobs, want one with Save Images Locally off", len(*queued))
+	}
+}
+
 func TestPlexRefreshesOfAnItemGoInOneJob(t *testing.T) {
 	season, first, second := 1, 1, 2
 	saved := []models.DBSavedItem{savedItem("7", "show", savedSet("cards", "someone", "show", false, models.SelectedTypes{Titlecard: true}))}

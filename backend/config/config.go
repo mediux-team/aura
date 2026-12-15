@@ -369,4 +369,11 @@ type Config_UserPreferences struct {
 	RotateSearchHints                bool                      `json:"rotate_search_hints" yaml:"RotateSearchHints"`                                  // Whether the search bar's placeholder cycles through what it searches. Defaults to true.
 	DateFormat                       string                    `json:"date_format" yaml:"DateFormat"`                                                 // How pages show dates, one of DateFormats. auto follows the browser. Defaults to auto.
 	TimeFormat                       string                    `json:"time_format" yaml:"TimeFormat"`                                                 // How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.
+	ApplyImages                      bool                      `json:"apply_images" yaml:"ApplyImages"`                                               // Whether downloads apply images to the media servers. Only off while Save Images Locally is on. Defaults to true.
+}
+
+// AppliesImages is whether downloads apply images to the media servers.
+// They always do when Save Images Locally is off, as the images would go nowhere.
+func AppliesImages() bool {
+	return Current.UserPreferences.ApplyImages || !Current.Images.SaveImagesLocally.Enabled
 }

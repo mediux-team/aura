@@ -8,4 +8,5 @@ type ImageDownloadResult struct {
 	EpisodeNumber *int   `json:"episode_number,omitempty"`
 	Success       bool   `json:"success"`
 	FailureReason string `json:"failure_reason,omitempty"`
+	SavedOnly     bool   `json:"saved_only,omitempty"` // Saved next to your media without applying it, as Apply Images to Media Server is off
 }

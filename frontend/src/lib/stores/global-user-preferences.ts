@@ -45,6 +45,7 @@ interface UserPreferences {
   homePage: HomePage; // The page aura opens on
   dateFormat: DateFormat; // How pages show dates
   timeFormat: TimeFormat; // How pages show times
+  applyImages: boolean; // Downloads apply images to the media servers, only off while Save Images Locally is on
 }
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
@@ -88,6 +89,7 @@ interface UserPreferencesStore extends UserPreferences {
   setHomePage: (homePage: HomePage) => void;
   setDateFormat: (dateFormat: DateFormat) => void;
   setTimeFormat: (timeFormat: TimeFormat) => void;
+  setApplyImages: (applyImages: boolean) => void;
   // Apply the preferences from the aura config, without saving them again
   applyServerPreferences: (preferences: UserPreferences) => void;
   hasHydrated: boolean;
@@ -114,6 +116,7 @@ const defaultPreferences = (): UserPreferences => ({
   homePage: DEFAULT_HOME_PAGE,
   dateFormat: "auto",
   timeFormat: "auto",
+  applyImages: true,
 });
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
@@ -135,6 +138,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   home_page: preferences.homePage,
   date_format: preferences.dateFormat,
   time_format: preferences.timeFormat,
+  apply_images: preferences.applyImages,
 });
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
@@ -156,6 +160,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   homePage: isHomePage(preferences.home_page) ? preferences.home_page : DEFAULT_HOME_PAGE,
   dateFormat: isDateFormat(preferences.date_format) ? preferences.date_format : "auto",
   timeFormat: isTimeFormat(preferences.time_format) ? preferences.time_format : "auto",
+  applyImages: preferences.apply_images ?? true,
 });
 
 const preferencesEqual = (a: UserPreferences, b: UserPreferences) =>
@@ -289,6 +294,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ timeFormat });
         queueServerSave();
       },
+      setApplyImages: (applyImages: boolean) => {
+        set({ applyImages });
+        queueServerSave();
+      },
       applyServerPreferences: (preferences: UserPreferences) => set(preferences),
       saveStatus: "idle",
       saveError: undefined,
@@ -320,6 +329,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         homePage: state.homePage,
         dateFormat: state.dateFormat,
         timeFormat: state.timeFormat,
+        applyImages: state.applyImages,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -361,6 +371,7 @@ const syncFromServer = () => {
     homePage: isHomePage(store.homePage) ? store.homePage : DEFAULT_HOME_PAGE,
     dateFormat: isDateFormat(store.dateFormat) ? store.dateFormat : "auto",
     timeFormat: isTimeFormat(store.timeFormat) ? store.timeFormat : "auto",
+    applyImages: store.applyImages ?? true,
   };
 
   let synced: boolean;

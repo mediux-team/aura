@@ -16,6 +16,8 @@ import { HOME_PAGE_OPTIONS, isHomePage } from "@/lib/home-page";
 import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
+import { useSavesLocally } from "@/hooks/use-saves-only";
+
 import type { DateFormat, TimeFormat } from "@/types/config/config";
 import {
   DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
@@ -83,6 +85,11 @@ export function UserPreferencesCard() {
   const hasCollections = useHasCollections();
 
   const { densityStep, setDensityStep } = useViewDensity();
+
+  const applyImages = useUserPreferencesStore((state) => state.applyImages);
+  const setApplyImages = useUserPreferencesStore((state) => state.setApplyImages);
+  // Images are only saved when there's a folder to save them in
+  const savesLocally = useSavesLocally();
 
   const simultaneousDownloads = useUserPreferencesStore((state) => state.simultaneousDownloads);
   const setSimultaneousDownloads = useUserPreferencesStore((state) => state.setSimultaneousDownloads);
@@ -157,6 +164,20 @@ export function UserPreferencesCard() {
             className="w-64 max-sm:w-full"
           />
         </PreferenceRow>
+        <PreferenceSwitch
+          label="Apply Images to Media Server"
+          description={
+            !savesLocally
+              ? "Always on while Save Images Locally is off, as the images would go nowhere."
+              : applyImages
+                ? "Images are saved next to your media and applied to your media servers."
+                : "Images are only saved next to your media. Your media servers aren't changed."
+          }
+          help="Turn it off to let your media server pick up the saved files itself. Labels, tags and the Plex Event Listener's re-apply are skipped while it's off. Collection images are still applied."
+          checked={applyImages || !savesLocally}
+          disabled={!savesLocally}
+          onCheckedChange={setApplyImages}
+        />
       </PreferenceCard>
 
       <PreferenceCard icon={MousePointerClick} title="Download Window" description="What's turned on when it opens.">

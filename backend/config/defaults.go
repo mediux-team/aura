@@ -128,6 +128,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		RotateSearchHints:                true,
 		DateFormat:                       DateFormats[0],
 		TimeFormat:                       TimeFormats[0],
+		ApplyImages:                      true,
 	}
 }
 

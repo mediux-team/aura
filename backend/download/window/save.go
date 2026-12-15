@@ -3,6 +3,7 @@ package downloadwindow
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
@@ -91,7 +92,8 @@ func Save(ctx context.Context, req SaveRequest) (models.DBSavedItem, logging.Log
 	}()
 	database.RecordDownloadEvent(ctx, downloadWindowEvent(req, fullSet))
 
-	if req.AddToDBOnly {
+	// Labels and tags are for images on the media server, with Apply Images off there are none
+	if req.AddToDBOnly || !config.AppliesImages() {
 		return saveItem, logging.LogErrorInfo{}
 	}
 

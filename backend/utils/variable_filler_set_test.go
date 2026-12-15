@@ -118,9 +118,15 @@ func TestTemplateVarsSonarrSet(t *testing.T) {
 		}
 	}
 
+	// With Apply Images off, Sonarr's titlecards are saved
+	vars := TemplateVars_SonarrSet(item, queued("Upgrade", episode(1, 3)), DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}, SavedOnly: true})
+	if vars["ReasonTitle"] != "1 Image Saved Again" || !strings.HasPrefix(vars["Reason"], "Sonarr upgraded Season 1 Episode 3's file, so aura saved its titlecard again.") {
+		t.Errorf("saved only title %q, reason %q", vars["ReasonTitle"], vars["Reason"])
+	}
+
 	// Nothing applied, and it isn't tried again
 	set := queued("Upgrade", episode(1, 1))
-	vars := TemplateVars_SonarrSet(item, set, DownloadOutcome{Failed: []models.ImageFile{episode(1, 1)}, FailedReasons: []string{"failed"}, Errors: []string{"S01E01 Titlecard: failed"}})
+	vars = TemplateVars_SonarrSet(item, set, DownloadOutcome{Failed: []models.ImageFile{episode(1, 1)}, FailedReasons: []string{"failed"}, Errors: []string{"S01E01 Titlecard: failed"}})
 	if vars["ReasonTitle"] != "1 Image Failed to Apply Again" || !strings.HasSuffix(vars["Reason"], "Retry it from the Failed tab on the Download Queue page.") || !strings.HasPrefix(vars["Result"], "Error") || vars["ImageName"] != "S01E01 Titlecard" {
 		t.Errorf("vars = %+v, want the error", vars)
 	}
@@ -133,6 +139,12 @@ func TestTemplateVarsDownloadQueue(t *testing.T) {
 	vars := TemplateVars_DownloadQueue(item, models.DBPosterSetDetail{}, DownloadOutcome{Applied: images})
 	if vars["ReasonTitle"] != "Set Applied" || vars["Reason"] != "All 3 images were applied." {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+
+	// With Apply Images off, the images are saved
+	vars = TemplateVars_DownloadQueue(item, models.DBPosterSetDetail{}, DownloadOutcome{Applied: images, SavedOnly: true})
+	if vars["ReasonTitle"] != "Set Saved" || vars["Reason"] != "All 3 images were saved." {
+		t.Errorf("saved only reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 
 	failed := DownloadOutcome{Applied: images[:1], Failed: images[1:], Errors: []string{"Backdrop: 502", "Poster: 502"}, Warnings: []string{"slow"}, Retrying: true}

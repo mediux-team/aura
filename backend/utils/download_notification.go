@@ -21,6 +21,15 @@ type DownloadOutcome struct {
 	GaveUp        bool          // aura retried as many times as it does, and won't again
 	Tries         int           // How many times aura retried it, when it gave up
 	Redownload    bool          // It isn't retried, it's downloaded again from its set, like a collection's images
+	SavedOnly     bool          // The images were saved next to your media without applying them, as Apply Images to Media Server is off
+}
+
+// appliedWord is "applied", or "saved" when the images were only saved
+func (o DownloadOutcome) appliedWord() string {
+	if o.SavedOnly {
+		return "saved"
+	}
+	return "applied"
 }
 
 // Empty is whether nothing was applied and nothing failed, which doesn't send a notification
@@ -156,11 +165,15 @@ func setVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o Dow
 
 // TemplateVars_DownloadQueue is the variables of a set from the Download window, Add to Queue, Upgrades, Retry or Redownload
 func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	success := "The image was applied."
+	success := "The image was " + o.appliedWord() + "."
 	if len(o.Applied) != 1 {
-		success = fmt.Sprintf("All %d images were applied.", len(o.Applied))
+		success = fmt.Sprintf("All %d images were %s.", len(o.Applied), o.appliedWord())
 	}
-	return setVars(mediaItem, setItem, o, "Set Applied", success)
+	title := "Set Applied"
+	if o.SavedOnly {
+		title = "Set Saved"
+	}
+	return setVars(mediaItem, setItem, o, title, success)
 }
 
 // TemplateVars_DownloadWindow is the variables of a set from the Download window
@@ -645,10 +658,12 @@ func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 	images := slices.Concat(o.Applied, o.Failed)
 	upgrade := sonarrUpgrade(setItem)
 	words := downloadedWords
-	if upgrade {
+	if upgrade && o.SavedOnly {
+		words = savedAgainWords
+	} else if upgrade {
 		words = appliedAgainWords
 	}
-	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade, "applied"), words)
+	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade, o.appliedWord()), words)
 	vars["ImageName"] = strings.Join(imageNames(mediaItem, images), ", ")
 	types := []string{}
 	for _, image := range images {

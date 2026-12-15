@@ -351,6 +351,10 @@ func setCachedRefreshedMediaItem(item models.MediaItem) {
 }
 
 func reApplySavedImages(item PlexRefreshedItem) {
+	// With Apply Images off, aura doesn't put images on Plex, Plex uses the saved files
+	if !config.AppliesImages() {
+		return
+	}
 	logCtx, ld := logging.CreateLoggingContext(context.Background(), "Plex Event Listener")
 	logAction := ld.AddAction("Re-Apply Saved Images After Metadata Refresh", logging.LevelInfo)
 	logCtx = logging.WithCurrentAction(logCtx, logAction)

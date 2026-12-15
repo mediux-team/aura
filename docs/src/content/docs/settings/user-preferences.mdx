@@ -43,6 +43,17 @@ The Download Queue also downloads this many sets at once, each with this many im
 
 MediUX can take a few seconds to send an image it hasn't sent in a while, so downloading several at once is faster. More at once puts more load on MediUX. If MediUX says aura is sending too many requests, aura waits and tries again.
 
+### Apply Images to Media Server
+
+On by default. Turn it off to only save the images next to your media, and let your media server pick up the files itself. It can only be turned off while [Save Images Locally](/aura/settings/images/#save-images-locally) is on, otherwise the images would go nowhere.
+
+While it's off:
+
+- Every download, Auto Download and Sonarr download saves the images without applying them, on your main and other media servers. The Download Queue shows **Saved only**, and notifications say the images were saved.
+- Labels and tags aren't added.
+- The Plex Event Listener doesn't apply images again after Plex refreshes an item.
+- Collection images are still applied, as they aren't saved as files.
+
 ## Download Window
 
 What's turned on for each item when the download window opens. You can still change them for each download.
@@ -154,6 +165,7 @@ UserPreferences:
     4K Movies:
       - poster
   SimultaneousDownloads: 3
+  ApplyImages: true
   HomePage: dashboard
   DateFormat: auto
   TimeFormat: auto
@@ -174,6 +186,7 @@ UserPreferences:
 
 - **`LibraryDownloadDefaults`** is each library's own image types, by its name on the main media server. Collection images aren't set per library, they always come from `DownloadDefaults`.
 - **`DateFormat`** is one of `auto`, `mdy`, `dmy` or `ymd`. **`TimeFormat`** is one of `auto`, `12h` or `24h`.
+- **`ApplyImages`** is only used while `SaveImagesLocally` is on.
 - **`HomePage`** is one of `dashboard`, `media_items`, `collections`, `saved_sets`, `settings`, `logs` or `jobs`.
 - View density is saved in your browser, not the config file.
 

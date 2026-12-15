@@ -403,6 +403,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Apply Images to Media Server",
+    description: "Download images without applying them, saving them next to your media only",
+    keywords: ["apply", "save only", "download only", "local", "media server", "folder"],
+    configPath: "apply_images",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Rotating Search Hints",
     description: "Cycle what the search bar searches in its placeholder",
     keywords: ["search", "placeholder", "rotating", "animation", "hint", "text"],

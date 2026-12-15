@@ -64,6 +64,8 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { downloadDefaultsFor, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
+import { useSavesOnly } from "@/hooks/use-saves-only";
+
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
 import type { DownloadQueueProgress } from "@/types/database/download-queue";
 import type { MediaItem, SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
@@ -552,6 +554,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   const [followingQueue, setFollowingQueue] = useState(false);
   const [queuingDone, setQueuingDone] = useState(false);
   const defaultAddToDBOnly = useUserPreferencesStore((state) => state.defaultAddToDBOnly);
+  // With Apply Images to Media Server off, the images are only saved next to your media
+  const savesOnly = useSavesOnly();
   const autoUpgradeSets = useUserPreferencesStore((state) => state.autoUpgradeSets);
   const defaultAutoUpgrade = useUserPreferencesStore((state) => state.defaultAutoUpgrade);
 
@@ -2180,6 +2184,14 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                           ·
                         </span>
                         <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
+                        {savesOnly && (
+                          <>
+                            <span aria-hidden="true" className="hidden sm:inline">
+                              ·
+                            </span>
+                            <span>Saved only, not applied</span>
+                          </>
+                        )}
                       </span>
                     )}
                   <div className="ml-auto flex shrink-0 gap-2">

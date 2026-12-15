@@ -92,5 +92,6 @@ export const defaultAppConfig = (): AppConfig =>
       home_page: "dashboard",
       date_format: "auto",
       time_format: "auto",
+      apply_images: true,
     },
   }) satisfies AppConfig;
