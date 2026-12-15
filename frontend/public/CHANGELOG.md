@@ -8,6 +8,10 @@
 
 - Made the Posters on the Sets page a little bigger.
 
+### Fixed
+
+- Fixed issue where opening a current image would cause a jump after loading.
+
 ---
 
 ## [1.1.1] - 2026-12-15

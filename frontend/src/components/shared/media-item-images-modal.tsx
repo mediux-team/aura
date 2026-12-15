@@ -123,7 +123,8 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
 
       {/* The image nearly full size, on top of the window */}
       <Dialog open={largeImage !== null} onOpenChange={(open) => !open && setLargeImage(null)}>
-        <DialogContent className="flex w-auto max-w-[96vw] flex-col gap-3 p-3 sm:max-w-[96vw] sm:p-4">
+        {/* Centered with margins, so it can be as wide as the screen and not half of it */}
+        <DialogContent className="inset-x-0 mx-auto flex w-fit max-w-[96vw] translate-x-0 flex-col gap-3 p-3 sm:max-w-[96vw] sm:p-4">
           <DialogTitle className="truncate pr-8 text-sm font-medium sm:text-base">{largeImage?.title}</DialogTitle>
           <DialogDescription className="sr-only">The image on your media server now</DialogDescription>
           {largeImage && (
@@ -132,9 +133,12 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
               alt={largeImage.title}
               width={largeImage.wide ? 1600 : 1000}
               height={largeImage.wide ? 900 : 1500}
+              // Its full size before it loads, so the window opens at that size instead of growing when it arrives
               className={cn(
-                "h-auto w-auto rounded-md object-contain",
-                largeImage.wide ? "max-h-[80vh] max-w-[calc(96vw-2rem)]" : "max-h-[82vh] max-w-[calc(96vw-2rem)]"
+                "rounded-md object-contain",
+                largeImage.wide
+                  ? "aspect-video h-auto w-[min(calc(96vw-2rem),calc(80vh*16/9))]"
+                  : "aspect-[2/3] h-[min(82vh,calc((96vw-2rem)*1.5))] w-auto"
               )}
             />
           )}
