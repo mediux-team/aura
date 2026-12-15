@@ -255,26 +255,31 @@ export function MediaCarousel({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <Avatar className="h-5 w-5 rounded-full">
-              <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} className="h-5 w-5" />
-              <AvatarFallback>
-                <User className="h-3.5 w-3.5" />
-              </AvatarFallback>
-            </Avatar>
-            <Link
-              to={`/creator/${set.creator}`}
-              className="font-medium text-foreground/90 hover:underline cursor-pointer truncate"
-            >
-              {set.creator}
-            </Link>
-            <FavoriteRankBadge username={set.creator} />
-            <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
-              ·
-            </span>
-            <span className={cn(tileCard && "sm:w-full")}>
-              Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
-            </span>
+          {/* The dot before Updated is cut off when Updated wraps onto its own line, like DotList */}
+          <div className="overflow-hidden text-sm text-muted-foreground">
+            <div className="-ml-[1.25em] flex flex-wrap items-center gap-y-1">
+              <span className="flex min-w-0 items-center gap-2 pl-[1.25em]">
+                <Avatar className="h-5 w-5 rounded-full">
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} className="h-5 w-5" />
+                  <AvatarFallback>
+                    <User className="h-3.5 w-3.5" />
+                  </AvatarFallback>
+                </Avatar>
+                <Link
+                  to={`/creator/${set.creator}`}
+                  className="font-medium text-foreground/90 hover:underline cursor-pointer truncate"
+                >
+                  {set.creator}
+                </Link>
+                <FavoriteRankBadge username={set.creator} />
+              </span>
+              <span className={cn("whitespace-nowrap", tileCard && "sm:w-full")}>
+                <span aria-hidden="true" className="inline-block w-[1.25em] text-center">
+                  ·
+                </span>
+                Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
+              </span>
+            </div>
           </div>
 
           {mediaItem && mediaItem.rating_key && mediaItem.title ? (

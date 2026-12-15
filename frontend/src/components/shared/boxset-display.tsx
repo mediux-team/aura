@@ -354,7 +354,10 @@ function BoxsetSet({ set, includedItems }: { set: SetRef; includedItems: { [tmdb
           <span className="text-sm font-semibold sm:text-base">{set.title}</span>
         )}
         <span className="text-xs text-muted-foreground sm:text-sm" title={formatDateAndTime(set.date_updated)}>
-          {[...counts, `Updated ${updated.charAt(0).toLowerCase() + updated.slice(1)}`].join(" · ")}
+          {[
+            ...counts.map((count) => count.label),
+            `Updated ${updated.charAt(0).toLowerCase() + updated.slice(1)}`,
+          ].join(" · ")}
         </span>
       </div>
       <SetImages set={set} includedItems={includedItems} dimNotFound={true} compact />

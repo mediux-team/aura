@@ -29,15 +29,18 @@ const TYPE_NAMES: [type: string, one: string, many: string][] = [
 ];
 
 // setImageCounts is how many images of each type the sets have, like "10 Season Posters"
-export function setImageCounts(sets: SetRef[]): string[] {
+// A show's season images, which start their own line of counts on a phone
+export const SEASON_IMAGE_TYPES = ["season_poster", "season_backdrop", "titlecard"];
+
+export function setImageCounts(sets: SetRef[]): { type: string; label: string }[] {
   const images = sets.flatMap((set) => set.images ?? []);
   // A set for one item has one of most types, so those leave out the 1
   const single = isSingleItemSet(images);
   return TYPE_NAMES.flatMap(([type, one, many]) => {
     const count = images.filter((image) => image.type === type).length;
     if (count === 0) return [];
-    if (count === 1) return [single ? one : `1 ${one}`];
-    return [`${formatNumber(count)} ${many}`];
+    const label = count === 1 ? (single ? one : `1 ${one}`) : `${formatNumber(count)} ${many}`;
+    return [{ type, label }];
   });
 }
 

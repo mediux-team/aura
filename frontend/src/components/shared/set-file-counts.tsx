@@ -1,6 +1,7 @@
 import { makePlural } from "@/helper/make_plural";
 
 import { isSingleItemSet } from "@/components/shared/asset-image";
+import { DotList } from "@/components/shared/dot-list";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -65,7 +66,7 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     if (posterCount > 0) parts.push(countLabel(posterCount, "Poster"));
     if (backdropCount > 0) parts.push(countLabel(backdropCount, "Backdrop"));
     parts.push(...logoAndSquareArtCounts());
-    const primary = parts.join(" • ");
+    const primary = parts;
 
     // The collection's own images, when the set has them
     const collection = [
@@ -73,9 +74,7 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
       set.images?.some((img) => img.type === "collection_backdrop") ? "Collection Backdrop" : "",
       set.images?.some((img) => img.type === "collection_logo") ? "Collection Logo" : "",
       set.images?.some((img) => img.type === "collection_square_art") ? "Collection Square Art" : "",
-    ]
-      .filter(Boolean)
-      .join(" • ");
+    ].filter(Boolean);
 
     const itemIDs = Array.from(
       new Set(
@@ -116,8 +115,8 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
   const getShowFileCounts = () => {
     if (!mediaItem.series)
       return {
-        line1: "",
-        line2: "",
+        line1: [] as string[],
+        line2: [] as string[],
         hasMissing: false,
         missingFromSet: [],
         missingFromServer: [],
@@ -331,8 +330,8 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     });
 
     return {
-      line1: line1Parts.join(" • "),
-      line2: line2Parts.join(" • "),
+      line1: line1Parts,
+      line2: line2Parts,
       hasMissing: missingFromSet.length > 0 || missingFromServer.length > 0,
       missingFromSet,
       missingFromServer,
@@ -349,18 +348,24 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     </span>
   );
 
-  const countsLine =
+  // The counts in groups: a show's season images are a second group, on their own line on a phone
+  const countGroups = (
     mediaItem.type === "movie" && movieResult
-      ? [movieResult.collection, movieResult.primary].filter(Boolean).join(" • ")
+      ? [[...movieResult.collection, ...movieResult.primary]]
       : showResult
-        ? [showResult.line1, showResult.line2].filter(Boolean).join(" • ")
-        : "";
+        ? [showResult.line1, showResult.line2]
+        : []
+  ).filter((group) => group.length > 0);
 
   return (
     <div className="flex flex-col gap-2">
-      {(countsLine || belowCounts) && (
+      {(countGroups.length > 0 || belowCounts) && (
         <div className="flex flex-col gap-1">
-          {countsLine && <p className="text-sm text-muted-foreground">{countsLine}</p>}
+          <DotList
+            items={countGroups.flat().map((count) => ({ key: count, label: count }))}
+            phoneBreakBefore={countGroups.length > 1 ? countGroups[0].length : undefined}
+            className="text-sm text-muted-foreground"
+          />
           {belowCounts}
         </div>
       )}

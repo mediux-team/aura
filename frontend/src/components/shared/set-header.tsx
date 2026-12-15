@@ -10,9 +10,10 @@ import { Link } from "react-router";
 import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
 import { isInServer } from "@/components/shared/carousel-display";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
+import { DotList } from "@/components/shared/dot-list";
 import DownloadModal from "@/components/shared/download-modal";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import { setImageCounts } from "@/components/shared/set-images";
+import { SEASON_IMAGE_TYPES, setImageCounts } from "@/components/shared/set-images";
 import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -231,18 +232,14 @@ export function SetHeader({
           {/* Counts and actions, under the poster on a phone */}
           <div className={cn("flex min-w-0 flex-col gap-4", poster && "col-span-2 lg:col-span-1 lg:col-start-2")}>
             {counts.length > 0 && (
-              <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm text-[var(--primary-dynamic)]">
-                {counts.map((count, index) => (
-                  <span key={count} className="flex items-center gap-2">
-                    {index > 0 && (
-                      <span aria-hidden="true" className="text-muted-foreground">
-                        ·
-                      </span>
-                    )}
-                    {count}
-                  </span>
-                ))}
-              </p>
+              <DotList
+                items={counts.map((count) => ({ key: count.type, label: count.label }))}
+                dot="·"
+                // On a phone the season images start their own line
+                phoneBreakBefore={counts.findIndex((count) => SEASON_IMAGE_TYPES.includes(count.type))}
+                className="text-sm text-[var(--primary-dynamic)]"
+                dotClassName="text-muted-foreground"
+              />
             )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <DownloadModal
