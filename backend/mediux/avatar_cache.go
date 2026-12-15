@@ -3,6 +3,7 @@ package mediux
 import (
 	"aura/logging"
 	"context"
+	"net/http"
 	"sync"
 	"time"
 )
@@ -73,4 +74,10 @@ func GetCachedAvatarImage(ctx context.Context, avatarID string) (imageData []byt
 	close(fetch.done)
 
 	return fetch.imageData, fetch.imageType, fetch.Err
+}
+
+// AvatarGone is whether MediUX no longer has the avatar, as the creator changed or removed it
+func AvatarGone(Err logging.LogErrorInfo) bool {
+	status, _ := Err.Detail["status_code"].(int)
+	return status == http.StatusNotFound || status == http.StatusGone
 }

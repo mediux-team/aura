@@ -208,7 +208,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
                 <AvatarImage
                   src={
                     account.avatar_id
-                      ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}`
+                      ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}&username=${encodeURIComponent(account.username ?? "")}`
                       : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
                   }
                   alt=""

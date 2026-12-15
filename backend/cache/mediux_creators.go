@@ -65,3 +65,17 @@ func (c *MediuxCreatorCache) GetMediuxCreatorByUsername(username string) (*model
 	creator, exists := c.creators[username]
 	return creator, exists
 }
+
+// SetMediuxCreatorAvatar changes a listed creator's avatar ID, as MediUX no longer has the old one
+func (c *MediuxCreatorCache) SetMediuxCreatorAvatar(username, avatarID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	creator, exists := c.creators[username]
+	if !exists {
+		return
+	}
+	// A copy, as readers may hold the old one
+	updated := *creator
+	updated.Avatar = avatarID
+	c.creators[username] = &updated
+}

@@ -88,7 +88,7 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 // @Tags         Images
 // @Produce      image/jpeg
 // @Param        avatar_id   query     string  false  "Avatar ID of the creator to fetch the avatar for"
-// @Param        username    query     string  false  "Username of the creator to fetch the avatar for (only used if avatar_id is not provided)"
+// @Param        username    query     string  false  "Username of the creator to fetch the avatar for. With avatar_id, it's used to find the creator's new avatar when MediUX no longer has that one."
 // @Success      200  {string}  string "Avatar image data in JPEG format"
 // @Failure      404  {string}  string "The creator has no avatar or isn't on MediUX"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
@@ -126,7 +126,27 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	imageData, imageType, Err := mediux.GetCachedAvatarImage(ctx, avatarID)
-	if Err.Message != "" {
+	// MediUX no longer has the avatar after the creator changes it, so their profile has the new one
+	if mediux.AvatarGone(Err) && username != "" {
+		newID, rereadErr := mediux.RereadCreatorAvatarID(ctx, username)
+		switch {
+		case rereadErr.Message != "":
+		case newID == "":
+			// The creator removed their avatar
+			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+			w.WriteHeader(http.StatusNotFound)
+			return
+		case newID != avatarID:
+			logAction.AppendResult("new_avatar_id", newID)
+			imageData, imageType, Err = mediux.GetCachedAvatarImage(ctx, newID)
+		}
+	}
+	if mediux.AvatarGone(Err) {
+		// No new avatar was found, so it's asked for again next time
+		w.WriteHeader(http.StatusNotFound)
+		return
+	} else if Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
 		httpx.SendResponse(w, ld, nil)
 		return
 	} else if len(imageData) == 0 {

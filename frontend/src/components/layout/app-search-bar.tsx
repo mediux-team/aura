@@ -1008,9 +1008,11 @@ const ShowAllButton: React.FC<{ count: number; onClick: () => void }> = ({ count
 );
 
 const CreatorAvatar: React.FC<{ creator: MediuxCreatorInfo }> = ({ creator }) => {
+  // The username finds the creator's new avatar when they've changed it
+  const username = encodeURIComponent(creator.username);
   const avatarSrc = creator.avatar
-    ? `/api/images/mediux/avatar?avatar_id=${creator.avatar}`
-    : `/api/images/mediux/avatar?username=${creator.username}`;
+    ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(creator.avatar)}&username=${username}`
+    : `/api/images/mediux/avatar?username=${username}`;
   return (
     <Avatar className="h-9 w-9 shrink-0 rounded-full ring-1 ring-border/60">
       <AvatarImage src={avatarSrc} />
