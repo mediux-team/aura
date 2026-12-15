@@ -48,11 +48,11 @@ const ASPECTS: Record<string, AspectRatio> = {
 
 // On bigger screens, widths that give every aspect the same height
 const WIDTHS: Record<string, string> = {
-  poster: "sm:w-24 lg:w-32",
-  square: "sm:w-36 lg:w-48",
-  backdrop: "sm:w-64 lg:w-[21.33rem]",
-  thumb: "sm:w-64 lg:w-[21.33rem]",
-  logo: "sm:w-64 lg:w-[21.33rem]",
+  poster: "sm:w-30 lg:w-40",
+  square: "sm:w-45 lg:w-60",
+  backdrop: "sm:w-80 lg:w-[26.67rem]",
+  thumb: "sm:w-80 lg:w-[26.67rem]",
+  logo: "sm:w-80 lg:w-[26.67rem]",
 };
 
 // On a phone, without a poster beside a wide image, each image's width
@@ -169,7 +169,8 @@ function TitleBlock({
   );
 }
 
-// TitleImageRow is a title's images at the same height. One row on bigger screens, two columns on a phone.
+// TitleImageRow is a title's images at the same height. On bigger screens they wrap onto as many rows as the
+// width needs, and on a phone they're in two columns.
 function TitleImageRow({
   images,
   includedItems,
@@ -186,7 +187,7 @@ function TitleImageRow({
   return (
     <div
       className={cn(
-        "items-start gap-2 sm:flex sm:gap-3 sm:overflow-x-auto sm:pb-1",
+        "items-start gap-2 sm:flex sm:flex-wrap sm:gap-3",
         grid ? "grid grid-cols-[3fr_8fr]" : "flex flex-wrap"
       )}
     >
@@ -376,7 +377,7 @@ function ShowSeasonImages({
               "grid gap-x-3 gap-y-4",
               withBackdrops
                 ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
-                : "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8"
+                : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
             )}
           >
             {seasons.map((season) => {
@@ -389,6 +390,7 @@ function ShowSeasonImages({
                   key={season}
                   className={cn("flex min-w-0 flex-col gap-1.5", dimNotFound && !matched && "opacity-35")}
                 >
+                  <span className="text-xs font-medium text-muted-foreground">{seasonName(season)}</span>
                   <div className={cn("grid items-start gap-2", withBackdrops && "grid-cols-[3fr_8fr]")}>
                     {[poster, backdrop].map(
                       (image, index) =>
@@ -409,7 +411,6 @@ function ShowSeasonImages({
                         )
                     )}
                   </div>
-                  <span className="text-xs font-medium text-muted-foreground">{seasonName(season)}</span>
                 </div>
               );
             })}

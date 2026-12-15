@@ -4,6 +4,10 @@
 
 - Added an option to display Image Name underneath each image.
 
+### Updated
+
+- Made the Posters on the Sets page a little bigger.
+
 ---
 
 ## [1.1.1] - 2026-12-15
