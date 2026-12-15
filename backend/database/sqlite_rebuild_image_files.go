@@ -14,6 +14,9 @@ const imageFileTypes = "CHECK (image_type IN ('poster','backdrop','logo','square
 // Any image type CHECK, as older versions had fewer types
 var imageFileTypesCheck = regexp.MustCompile(`CHECK \(image_type IN \([^)]*\)\)`)
 
+// The table's name, in quotes after a table was renamed to it, like a beta's rebuild did
+var imageFilesTableName = regexp.MustCompile("^CREATE TABLE\\s+[\"`\\[]?ImageFiles[\"`\\]]?")
+
 // RebuildImageFilesTable remakes ImageFiles so it takes every image type, keeping its rows and indexes
 func RebuildImageFilesTable(ctx context.Context, conn *sql.DB) logging.LogErrorInfo {
 	fail := func(message string, err error) logging.LogErrorInfo {
@@ -28,7 +31,10 @@ func RebuildImageFilesTable(ctx context.Context, conn *sql.DB) logging.LogErrorI
 		return logging.LogErrorInfo{}
 	}
 	table = imageFileTypesCheck.ReplaceAllLiteralString(table, imageFileTypes)
-	table = strings.Replace(table, "CREATE TABLE ImageFiles", "CREATE TABLE ImageFiles_new", 1)
+	table = imageFilesTableName.ReplaceAllLiteralString(table, "CREATE TABLE ImageFiles_new")
+	if !strings.HasPrefix(table, "CREATE TABLE ImageFiles_new") {
+		return logging.LogErrorInfo{Message: "Failed to read the ImageFiles table", Detail: map[string]any{"table": table}}
+	}
 
 	rows, err := conn.QueryContext(ctx, `SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ImageFiles' AND sql IS NOT NULL;`)
 	if err != nil {

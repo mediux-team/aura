@@ -2,6 +2,7 @@ package database
 
 import (
 	"aura/models"
+	"database/sql"
 	"strings"
 	"testing"
 	"time"
@@ -247,11 +248,16 @@ func TestSaveLogoAndSquareArtImages(t *testing.T) {
 
 // An older ImageFiles table is remade to take every image type, keeping its rows and indexes
 func TestRebuildImageFilesTable(t *testing.T) {
-	older := []string{
-		"CHECK (image_type IN ('poster','backdrop','season_poster','titlecard'))",
-		"CHECK (image_type IN ('poster','backdrop','logo','square_art','season_poster','titlecard'))",
+	older := []struct {
+		check   string
+		renamed bool // Saved as CREATE TABLE "ImageFiles", like after a beta's rebuild
+	}{
+		{"CHECK (image_type IN ('poster','backdrop','season_poster','titlecard'))", false},
+		{"CHECK (image_type IN ('poster','backdrop','logo','square_art','season_poster','titlecard'))", false},
+		{"CHECK (image_type IN ('poster','backdrop','logo','square_art','season_poster','titlecard'))", true},
 	}
-	for _, check := range older {
+	for _, tc := range older {
+		check := tc.check
 		db := openTestMediaDB(t)
 		ctx := testContext()
 		var table string
@@ -260,7 +266,15 @@ func TestRebuildImageFilesTable(t *testing.T) {
 		}
 		exec(t, db.conn, `PRAGMA foreign_keys = OFF;`)
 		exec(t, db.conn, `DROP TABLE ImageFiles;`)
-		exec(t, db.conn, strings.Replace(table, imageFileTypes, check, 1))
+		if tc.renamed {
+			exec(t, db.conn, strings.Replace(strings.Replace(table, imageFileTypes, check, 1), "CREATE TABLE ImageFiles", "CREATE TABLE ImageFiles_beta", 1))
+			exec(t, db.conn, `ALTER TABLE ImageFiles_beta RENAME TO ImageFiles;`)
+			if !strings.HasPrefix(stringValue(t, db.conn, `SELECT sql FROM sqlite_master WHERE name = 'ImageFiles';`), `CREATE TABLE "ImageFiles"`) {
+				t.Fatal("the renamed table isn't saved in quotes")
+			}
+		} else {
+			exec(t, db.conn, strings.Replace(table, imageFileTypes, check, 1))
+		}
 		exec(t, db.conn, `CREATE INDEX idx_imagefiles_set_type ON ImageFiles(poster_set_id, image_type);`)
 		exec(t, db.conn, `INSERT INTO ImageFiles (poster_set_id, item_tmdb_id, image_id, image_type, image_last_updated) VALUES (1, '1', 'p', 'poster', ?);`, time.Now())
 		thumb := `INSERT INTO ImageFiles (poster_set_id, item_tmdb_id, image_id, image_type, image_last_updated) VALUES (1, '1', 't', 'thumb', ?);`
@@ -361,4 +375,12 @@ func TestMergeSpecialsIntoSeasonPosters(t *testing.T) {
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("image types = %v, want %v", got, want)
 	}
+}
+
+func stringValue(t *testing.T, conn *sql.DB, query string) (value string) {
+	t.Helper()
+	if err := conn.QueryRow(query).Scan(&value); err != nil {
+		t.Fatal(err)
+	}
+	return value
 }
