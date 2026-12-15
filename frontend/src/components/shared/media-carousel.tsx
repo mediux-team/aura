@@ -1,6 +1,5 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
-import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { collectionImageName, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { setPageHref } from "@/helper/set-page-href";
@@ -13,6 +12,7 @@ import { CarouselDisplay } from "@/components/shared/carousel-display";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import DownloadModal, { type FormItemDisplay } from "@/components/shared/download-modal";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
+import { NO_DATE, SetDate } from "@/components/shared/set-date";
 import { SetFileCounts } from "@/components/shared/set-file-counts";
 import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -131,7 +131,6 @@ export function MediaCarousel({
   // The collection's own images saved from this set
   const savedCollectionTypes = set.saved_collection_types ?? [];
   const isSavedCollection = savedCollectionTypes.length > 0;
-  const updated = formatLastUpdatedDate(set.date_updated, set.date_created);
   // How many times the set was downloaded on MediUX, on its own line under the image counts
   const downloadCountLine = showDownloadCount ? (
     <p className="text-sm text-muted-foreground">
@@ -277,7 +276,12 @@ export function MediaCarousel({
                 <span aria-hidden="true" className="inline-block w-[1.25em] text-center">
                   ·
                 </span>
-                Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
+                {/* The full date on bigger screens, shorter on a phone and on narrow tile cards */}
+                <SetDate
+                  label="Updated"
+                  date={set.date_updated && set.date_updated !== NO_DATE ? set.date_updated : set.date_created}
+                  fullFrom={tileCard ? "never" : "sm"}
+                />
               </span>
             </div>
           </div>

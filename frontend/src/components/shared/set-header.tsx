@@ -1,5 +1,4 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
-import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { CalendarDays, Download, ExternalLink, Tag, User } from "lucide-react";
@@ -13,6 +12,7 @@ import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { DotList } from "@/components/shared/dot-list";
 import DownloadModal from "@/components/shared/download-modal";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
+import { NO_DATE, SetDate } from "@/components/shared/set-date";
 import { SEASON_IMAGE_TYPES, setImageCounts } from "@/components/shared/set-images";
 import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -39,9 +39,6 @@ const SET_TYPE_NAMES: Record<string, string> = {
   boxset: "Box Set",
 };
 
-// MediUX's empty date
-const NO_DATE = "0001-01-01T00:00:00Z";
-
 // pickImage is the set's image of the first type it has, from an item in your library when it can be
 function pickImage(sets: SetRef[], includedItems: IncludedItems, types: string[]): ImageFile | undefined {
   const images = sets.flatMap((set) => set.images ?? []);
@@ -55,17 +52,6 @@ function pickImage(sets: SetRef[], includedItems: IncludedItems, types: string[]
     if (picked) return picked;
   }
   return undefined;
-}
-
-// A date that's a time ago, with the exact date on hover
-function AgoDate({ label, date }: { label: string; date: string }) {
-  if (!date || date === NO_DATE) return null;
-  const ago = formatLastUpdatedDate(date, date);
-  return (
-    <span title={formatDateAndTime(date)}>
-      {label} {ago.charAt(0).toLowerCase() + ago.slice(1)}
-    </span>
-  );
 }
 
 // SetHeader is a set's backdrop, poster, title, creator, dates, counts and actions, like an item's page
@@ -204,19 +190,18 @@ export function SetHeader({
                 {baseSetInfo.creator}
                 <FavoriteRankBadge username={baseSetInfo.creator} />
               </Link>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {/* On a phone, Created and Updated each have their own line */}
+              <p className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
                 <span className="hidden sm:inline" aria-hidden="true">
                   ·
                 </span>
-                <AgoDate label="Created" date={baseSetInfo.date_created} />
+                <SetDate label="Created" date={baseSetInfo.date_created} fullFrom="lg" />
                 {baseSetInfo.date_updated && baseSetInfo.date_updated !== NO_DATE && (
                   <>
-                    {/* On a phone, Updated starts its own line */}
-                    <span className="basis-full sm:hidden" aria-hidden="true" />
                     <span className="hidden sm:inline" aria-hidden="true">
                       ·
                     </span>
-                    <AgoDate label="Updated" date={baseSetInfo.date_updated} />
+                    <SetDate label="Updated" date={baseSetInfo.date_updated} fullFrom="lg" />
                   </>
                 )}
               </p>

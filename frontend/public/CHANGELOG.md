@@ -11,6 +11,7 @@
 
 - Made the Posters on the Sets page a little bigger.
 - Double Clicking on a MediUX image will now show you a bigger version of the image.
+- Sets now show the exact date and time they were created and updated, instead of how long ago.
 
 ### Fixed
 

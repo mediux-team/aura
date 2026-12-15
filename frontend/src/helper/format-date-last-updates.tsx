@@ -135,6 +135,14 @@ export const formatDateAndTime = (
   return `${formatDay(when, date)} at ${formatTime(when, time, { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
 };
 
+// A date without the seconds, like 12/31/2026 1:00 PM, or 12/31/2026 at 1:00 PM with " at " between them
+export const formatShortDateAndTime = (value: string | number | Date | undefined | null, between = " ") => {
+  if (!value) return "";
+  const when = new Date(value);
+  if (isNaN(when.getTime()) || when.getTime() <= 0) return "";
+  return `${formatDay(when, dateFormat)}${between}${formatTime(when, timeFormat, { hour: "numeric", minute: "2-digit" })}`;
+};
+
 // The server's dates in text, like 2026-12-31 13:00:07 in Auto Download reasons
 const SERVER_DATE = /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\b/g;
 
