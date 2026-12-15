@@ -11,7 +11,7 @@ func TestImageIsSelected(t *testing.T) {
 		{SeasonNumber: 0, Episodes: []MediaItemEpisode{{EpisodeNumber: 1}}},
 		{SeasonNumber: 1, Episodes: []MediaItemEpisode{{EpisodeNumber: 1}, {EpisodeNumber: 2}}},
 	}}}
-	all := SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, SpecialSeasonPoster: true, Titlecard: true}
+	all := SelectedTypesFrom(ItemImageTypes)
 
 	tests := []struct {
 		name     string
@@ -24,9 +24,13 @@ func TestImageIsSelected(t *testing.T) {
 		{"poster not selected", MediaItem{}, SelectedTypes{Backdrop: true}, ImageFile{Type: "poster"}, false},
 		{"backdrop selected", MediaItem{}, all, ImageFile{Type: "backdrop"}, true},
 		{"season poster", show, all, ImageFile{Type: "season_poster", SeasonNumber: num(1)}, true},
-		{"season poster not selected", show, SelectedTypes{SpecialSeasonPoster: true}, ImageFile{Type: "season_poster", SeasonNumber: num(1)}, false},
-		{"special season poster", show, SelectedTypes{SpecialSeasonPoster: true}, ImageFile{Type: "season_poster", SeasonNumber: num(0)}, true},
-		{"special season poster not selected", show, SelectedTypes{SeasonPoster: true}, ImageFile{Type: "season_poster", SeasonNumber: num(0)}, false},
+		{"season poster not selected", show, SelectedTypes{SeasonBackdrop: true}, ImageFile{Type: "season_poster", SeasonNumber: num(1)}, false},
+		{"specials poster is a season poster", show, SelectedTypes{SeasonPoster: true}, ImageFile{Type: "season_poster", SeasonNumber: num(0)}, true},
+		{"season backdrop", show, SelectedTypes{SeasonBackdrop: true}, ImageFile{Type: "season_backdrop", SeasonNumber: num(1)}, true},
+		{"specials backdrop", show, SelectedTypes{SeasonBackdrop: true}, ImageFile{Type: "season_backdrop", SeasonNumber: num(0)}, true},
+		{"season backdrop not selected", show, SelectedTypes{SeasonPoster: true}, ImageFile{Type: "season_backdrop", SeasonNumber: num(1)}, false},
+		{"season backdrop the item doesn't have", show, all, ImageFile{Type: "season_backdrop", SeasonNumber: num(5)}, false},
+		{"season backdrop on a movie", MediaItem{}, all, ImageFile{Type: "season_backdrop", SeasonNumber: num(1)}, false},
 		{"season the item doesn't have", show, all, ImageFile{Type: "season_poster", SeasonNumber: num(5)}, false},
 		{"season poster without a season", show, all, ImageFile{Type: "season_poster"}, false},
 		{"season poster on a movie", MediaItem{}, all, ImageFile{Type: "season_poster", SeasonNumber: num(1)}, false},
@@ -34,7 +38,13 @@ func TestImageIsSelected(t *testing.T) {
 		{"titlecard not selected", show, SelectedTypes{Poster: true}, ImageFile{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2)}, false},
 		{"episode the item doesn't have", show, all, ImageFile{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(9)}, false},
 		{"titlecard without numbers matches any episode", show, all, ImageFile{Type: "titlecard"}, true},
-		{"unknown type", show, all, ImageFile{Type: "logo"}, false},
+		{"logo", MediaItem{}, all, ImageFile{Type: "logo"}, true},
+		{"logo not selected", MediaItem{}, SelectedTypes{Poster: true}, ImageFile{Type: "logo"}, false},
+		{"square art", show, SelectedTypes{SquareArt: true}, ImageFile{Type: "square_art"}, true},
+		{"square art not selected", show, SelectedTypes{Logo: true}, ImageFile{Type: "square_art"}, false},
+		{"thumb", MediaItem{}, SelectedTypes{Thumb: true}, ImageFile{Type: "thumb"}, true},
+		{"thumb not selected", MediaItem{}, SelectedTypes{Backdrop: true}, ImageFile{Type: "thumb"}, false},
+		{"unknown type", show, all, ImageFile{Type: "banner"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -56,9 +66,13 @@ func TestSortImagesForApply(t *testing.T) {
 		{ID: "s1e1", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(1)},
 		{ID: "s0e1", Type: "titlecard", SeasonNumber: num(0), EpisodeNumber: num(1)},
 		{ID: "s1", Type: "season_poster", SeasonNumber: num(1)},
+		{ID: "s1b", Type: "season_backdrop", SeasonNumber: num(1)},
+		{ID: "s0b", Type: "season_backdrop", SeasonNumber: num(0)},
+		{ID: "thumb", Type: "thumb"},
+		{ID: "logo", Type: "logo"},
 		{ID: "poster", Type: "poster"},
 	}
-	want := []string{"poster", "backdrop", "s1", "s1e1", "s1e2", "s2", "s2e1", "s0", "s0e1"}
+	want := []string{"poster", "backdrop", "logo", "thumb", "s1", "s1b", "s1e1", "s1e2", "s2", "s2e1", "s0", "s0b", "s0e1"}
 
 	sorted := SortImagesForApply(images)
 	var got []string

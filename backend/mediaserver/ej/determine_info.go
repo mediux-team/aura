@@ -3,10 +3,10 @@ package ej
 import "aura/models"
 
 func getItemRatingKeyFromImageFile(embyJellyItem models.MediaItem, imageFile models.ImageFile) string {
-	if embyJellyItem.Type == "movie" || imageFile.Type == "poster" || imageFile.Type == "backdrop" {
+	if embyJellyItem.Type == "movie" || models.IsTitleImage(imageFile.Type) {
 		return embyJellyItem.RatingKey
 	}
-	if imageFile.Type == "season_poster" || imageFile.Type == "special_season_poster" {
+	if imageFile.Type == "season_poster" || imageFile.Type == "season_backdrop" {
 		return getSeasonRatingKeyFromImageFile(embyJellyItem, imageFile)
 	}
 	if imageFile.Type == "titlecard" {

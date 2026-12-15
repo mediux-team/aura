@@ -16,7 +16,7 @@ interface SavedCollections_PageStore
   filteredLibraries: string[];
   setFilteredLibraries: (libraries: string[]) => void;
 
-  // collection_poster and collection_backdrop
+  // Like collection_poster
   filteredTypes: string[];
   setFilteredTypes: (types: string[]) => void;
 

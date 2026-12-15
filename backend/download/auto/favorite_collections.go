@@ -14,7 +14,7 @@ import (
 var collectionImageSetsBy = mediux.CollectionImageSetsBy
 
 // collectionImageTypes are the collection's own image types, in the order they're picked
-var collectionImageTypes = []string{"collection_poster", "collection_backdrop"}
+var collectionImageTypes = models.CollectionImageTypes
 
 // CollectionImagesPick is a favorite creator's set and the collection images picked from it
 type CollectionImagesPick struct {

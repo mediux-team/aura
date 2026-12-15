@@ -187,6 +187,14 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Bulk Edit Saved Collections",
 		Section: "DATABASE",
 	},
+	"PATCH:/api/db/collections/types": {
+		Label:   "Change Saved Collection Image Types",
+		Section: "DATABASE",
+	},
+	"GET:/api/db/collections/set-images": {
+		Label:   "Get Collection Set Images",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/bulk": {
 		Label:   "Bulk Edit Saved Sets",
 		Section: "DATABASE",

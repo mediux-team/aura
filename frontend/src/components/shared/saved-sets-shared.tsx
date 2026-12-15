@@ -1,4 +1,5 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
+import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { setPageHref } from "@/helper/set-page-href";
 import { DeleteItemFromDB } from "@/services/database/delete";
@@ -161,68 +162,48 @@ export const refreshPosterSet = async ({
   }
 };
 
+// The badge for each type a saved item's sets download
+const TYPE_BADGES: [keyof SelectedTypes, string][] = [
+  ["poster", "Poster"],
+  ["backdrop", "Backdrop"],
+  ["logo", "Logo"],
+  ["square_art", "Square Art"],
+  ["thumb", "Thumb"],
+  ["season_poster", "Season Posters"],
+  ["season_backdrop", "Season Backdrops"],
+  ["titlecard", "Titlecard"],
+];
+
+// The name of each type in a saved set's Edit
+const TYPE_LABELS: Record<string, string> = {
+  poster: "Poster",
+  backdrop: "Backdrop",
+  logo: "Logo",
+  square_art: "Square Art",
+  thumb: "Thumb",
+  season_poster: "Season Posters",
+  season_backdrop: "Season Backdrops",
+  titlecard: "Titlecards",
+};
+
 export const renderTypeBadges = (savedSet: DBSavedItem) => {
   // A Download Queue entry with only collection images has no sets
-  const selected = (savedSet.poster_sets ?? []).reduce(
-    (acc, ps) => {
-      acc.poster ||= ps.selected_types?.poster === true;
-      acc.backdrop ||= ps.selected_types?.backdrop === true;
-      acc.season_poster ||= ps.selected_types?.season_poster === true;
-      acc.special_season_poster ||= ps.selected_types?.special_season_poster === true;
-      acc.titlecard ||= ps.selected_types?.titlecard === true;
-      return acc;
-    },
-    {
-      poster: false,
-      backdrop: false,
-      season_poster: false,
-      special_season_poster: false,
-      titlecard: false,
-    }
-  );
-
   const badges: React.ReactNode[] = [];
-  if (selected.poster) {
-    badges.push(
-      <Badge key="poster" className="bg-primary text-primary-foreground">
-        Poster
-      </Badge>
-    );
-  }
-  if (selected.backdrop) {
-    badges.push(
-      <Badge key="backdrop" className="bg-primary text-primary-foreground">
-        Backdrop
-      </Badge>
-    );
-  }
-  if (selected.season_poster) {
-    badges.push(
-      <Badge key="season_poster" className="bg-primary text-primary-foreground">
-        Season Posters
-      </Badge>
-    );
-  }
-  if (selected.special_season_poster) {
-    badges.push(
-      <Badge key="special_season_poster" className="bg-primary text-primary-foreground">
-        Special Poster
-      </Badge>
-    );
-  }
-  if (selected.titlecard) {
-    badges.push(
-      <Badge key="titlecard" className="bg-primary text-primary-foreground">
-        Title Card
-      </Badge>
-    );
+  for (const [type, label] of TYPE_BADGES) {
+    if ((savedSet.poster_sets ?? []).some((ps) => ps.selected_types?.[type] === true)) {
+      badges.push(
+        <Badge key={type} className="bg-primary text-primary-foreground">
+          {label}
+        </Badge>
+      );
+    }
   }
 
   // A Download Queue entry's collection images
   for (const image of savedSet.collection_images?.images ?? []) {
     badges.push(
       <Badge key={image.type} className="bg-primary text-primary-foreground">
-        {image.type === "collection_poster" ? "Collection Poster" : "Collection Backdrop"}
+        {formatImageTypeLabel({ image_type: image.type })}
       </Badge>
     );
   }
@@ -401,29 +382,10 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
   const renderEditTypeBadges = (editSet: (typeof editSets)[number], index: number) => {
     const images = editSet.images ?? [];
 
-    // Build available types in one pass
-    let hasPoster = false;
-    let hasBackdrop = false;
-    let hasTitlecard = false;
-    let hasSeason0Poster = false;
-    let hasNonSeason0Poster = false;
-
-    for (const img of images) {
-      if (img.type === "poster") hasPoster = true;
-      else if (img.type === "backdrop") hasBackdrop = true;
-      else if (img.type === "titlecard") hasTitlecard = true;
-      else if (img.type === "season_poster") {
-        if (img.season_number === 0) hasSeason0Poster = true;
-        else hasNonSeason0Poster = true;
-      }
-    }
-
-    const availableTypes: string[] = [];
-    if (hasPoster) availableTypes.push("poster");
-    if (hasBackdrop) availableTypes.push("backdrop");
-    if (hasSeason0Poster) availableTypes.push("special_season_poster");
-    if (hasNonSeason0Poster) availableTypes.push("season_poster");
-    if (hasTitlecard) availableTypes.push("titlecard");
+    // The types the set has, in the order they're shown. Specials are season 0 of the season images.
+    const availableTypes: string[] = TYPE_BADGES.map(([type]) => type).filter((type) =>
+      images.some((img) => img.type === type)
+    );
 
     return availableTypes.map((type) => {
       const isSelected = editSet.selected_types?.[type as keyof SelectedTypes] === true;
@@ -436,18 +398,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
             (item, j) => j !== index && !item.to_delete && item.selected_types?.[type as keyof SelectedTypes] === true
           ));
 
-      const label =
-        type === "poster"
-          ? "Poster"
-          : type === "backdrop"
-            ? "Backdrop"
-            : type === "season_poster"
-              ? "Season Posters"
-              : type === "special_season_poster"
-                ? "Special Season Poster"
-                : type === "titlecard"
-                  ? "Titlecards"
-                  : type;
+      const label = TYPE_LABELS[type] ?? type;
 
       const chip = (
         <button

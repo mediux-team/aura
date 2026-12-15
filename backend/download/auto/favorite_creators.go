@@ -416,11 +416,5 @@ func DownloadDefaultTypes(libraryTitle string) models.SelectedTypes {
 
 // selectedTypes is the image types to download, from the Download Defaults
 func selectedTypes(downloadDefaults []string) models.SelectedTypes {
-	return models.SelectedTypes{
-		Poster:              slices.Contains(downloadDefaults, "poster"),
-		Backdrop:            slices.Contains(downloadDefaults, "backdrop"),
-		SeasonPoster:        slices.Contains(downloadDefaults, "season_poster"),
-		SpecialSeasonPoster: slices.Contains(downloadDefaults, "special_season_poster"),
-		Titlecard:           slices.Contains(downloadDefaults, "titlecard"),
-	}
+	return models.SelectedTypesFrom(downloadDefaults)
 }

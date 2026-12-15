@@ -71,14 +71,18 @@ func TestGetFileDownloadName(t *testing.T) {
 		{models.ImageFile{Type: "poster"}, "Poster"},
 		{models.ImageFile{Type: "backdrop"}, "Backdrop"},
 		{models.ImageFile{Type: "season_poster", SeasonNumber: num(1)}, "Season 01 Poster"},
-		{models.ImageFile{Type: "season_poster", SeasonNumber: num(0)}, "Special Season Poster"},
+		{models.ImageFile{Type: "season_poster", SeasonNumber: num(0)}, "Specials Poster"},
+		{models.ImageFile{Type: "season_backdrop", SeasonNumber: num(2)}, "Season 02 Backdrop"},
+		{models.ImageFile{Type: "season_backdrop", SeasonNumber: num(0)}, "Specials Backdrop"},
+		{models.ImageFile{Type: "thumb"}, "Thumb"},
 		{models.ImageFile{Type: "season_poster"}, "Season Poster"},
 		{models.ImageFile{Type: "titlecard", SeasonNumber: num(2), EpisodeNumber: num(3)}, "S02E03 Titlecard"},
 		{models.ImageFile{Type: "titlecard", SeasonNumber: num(2)}, "S02 Titlecard"},
 		{models.ImageFile{Type: "titlecard", EpisodeNumber: num(3)}, "E03 Titlecard"},
 		{models.ImageFile{Type: "titlecard", Title: "Pilot"}, "Pilot Titlecard"},
 		{models.ImageFile{Type: "titlecard"}, "Titlecard"},
-		{models.ImageFile{Type: "logo"}, "Movie - Image"},
+		{models.ImageFile{Type: "logo"}, "Logo"},
+		{models.ImageFile{Type: "banner"}, "Movie - Image"},
 	}
 	for _, tt := range tests {
 		if got := GetFileDownloadName("Movie", tt.image); got != tt.want {

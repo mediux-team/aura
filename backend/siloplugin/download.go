@@ -77,13 +77,13 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 	// A job saves the set with only its own types, so a new job keeps the waiting ones.
 	waiting := queuedTypes(ctx)
 
-	used := onlyType(token.ImageType, token.SeasonNumber)
-	usedKind := kindKey(models.ImageFile{Type: token.ImageType, SeasonNumber: token.SeasonNumber})
+	used := models.SelectedTypes{}.With(token.ImageType)
+	usedKind := token.ImageType
 	var sets []models.SetRef
 	var set *models.SetRef
 	for _, item := range items {
 		key := itemKey(item)
-		kept := mergeSelectedTypes(savedTypes(item, token.SetID), waiting[key][token.SetID])
+		kept := savedTypes(item, token.SetID).Or(waiting[key][token.SetID])
 		switch {
 		case item.IgnoredInDB:
 			logAction.AppendResult(key, "ignored")
@@ -115,7 +115,7 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 			sets = found
 		}
 
-		selected := mergeSelectedTypes(kept, used)
+		selected := kept.Or(used)
 		defaults := autodownload.DownloadDefaultTypes(item.LibraryTitle)
 		if token.Refresh {
 			// A saved, queued or better ranked set keeps its types
@@ -124,17 +124,17 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 				claimed[saved.ID] = saved.SelectedTypes
 			}
 			for id, types := range waiting[key] {
-				claimed[id] = mergeSelectedTypes(claimed[id], types)
+				claimed[id] = claimed[id].Or(types)
 			}
 			owners := typeOwners(item, rankSets(ctx, item, sets), claimed, getFavorites(ctx), defaults)
 			if owner, ok := owners[usedKind]; ok && owner != token.SetID {
 				logAction.AppendResult(key, fmt.Sprintf("set %s has the image's type", owner))
 				continue
 			}
-			defaults = bothTypes(defaults, ownedTypes(owners, token.SetID))
+			defaults = defaults.And(ownedTypes(owners, token.SetID))
 		}
 		if options.WholeSet {
-			selected = mergeSelectedTypes(selected, defaults)
+			selected = selected.Or(defaults)
 		}
 		Err := addToQueue(ctx, models.DBSavedItem{
 			MediaItem: item,
@@ -167,7 +167,7 @@ func savedTypes(item models.MediaItem, setID string) models.SelectedTypes {
 
 // hasTypes is whether have has every type in want
 func hasTypes(have, want models.SelectedTypes) bool {
-	return mergeSelectedTypes(have, want) == have
+	return have.Or(want) == have
 }
 
 func isFavorite(ctx context.Context, username string) bool {

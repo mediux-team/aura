@@ -12,6 +12,9 @@ import (
 	"strings"
 )
 
+// getShowSetByID reads a show set from MediUX, tests replace it
+var getShowSetByID = mediux.GetShowSetByID
+
 // handleShow checks the show's sets for changes, and returns each set with the images to download again
 func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.DBSavedItem) (result AutoDownloadResult, updates []models.DBPosterSetDetail) {
 	result = AutoDownloadResult{}
@@ -160,7 +163,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 		}
 
 		// If no types are selected, then we skip
-		if !dbSet.SelectedTypes.Poster && !dbSet.SelectedTypes.Backdrop && !dbSet.SelectedTypes.SeasonPoster && !dbSet.SelectedTypes.SpecialSeasonPoster && !dbSet.SelectedTypes.Titlecard {
+		if !dbSet.SelectedTypes.Any() {
 			setResult.Result = "skipped"
 			setResult.Reason = "No image types selected for this set, skipping check for this set"
 			result.Sets = append(result.Sets, setResult)
@@ -168,7 +171,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 		}
 
 		// Get the latest set details from MediUX
-		mediuxSet, _, Err := mediux.GetShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
+		mediuxSet, _, Err := getShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 		if Err.Message != "" {
 			setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 			result.Sets = append(result.Sets, setResult)
@@ -225,21 +228,21 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 				Reason:  "",
 			}
 
-			// Only posters, backdrops, season posters and title cards are downloaded
+			// Only aura's image types are downloaded
 			if !models.IsKnownImageType(image.Type) {
 				check.Reason = "Unsupported image type"
 				actionImageChecks.AppendResult(imageName, check)
 				continue
 			}
 
-			// Skip any season posters and titlecards if there is no season or episode information in the Media Item for this image, as there is nothing to match against and download for
-			if (image.Type == "season_poster" || image.Type == "titlecard") && (image.SeasonNumber == nil || (image.Type == "titlecard" && image.EpisodeNumber == nil)) {
+			// Skip any season images and titlecards if there is no season or episode information in the Media Item for this image, as there is nothing to match against and download for
+			if (image.Type == "season_poster" || image.Type == "season_backdrop" || image.Type == "titlecard") && (image.SeasonNumber == nil || (image.Type == "titlecard" && image.EpisodeNumber == nil)) {
 				check.Reason = "Image has no season/episode information to match against in the Media Item, skipping"
 				actionImageChecks.AppendResult(imageName, check)
 				continue
 			}
 
-			// Only the selected types, with season posters and the special season poster selected on their own, for seasons and episodes the item has
+			// Only the selected types, for seasons and episodes the item has
 			if !models.ImageIsSelected(mediaItem, dbSet.SelectedTypes, image) {
 				check.Reason = "Image type isn't selected for this set, or the Media Item doesn't have its season or episode"
 				actionImageChecks.AppendResult(imageName, check)
@@ -265,9 +268,9 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 			}
 
 			switch image.Type {
-			case "poster", "backdrop":
-				// For posters and backdrop, we already checked for Series Path and RatingKey changes which would impact all images
-			case "season_poster":
+			case "poster", "backdrop", "logo", "square_art", "thumb":
+				// For the show's own images, we already checked for Series Path and RatingKey changes which would impact all images
+			case "season_poster", "season_backdrop":
 				if _, ok := addedSeasonSet[*image.SeasonNumber]; ok {
 					seasonStr := fmt.Sprintf("Season %02d added since last download", *image.SeasonNumber)
 					if *image.SeasonNumber == 0 {

@@ -17,11 +17,12 @@ const (
 	SourceAutoDownload   = "auto_download"         // The Auto Download job
 	SourceUpdatedSets    = "updated_sets"          // The Check MediUX for Updated Sets job
 	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Items page
-	SourceSonarrWebhook  = "sonarr_webhook"        // Title cards applied again after Sonarr upgraded or renamed an episode
+	SourceSonarrWebhook  = "sonarr_webhook"        // Titlecards applied again after Sonarr upgraded or renamed an episode
 	SourcePlexRefresh    = "plex_refresh"          // Saved images applied again after Plex refreshed an item
 	SourceRetry          = "retry"                 // A failed download tried again, automatically or with Retry
 	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Items page
 	SourceBulkRedownload = "bulk_redownload"       // Saved sets downloaded again with Bulk Edit on the Saved Items page
+	SourceSavedEdit      = "saved_edit"            // Image types picked in Edit on the Saved Items page
 	SourceBackfill       = "backfill"              // Counted from the saved sets when the statistics were added
 )
 
@@ -122,16 +123,8 @@ func (event *DownloadEvent) AddImage(image ImageFile, succeeded bool) {
 		event.ImageTypes = map[string]int{}
 	}
 	event.ImagesSucceeded++
-	event.ImageTypes[ImageTypeName(image)]++
+	event.ImageTypes[image.Type]++
 	event.Bytes += image.FileSize
-}
-
-// ImageTypeName is the image type, with a special season poster on its own
-func ImageTypeName(image ImageFile) string {
-	if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-		return "special_season_poster"
-	}
-	return image.Type
 }
 
 // Attempted is whether any image was downloaded or failed

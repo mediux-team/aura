@@ -21,14 +21,26 @@ export const formatImageTypeLabel = (image: ImageTypeLabelInput): string => {
       return "Poster";
     case "backdrop":
       return "Backdrop";
+    case "logo":
+      return "Logo";
+    case "square_art":
+      return "Square Art";
+    case "thumb":
+      return "Thumb";
     case "season_poster":
-      return `Season ${season ?? "??"} Poster`;
+      return image.season_number === 0 ? "Specials Poster" : `Season ${season ?? "??"} Poster`;
+    case "season_backdrop":
+      return image.season_number === 0 ? "Specials Backdrop" : `Season ${season ?? "??"} Backdrop`;
     case "titlecard":
       return `S${season ?? "??"}E${episode ?? "??"} Titlecard`;
     case "collection_poster":
       return "Collection Poster";
     case "collection_backdrop":
       return "Collection Backdrop";
+    case "collection_logo":
+      return "Collection Logo";
+    case "collection_square_art":
+      return "Collection Square Art";
     default:
       return "";
   }
@@ -79,3 +91,13 @@ export const formatImageTypeLabels = (images: ImageTypeLabelInput[]): string[] =
   }
   return labels;
 };
+
+// collectionImageName is a collection image's type without "collection", like "square art"
+export const collectionImageName = (type: string) => type.replace(/^collection_/, "").replaceAll("_", " ");
+
+// joinNames lists names like "poster, logo and square art"
+export const joinNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+// pluralImageType is an image type's label for more than one, square art stays as it is
+export const pluralImageType = (label: string) => (label.endsWith("Art") ? label : `${label}s`);

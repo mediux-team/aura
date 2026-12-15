@@ -36,6 +36,18 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
   // aura only adds the library's item to an included item when it is in the library
   const inLibrary = (tmdbID: string) => !!includedItems?.[tmdbID]?.media_item?.rating_key;
 
+  // How many logos, square art and thumbs the set has, like "2 Logos"
+  const logoAndSquareArtCounts = () => {
+    const logoCount = set.images.filter((img) => img.type === "logo").length;
+    const squareArtCount = set.images.filter((img) => img.type === "square_art").length;
+    const thumbCount = set.images.filter((img) => img.type === "thumb").length;
+    return [
+      logoCount > 0 ? `${logoCount} ${makePlural(logoCount, "Logo")}` : "",
+      squareArtCount > 0 ? `${squareArtCount} Square Art` : "",
+      thumbCount > 0 ? `${thumbCount} ${makePlural(thumbCount, "Thumb")}` : "",
+    ].filter(Boolean);
+  };
+
   // --- MOVIE LOGIC ---
   const getMovieFileCounts = () => {
     let secondary = "";
@@ -46,12 +58,15 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
     const parts: string[] = [];
     if (posterCount > 0) parts.push(`${posterCount} ${makePlural(posterCount, "Poster")}`);
     if (backdropCount > 0) parts.push(`${backdropCount} ${makePlural(backdropCount, "Backdrop")}`);
+    parts.push(...logoAndSquareArtCounts());
     const primary = parts.join(" • ");
 
     // The collection's own images, when the set has them
     const collection = [
       set.images?.some((img) => img.type === "collection_poster") ? "Collection Poster" : "",
       set.images?.some((img) => img.type === "collection_backdrop") ? "Collection Backdrop" : "",
+      set.images?.some((img) => img.type === "collection_logo") ? "Collection Logo" : "",
+      set.images?.some((img) => img.type === "collection_square_art") ? "Collection Square Art" : "",
     ]
       .filter(Boolean)
       .join(" • ");
@@ -104,21 +119,21 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
 
     const posterCount = set.images?.filter((img) => img.type === "poster").length || 0;
     const backdropCount = set.images?.filter((img) => img.type === "backdrop").length || 0;
-    const seasonPosterCount =
-      set.images?.filter((img) => img.type === "season_poster" && img.season_number !== 0).length || 0;
-    const specialSeasonPosterCount =
-      set.images?.filter((img) => img.type === "season_poster" && img.season_number === 0).length || 0;
-    const titleCardCount = set.images?.filter((img) => img.type === "titlecard").length || 0;
+    // Specials are season 0
+    const seasonPosterCount = set.images?.filter((img) => img.type === "season_poster").length || 0;
+    const seasonBackdropCount = set.images?.filter((img) => img.type === "season_backdrop").length || 0;
+    const titlecardCount = set.images?.filter((img) => img.type === "titlecard").length || 0;
 
     const line1Parts: string[] = [];
     if (posterCount > 0) line1Parts.push(`${posterCount} ${makePlural(posterCount, "Poster")}`);
     if (backdropCount > 0) line1Parts.push(`${backdropCount} ${makePlural(backdropCount, "Backdrop")}`);
+    line1Parts.push(...logoAndSquareArtCounts());
     const line2Parts: string[] = [];
     if (seasonPosterCount > 0)
       line2Parts.push(`${seasonPosterCount} ${makePlural(seasonPosterCount, "Season Poster")}`);
-    if (specialSeasonPosterCount > 0)
-      line2Parts.push(`${specialSeasonPosterCount} ${makePlural(specialSeasonPosterCount, "Special Season Poster")}`);
-    if (titleCardCount > 0) line2Parts.push(`${titleCardCount} ${makePlural(titleCardCount, "Titlecard")}`);
+    if (seasonBackdropCount > 0)
+      line2Parts.push(`${seasonBackdropCount} ${makePlural(seasonBackdropCount, "Season Backdrop")}`);
+    if (titlecardCount > 0) line2Parts.push(`${titlecardCount} ${makePlural(titlecardCount, "Titlecard")}`);
 
     const missingFromSet: string[] = [];
     const missingFromServer: string[] = [];
@@ -190,7 +205,7 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
         const hasPoster = setSeasonPosters.some((img) => img.season_number === season.season_number);
         if (!hasPoster) {
           if (season.season_number === 0) {
-            missingFromSet.push(`Special Season Poster`);
+            missingFromSet.push(`Specials Poster`);
           } else {
             missingFromSet.push(`Season ${String(season.season_number).padStart(2, "0")} Poster`);
           }

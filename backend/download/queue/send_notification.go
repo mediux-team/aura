@@ -181,7 +181,7 @@ func getImageURLFromPosterSet(posterSet models.DBPosterSetDetail, itemPoster, it
 			if item_tmdb_id == "" {
 				item_tmdb_id = img.ItemTMDB_ID
 			}
-		case "seasonPoster":
+		case "season_poster":
 			if seasonURL == "" {
 				seasonURL = mediux.NotificationImageURL(ctx, img)
 				if item_tmdb_id == "" {

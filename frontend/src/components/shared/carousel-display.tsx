@@ -6,8 +6,73 @@ import { CarouselItem } from "@/components/ui/carousel";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
-import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
+import type { ImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 import type { TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
+
+// LogoAndSquareArt is a title's square art over its logo, in the column after its poster and backdrop.
+// Beside a poster, the square art keeps the poster's height, so the logo lines up with the backdrop.
+// thumbs are shown under the square art in the logo's place, when the title has no logo.
+export function LogoAndSquareArt({
+  logos,
+  squareArt,
+  thumbs = [],
+  besidePoster,
+  className,
+  includedItems,
+  matchedToItem,
+}: {
+  logos: ImageFile[];
+  squareArt: ImageFile[];
+  thumbs?: ImageFile[];
+  besidePoster: boolean;
+  className: string;
+  includedItems?: { [tmdb_id: string]: IncludedItem };
+  matchedToItem?: boolean;
+}) {
+  if (logos.length === 0 && squareArt.length === 0) return null;
+  // The poster's height is only kept when there's something under the square art to line up
+  const keepPosterHeight = besidePoster && (logos.length > 0 || thumbs.length > 0);
+  const squares = squareArt.map((img) => (
+    <AssetImage
+      key={img.id}
+      image={img}
+      imageType="mediux"
+      aspect="square"
+      className={className}
+      includedItems={includedItems}
+      matchedToItem={matchedToItem}
+    />
+  ));
+  return (
+    <CarouselItem>
+      <div className="space-y-2">
+        {keepPosterHeight ? <div className="aspect-[2/3] space-y-2">{squares}</div> : squares}
+        {logos.map((img) => (
+          <AssetImage
+            key={img.id}
+            image={img}
+            imageType="mediux"
+            aspect="logo"
+            className={className}
+            includedItems={includedItems}
+            matchedToItem={matchedToItem}
+          />
+        ))}
+        {thumbs.map((img) => (
+          <AssetImage
+            key={img.id}
+            image={img}
+            imageType="mediux"
+            aspect="thumb"
+            className={className}
+            includedItems={includedItems}
+            matchedToItem={matchedToItem}
+          />
+        ))}
+      </div>
+    </CarouselItem>
+  );
+}
 
 export function CarouselDisplay({
   sets,
@@ -36,7 +101,7 @@ export function CarouselDisplay({
 
         return (
           <React.Fragment key={set.id}>
-            {/* The collection's own poster and backdrop, first */}
+            {/* The collection's own images, first */}
             {(() => {
               const collectionPosters = shouldShow("collection_poster")
                 ? set.images.filter((img) => img.type === "collection_poster")
@@ -44,32 +109,48 @@ export function CarouselDisplay({
               const collectionBackdrops = shouldShow("collection_backdrop")
                 ? set.images.filter((img) => img.type === "collection_backdrop")
                 : [];
-              if (collectionPosters.length === 0 && collectionBackdrops.length === 0) return null;
+              const collectionLogos = shouldShow("collection_logo")
+                ? set.images.filter((img) => img.type === "collection_logo")
+                : [];
+              const collectionSquareArt = shouldShow("collection_square_art")
+                ? set.images.filter((img) => img.type === "collection_square_art")
+                : [];
               // set.collection is only set when the collection is on the media server
               const collectionClassName = `w-full ${!set.collection && dimNotFound ? "opacity-35" : ""}`;
               return (
-                <CarouselItem key={`${set.id}-collection`}>
-                  <div className="space-y-2">
-                    {collectionPosters.map((img) => (
-                      <AssetImage
-                        key={img.id}
-                        image={img}
-                        imageType="mediux"
-                        aspect="poster"
-                        className={collectionClassName}
-                      />
-                    ))}
-                    {collectionBackdrops.map((img) => (
-                      <AssetImage
-                        key={img.id}
-                        image={img}
-                        imageType="mediux"
-                        aspect="backdrop"
-                        className={collectionClassName}
-                      />
-                    ))}
-                  </div>
-                </CarouselItem>
+                <>
+                  {(collectionPosters.length > 0 || collectionBackdrops.length > 0) && (
+                    <CarouselItem key={`${set.id}-collection`}>
+                      <div className="space-y-2">
+                        {collectionPosters.map((img) => (
+                          <AssetImage
+                            key={img.id}
+                            image={img}
+                            imageType="mediux"
+                            aspect="poster"
+                            className={collectionClassName}
+                          />
+                        ))}
+                        {collectionBackdrops.map((img) => (
+                          <AssetImage
+                            key={img.id}
+                            image={img}
+                            imageType="mediux"
+                            aspect="backdrop"
+                            className={collectionClassName}
+                          />
+                        ))}
+                      </div>
+                    </CarouselItem>
+                  )}
+                  <LogoAndSquareArt
+                    key={`${set.id}-collection-logo`}
+                    logos={collectionLogos}
+                    squareArt={collectionSquareArt}
+                    besidePoster={collectionPosters.length > 0}
+                    className={collectionClassName}
+                  />
+                </>
               );
             })()}
 
@@ -81,8 +162,12 @@ export function CarouselDisplay({
                   set.images
                     .filter(
                       (img) =>
-                        (img.type === "poster" || img.type === "backdrop") &&
-                        (shouldShow("poster") || shouldShow("backdrop")) &&
+                        ["poster", "backdrop", "thumb", "logo", "square_art"].includes(img.type) &&
+                        (shouldShow("poster") ||
+                          shouldShow("backdrop") ||
+                          shouldShow("thumb") ||
+                          shouldShow("logo") ||
+                          shouldShow("square_art")) &&
                         typeof img.item_tmdb_id === "string" &&
                         img.item_tmdb_id.trim() !== ""
                     )
@@ -110,61 +195,95 @@ export function CarouselDisplay({
               return sortedTmdbIds.map((tmdbId) => {
                 const posters = set.images.filter((img) => img.type === "poster" && img.item_tmdb_id === tmdbId);
                 const backdrops = set.images.filter((img) => img.type === "backdrop" && img.item_tmdb_id === tmdbId);
+                const thumbs = shouldShow("thumb")
+                  ? set.images.filter((img) => img.type === "thumb" && img.item_tmdb_id === tmdbId)
+                  : [];
+                const logos = shouldShow("logo")
+                  ? set.images.filter((img) => img.type === "logo" && img.item_tmdb_id === tmdbId)
+                  : [];
+                const squareArt = shouldShow("square_art")
+                  ? set.images.filter((img) => img.type === "square_art" && img.item_tmdb_id === tmdbId)
+                  : [];
 
                 const available = isInServer(includedItems, tmdbId);
                 const isAvailable = available && typeof available !== "boolean";
+                // Without a logo, the thumb goes under the square art, beside the backdrop
+                const thumbsBesideBackdrop =
+                  logos.length === 0 && squareArt.length > 0 && shouldShow("backdrop") && backdrops.length > 0;
+                const logoAndSquareArt = (
+                  <LogoAndSquareArt
+                    key={`${set.id}-logo-${tmdbId}`}
+                    logos={logos}
+                    squareArt={squareArt}
+                    thumbs={thumbsBesideBackdrop ? thumbs : []}
+                    besidePoster={shouldShow("poster") && posters.length > 0}
+                    className={`w-full ${!isAvailable && dimNotFound ? "opacity-35" : ""}`}
+                    includedItems={includedItems}
+                    matchedToItem={isAvailable}
+                  />
+                );
 
-                if (posters.length === 0 && backdrops.length === 0) return null;
+                if (posters.length === 0 && backdrops.length === 0 && thumbs.length === 0) return logoAndSquareArt;
 
                 return (
-                  <CarouselItem key={`${set.id}-media-${tmdbId}`}>
-                    <div className="space-y-2">
-                      {shouldShow("poster") &&
-                        posters.map((img) => (
+                  <React.Fragment key={`${set.id}-media-${tmdbId}`}>
+                    <CarouselItem>
+                      <div className="space-y-2">
+                        {shouldShow("poster") &&
+                          posters.map((img) => (
+                            <AssetImage
+                              key={img.id}
+                              image={img}
+                              imageType="mediux"
+                              aspect="poster"
+                              className={`w-full ${!isAvailable && dimNotFound ? "opacity-35" : ""}`}
+                              includedItems={includedItems}
+                              matchedToItem={isAvailable}
+                            />
+                          ))}
+                        {shouldShow("backdrop") &&
+                          backdrops.map((img) => (
+                            <AssetImage
+                              key={img.id}
+                              image={img}
+                              imageType="mediux"
+                              aspect="backdrop"
+                              className={`w-full ${!isAvailable && dimNotFound ? "opacity-35" : ""}`}
+                              includedItems={includedItems}
+                              matchedToItem={isAvailable}
+                            />
+                          ))}
+                        {(thumbsBesideBackdrop ? [] : thumbs).map((img) => (
                           <AssetImage
                             key={img.id}
                             image={img}
                             imageType="mediux"
-                            aspect="poster"
+                            aspect="thumb"
                             className={`w-full ${!isAvailable && dimNotFound ? "opacity-35" : ""}`}
                             includedItems={includedItems}
                             matchedToItem={isAvailable}
                           />
                         ))}
-                      {shouldShow("backdrop") &&
-                        backdrops.map((img) => (
-                          <AssetImage
-                            key={img.id}
-                            image={img}
-                            imageType="mediux"
-                            aspect="backdrop"
-                            className={`w-full ${!isAvailable && dimNotFound ? "opacity-35" : ""}`}
-                            includedItems={includedItems}
-                            matchedToItem={isAvailable}
-                          />
-                        ))}
-                    </div>
-                  </CarouselItem>
+                      </div>
+                    </CarouselItem>
+                    {logoAndSquareArt}
+                  </React.Fragment>
                 );
               });
             })()}
 
-            {/* Season Posters with Latest Titlecards */}
+            {/* Season Posters and Backdrops with Latest Titlecards */}
             {(() => {
+              // One column per season with a poster or a backdrop, specials are season 0
               const seasonPosterCandidates = (set.images ?? []).filter((img) => {
-                const isSeasonPoster = img.type === "season_poster" || img.type === "special_season_poster";
-                if (!isSeasonPoster) return false;
-
-                // respect toggles
-                if (img.type === "season_poster" && !shouldShow("season_poster")) return false;
-                if (img.type === "special_season_poster" && !shouldShow("special_season_poster")) return false;
-
+                if (img.type !== "season_poster" && img.type !== "season_backdrop") return false;
+                if (!shouldShow("season_poster") && !shouldShow("season_backdrop")) return false;
                 return typeof img.item_tmdb_id === "string" && img.item_tmdb_id.trim() !== "";
               });
 
               if (seasonPosterCandidates.length === 0) return null;
 
-              // Deduplicate: keep newest poster per (tmdbId, season_number)
+              // Deduplicate: keep one image per (tmdbId, season_number), the poster when there is one
               const bestByKey = new Map<string, (typeof set.images)[number]>();
               for (const img of seasonPosterCandidates) {
                 const tmdbId = String(img.item_tmdb_id);
@@ -172,10 +291,11 @@ export function CarouselDisplay({
                 const key = `${tmdbId}:${seasonNum}`;
 
                 const prev = bestByKey.get(key);
-                if (!prev) {
+                if (!prev || (prev.type === "season_backdrop" && img.type === "season_poster")) {
                   bestByKey.set(key, img);
                   continue;
                 }
+                if (prev.type !== img.type) continue;
 
                 const prevT = new Date(prev.modified ?? 0).getTime();
                 const nextT = new Date(img.modified ?? 0).getTime();
@@ -210,6 +330,16 @@ export function CarouselDisplay({
                 const tmdbId = seasonPoster.item_tmdb_id as string;
                 const seasonNum = seasonPoster.season_number ?? 0;
 
+                const seasonImage = (type: "season_poster" | "season_backdrop") =>
+                  shouldShow(type)
+                    ? (set.images ?? []).find(
+                        (img) =>
+                          img.type === type && img.item_tmdb_id === tmdbId && (img.season_number ?? 0) === seasonNum
+                      )
+                    : undefined;
+                const poster = seasonImage("season_poster");
+                const backdrop = seasonImage("season_backdrop");
+
                 // Find the latest titlecard for THIS tmdbId + season
                 const matchingTitlecards = (set.images ?? []).filter(
                   (img) => img.type === "titlecard" && img.item_tmdb_id === tmdbId && img.season_number === seasonNum
@@ -223,30 +353,21 @@ export function CarouselDisplay({
                 return (
                   <CarouselItem key={`${set.id}-season-${seasonPoster.id}`}>
                     <div className="space-y-2">
-                      {shouldShow("season_poster") && seasonPoster.type === "season_poster" && (
-                        <AssetImage
-                          image={seasonPoster}
-                          imageType="mediux"
-                          aspect="poster"
-                          className={`w-full ${
-                            !hasSeason(includedItems, tmdbId, seasonNum) && dimNotFound ? "opacity-35" : ""
-                          }`}
-                          includedItems={includedItems}
-                          matchedToItem={hasSeason(includedItems, tmdbId, seasonNum)}
-                        />
-                      )}
-
-                      {shouldShow("special_season_poster") && seasonPoster.type === "special_season_poster" && (
-                        <AssetImage
-                          image={seasonPoster}
-                          imageType="mediux"
-                          aspect="poster"
-                          className={`w-full ${
-                            !hasSeason(includedItems, tmdbId, seasonNum) && dimNotFound ? "opacity-35" : ""
-                          }`}
-                          includedItems={includedItems}
-                          matchedToItem={hasSeason(includedItems, tmdbId, seasonNum)}
-                        />
+                      {[poster, backdrop].map(
+                        (image) =>
+                          image && (
+                            <AssetImage
+                              key={image.id}
+                              image={image}
+                              imageType="mediux"
+                              aspect={image.type === "season_poster" ? "poster" : "backdrop"}
+                              className={`w-full ${
+                                !hasSeason(includedItems, tmdbId, seasonNum) && dimNotFound ? "opacity-35" : ""
+                              }`}
+                              includedItems={includedItems}
+                              matchedToItem={hasSeason(includedItems, tmdbId, seasonNum)}
+                            />
+                          )
                       )}
 
                       {shouldShow("titlecard") && latestTitlecard && (
@@ -268,7 +389,7 @@ export function CarouselDisplay({
             })()}
 
             {/* Standalone Titlecards (only if no season posters exist) */}
-            {!set.images.some((img) => img.type === "season_poster" || img.type === "special_season_poster") &&
+            {!set.images.some((img) => img.type === "season_poster" || img.type === "season_backdrop") &&
               shouldShow("titlecard") && (
                 <>
                   {Object.entries(

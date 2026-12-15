@@ -180,7 +180,7 @@ func TestFailedImages(t *testing.T) {
 
 	queued := failedImages(images, []models.ImageDownloadResult{{ImageType: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2), FailureReason: "timed out"}})
 	if len(queued) != 1 || queued[0].ID != "e2" {
-		t.Errorf("queued = %+v, want only the failed title card", queued)
+		t.Errorf("queued = %+v, want only the failed titlecard", queued)
 	}
 
 	// A failure that isn't for one of the set's images downloads the whole set

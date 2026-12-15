@@ -48,21 +48,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { IS_DEV_BUILD } from "@/lib/build-info";
 import { cn } from "@/lib/cn";
+import type { AspectRatio } from "@/lib/image-sizes";
 
 import type { DBPosterSetDetail, DBSavedItem } from "@/types/database/db-poster-set";
 import type { ImageFile } from "@/types/media-and-posters/sets";
 
-// The image types a failure can be for
+// The image types a failure can be for, specials are season 0 of the season images
 const FAILURE_TYPES = [
   { value: "poster", label: "Posters" },
   { value: "backdrop", label: "Backdrops" },
-  { value: "season_poster", label: "Season posters" },
-  { value: "special_season_poster", label: "Special season posters" },
-  { value: "titlecard", label: "Title cards" },
+  { value: "logo", label: "Logos" },
+  { value: "square_art", label: "Square Art" },
+  { value: "thumb", label: "Thumbs" },
+  { value: "season_poster", label: "Season Posters" },
+  { value: "season_backdrop", label: "Season Backdrops" },
+  { value: "titlecard", label: "Titlecards" },
 ];
 
 // The order a set's images are shown in
-const IMAGE_TYPE_ORDER = ["poster", "season_poster", "special_season_poster", "backdrop", "titlecard"];
+const IMAGE_TYPE_ORDER = [
+  "poster",
+  "season_poster",
+  "backdrop",
+  "season_backdrop",
+  "thumb",
+  "titlecard",
+  "logo",
+  "square_art",
+];
 
 // The look of each check result
 const RESULT_STYLES: Record<string, { icon: typeof CircleCheck; className: string }> = {
@@ -82,9 +95,16 @@ const itemKey = (item: DBSavedItem) => ({
 const itemName = (item: DBSavedItem) =>
   `${item.media_item.title} (${item.media_item.library_title}${item.media_item.edition ? ` · ${item.media_item.edition}` : ""})`;
 
-const isWide = (image: ImageFile) => image.type === "backdrop" || image.type === "titlecard";
+const isWide = (image: ImageFile) => ["backdrop", "season_backdrop", "thumb", "titlecard", "logo"].includes(image.type);
 
-// sortedImages is the set's images, posters first and title cards by episode
+// The frame an image is shown in
+const imageAspect = (image: ImageFile): AspectRatio => {
+  if (image.type === "logo") return "logo";
+  if (image.type === "square_art") return "square";
+  return isWide(image) ? "titlecard" : "poster";
+};
+
+// sortedImages is the set's images, posters first and titlecards by episode
 const sortedImages = (images: ImageFile[]) =>
   [...images].sort(
     (a, b) =>
@@ -688,7 +708,7 @@ function SetCard({
 
   const tile = (image: ImageFile) => (
     <div key={`${image.type}-${image.id}`} className="group space-y-1.5">
-      <AssetImage image={image} imageType="mediux" aspect={isWide(image) ? "titlecard" : "poster"} className="w-full" />
+      <AssetImage image={image} imageType="mediux" aspect={imageAspect(image)} className="w-full" />
       <div className="min-w-0">
         <p className="truncate text-xs font-medium">{imageLabel(image)}</p>
         <p className="truncate text-[11px] text-muted-foreground">{formatDateAndTime(image.modified)}</p>

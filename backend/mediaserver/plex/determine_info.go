@@ -5,10 +5,10 @@ import (
 )
 
 func getItemRatingKeyFromImageFile(item models.MediaItem, imageFile models.ImageFile) string {
-	if item.Type == "movie" || imageFile.Type == "poster" || imageFile.Type == "backdrop" {
+	if item.Type == "movie" || models.IsTitleImage(imageFile.Type) {
 		return item.RatingKey
 	}
-	if imageFile.Type == "season_poster" || imageFile.Type == "special_season_poster" {
+	if imageFile.Type == "season_poster" || imageFile.Type == "season_backdrop" {
 		return getSeasonRatingKeyFromImageFile(item, imageFile)
 	}
 	if imageFile.Type == "titlecard" {

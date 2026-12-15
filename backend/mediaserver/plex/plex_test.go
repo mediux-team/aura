@@ -3,10 +3,12 @@ package plex
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/mediux"
 	"aura/models"
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -145,6 +147,57 @@ func TestPlexApplyImageAndRate(t *testing.T) {
 	// The image is applied from its MediUX URL
 	if !strings.Contains(fake.changes[0], "url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Fposter.png") {
 		t.Errorf("the poster should be applied from MediUX, got %q", fake.changes[0])
+	}
+}
+
+func TestPlexLogoAndSquareArt(t *testing.T) {
+	fake, p := newFakePlex(t)
+	// The optimized Download Quality sends JPGs, but a logo keeps its own file for the transparency
+	config.Current.Mediux.DownloadQuality = "optimized"
+	show := &models.MediaItem{Type: "show", Title: "I Kill the Bear", RatingKey: "200", Series: &models.MediaItemSeries{}}
+
+	images := []models.ImageFile{
+		{ID: "logo", Type: "logo", Extension: "png"},
+		{ID: "square", Type: "square_art", Extension: "webp"},
+		{ID: "webplogo", Type: "logo", Extension: "webp"},
+	}
+	for _, image := range images {
+		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
+		}
+	}
+	collection := &models.CollectionItem{Title: "300 Collection", RatingKey: "300"}
+	for _, image := range []models.ImageFile{{ID: "clogo", Type: "collection_logo", Extension: "png"}, {ID: "csquare", Type: "collection_square_art", Extension: "png"}} {
+		if Err := p.ApplyCollectionImage(testContext(), collection, image); Err.Message != "" {
+			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
+		}
+	}
+
+	// Plex can't use the WebP logo, so it's skipped
+	want := []string{
+		"POST /library/metadata/200/clearLogos?url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Flogo.png",
+		"POST /library/metadata/200/squareArts?url=" + url.QueryEscape(mediux.JPGImageURL(images[1])),
+		"POST /library/metadata/300/clearLogos?url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Fclogo.png",
+		"POST /library/metadata/300/squareArts?url=" + url.QueryEscape(mediux.JPGImageURL(models.ImageFile{ID: "csquare"})),
+	}
+	if !slices.Equal(fake.changes, want) {
+		t.Errorf("changes = %q\nwant %q", fake.changes, want)
+	}
+}
+
+func TestPlexImageKind(t *testing.T) {
+	for imageType, want := range map[string]string{
+		"poster": "poster", "season_poster": "poster", "titlecard": "poster", "collection_poster": "poster",
+		"backdrop": "art", "season_backdrop": "art", "collection_backdrop": "art",
+		"logo": "clearLogo", "collection_logo": "clearLogo",
+		"square_art": "squareArt", "collection_square_art": "squareArt",
+	} {
+		if got := plexImageKind(imageType, false); got != want {
+			t.Errorf("plexImageKind(%s) = %q, want %q", imageType, got, want)
+		}
+		if got := plexImageKind(imageType, true); got != want+"s" {
+			t.Errorf("plural plexImageKind(%s) = %q", imageType, got)
+		}
 	}
 }
 

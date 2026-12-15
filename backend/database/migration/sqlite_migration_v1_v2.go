@@ -460,7 +460,7 @@ func v1_2_extractPosterImages(itemTMDBID string, ps string) []models.ImageFile {
 		Poster         imageFile   `json:"Poster"`
 		Backdrop       imageFile   `json:"Backdrop"`
 		SeasonPosters  []imageFile `json:"SeasonPosters"`
-		TitleCards     []imageFile `json:"TitleCards"`
+		Titlecards     []imageFile `json:"TitleCards"`
 		OtherPosters   []imageFile `json:"OtherPosters"`
 		OtherBackdrops []imageFile `json:"OtherBackdrops"`
 	}
@@ -553,10 +553,10 @@ func v1_2_extractPosterImages(itemTMDBID string, ps string) []models.ImageFile {
 			out = append(out, imgFile)
 		}
 	}
-	if len(psData.TitleCards) > 0 {
-		for _, tc := range psData.TitleCards {
+	if len(psData.Titlecards) > 0 {
+		for _, tc := range psData.Titlecards {
 			if tc.Episode == nil {
-				logging.LOGGER.Warn().Timestamp().Str("ImageID", tc.ID).Msg("TitleCard missing Episode info during migration")
+				logging.LOGGER.Warn().Timestamp().Str("ImageID", tc.ID).Msg("Titlecard missing Episode info during migration")
 				continue
 			}
 			imgFile := models.ImageFile{
@@ -582,13 +582,7 @@ func v1_2_parseSelectedTypes(selectedTypesStr string) models.SelectedTypes {
 	// Sometimes there may be no types selected, resulting in an empty string
 	// Sometimes there may be only one type selected, resulting in no commas
 	if selectedTypesStr == "" {
-		return models.SelectedTypes{
-			Poster:              false,
-			Backdrop:            false,
-			SeasonPoster:        false,
-			SpecialSeasonPoster: false,
-			Titlecard:           false,
-		}
+		return models.SelectedTypes{}
 	}
 	types := strings.Split(selectedTypesStr, ",")
 	selectedTypes := models.SelectedTypes{}
@@ -598,10 +592,9 @@ func v1_2_parseSelectedTypes(selectedTypesStr string) models.SelectedTypes {
 			selectedTypes.Poster = true
 		case "backdrop":
 			selectedTypes.Backdrop = true
-		case "season_poster", "seasonPoster":
+		// Specials are season 0 of the season posters
+		case "season_poster", "seasonPoster", "special_season_poster", "specialSeasonPoster":
 			selectedTypes.SeasonPoster = true
-		case "special_season_poster", "specialSeasonPoster":
-			selectedTypes.SpecialSeasonPoster = true
 		case "titlecard":
 			selectedTypes.Titlecard = true
 		}

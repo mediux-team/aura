@@ -516,3 +516,20 @@ func TestUpgradeSavedSetsLoadsTheImagesOfCreatorSets(t *testing.T) {
 		t.Errorf("queued = %+v", *queued)
 	}
 }
+
+// A movie's logo moves to a favorite's set like its poster, square art the favorite doesn't have stays
+func TestUpgradeSavedSetsMovesTheLogo(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	firstMovie := withImages(testSet("first-20", "first", "movie", 0, day, "20"), "20", "poster", "logo")
+	creatorSets := map[string]models.CreatorSetsResponse{"first": {MovieSets: []models.SetRef{firstMovie}}}
+	saved := []models.DBSavedItem{savedItem("20", "movie", savedSet("old-20", "someone", "movie", false, models.SelectedTypes{Poster: true, Logo: true, SquareArt: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := queuedByID(*queued)
+	if len(got["20"].PosterSets) != 1 || got["20"].PosterSets[0].ID != "first-20" || got["20"].PosterSets[0].SelectedTypes != (models.SelectedTypes{Poster: true, Logo: true}) {
+		t.Fatalf("queued = %+v", *queued)
+	}
+}

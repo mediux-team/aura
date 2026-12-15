@@ -144,21 +144,7 @@ func srHandleTags(ctx context.Context, app config.Config_SonarrRadarrApp, item m
 
 		// If the application is configured with add label tags for selected types, add them
 		if labelApp.AddLabelTagForSelectedTypes {
-			if selectedTypes.Poster {
-				labelApp.Add = append(labelApp.Add, "aura-poster")
-			}
-			if selectedTypes.Backdrop {
-				labelApp.Add = append(labelApp.Add, "aura-backdrop")
-			}
-			if selectedTypes.SeasonPoster {
-				labelApp.Add = append(labelApp.Add, "aura-season-poster")
-			}
-			if selectedTypes.SpecialSeasonPoster {
-				labelApp.Add = append(labelApp.Add, "aura-special-season-poster")
-			}
-			if selectedTypes.Titlecard {
-				labelApp.Add = append(labelApp.Add, "aura-titlecard")
-			}
+			labelApp.Add = append(labelApp.Add, selectedTypes.Labels()...)
 		}
 
 		// Build a map for quick lookup
@@ -209,28 +195,8 @@ func srHandleTags(ctx context.Context, app config.Config_SonarrRadarrApp, item m
 		}
 
 		if labelApp.AddLabelTagForSelectedTypes {
-			if selectedTypes.Poster {
-				if tag, exists := availableTagMap["aura-poster"]; exists {
-					finalTagIDSet[int64(tag.ID)] = struct{}{}
-				}
-			}
-			if selectedTypes.Backdrop {
-				if tag, exists := availableTagMap["aura-backdrop"]; exists {
-					finalTagIDSet[int64(tag.ID)] = struct{}{}
-				}
-			}
-			if selectedTypes.SeasonPoster {
-				if tag, exists := availableTagMap["aura-season-poster"]; exists {
-					finalTagIDSet[int64(tag.ID)] = struct{}{}
-				}
-			}
-			if selectedTypes.SpecialSeasonPoster {
-				if tag, exists := availableTagMap["aura-special-season-poster"]; exists {
-					finalTagIDSet[int64(tag.ID)] = struct{}{}
-				}
-			}
-			if selectedTypes.Titlecard {
-				if tag, exists := availableTagMap["aura-titlecard"]; exists {
+			for _, label := range selectedTypes.Labels() {
+				if tag, exists := availableTagMap[label]; exists {
 					finalTagIDSet[int64(tag.ID)] = struct{}{}
 				}
 			}

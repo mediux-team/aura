@@ -51,6 +51,26 @@ func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	return imageURL, logging.LogErrorInfo{}
 }
 
+// ImageExtension is an image's file extension, like png
+func ImageExtension(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
+	extension, Err := assetExtension(ctx, image)
+	return strings.ToLower(strings.TrimPrefix(extension, ".")), Err
+}
+
+// FullQualityImageURL is the image's own file on MediUX, whatever the Download Quality
+func FullQualityImageURL(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
+	extension, Err := ImageExtension(ctx, image)
+	if Err.Message != "" {
+		return "", Err
+	}
+	return originalImageURL(image.ID, extension), logging.LogErrorInfo{}
+}
+
+// JPGImageURL is MediUX's JPG copy of the image
+func JPGImageURL(image models.ImageFile) string {
+	return fillImageTemplate(imageTemplatesFor().JPG, "assets", "", image.ID, "")
+}
+
 // NotificationImageURL is an image's JPG, which every notification provider can show
 func NotificationImageURL(ctx context.Context, image models.ImageFile) string {
 	if image.ID == "" {

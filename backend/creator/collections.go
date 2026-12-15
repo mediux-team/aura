@@ -93,9 +93,9 @@ func missingMovies(set models.SetRef, lib library, movieIDs []string) map[string
 	return missing
 }
 
-// hasCollectionImages is whether the set has the collection's own poster or backdrop
+// hasCollectionImages is whether the set has the collection's own images, like its poster
 func hasCollectionImages(set models.SetRef) bool {
 	return slices.ContainsFunc(set.Images, func(image models.ImageFile) bool {
-		return image.Type == "collection_poster" || image.Type == "collection_backdrop"
+		return slices.Contains(models.CollectionImageTypes, image.Type)
 	})
 }

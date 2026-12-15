@@ -1,6 +1,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
+import type { TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 import type {
   TYPE_DB_SET_TYPE_OPTIONS,
   TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS,
@@ -81,7 +82,7 @@ export interface CollectionItemSetRef extends Omit<BaseSetInfo, "images"> {
 }
 
 export interface CollectionItemImageFile extends Omit<ImageFile, "type"> {
-  type: "collection_poster" | "collection_backdrop";
+  type: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
 }
 
 export interface BoxsetRef extends Omit<BaseSetInfo, "type"> {

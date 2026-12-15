@@ -16,6 +16,7 @@ const SOURCE_LABELS: Record<string, string> = {
   retry: "Retry",
   redownload: "Redownload",
   bulk_redownload: "Bulk Redownload",
+  saved_edit: "Saved Collection Edit",
   backfill: "Saved sets, before tracking",
 };
 

@@ -219,20 +219,31 @@ const maxPageViewSize = 16 << 10
 // DefaultImageNameTemplates are the standard names, they work with every media server
 func DefaultImageNameTemplates() Config_ImageNameTemplates {
 	return Config_ImageNameTemplates{
-		Poster:              "poster",
-		Backdrop:            "backdrop",
-		SeasonPoster:        "season{{SeasonNumber}}-poster",
-		SpecialSeasonPoster: "season-specials-poster",
-		Titlecard:           "{{EpisodeFileName}}-thumb",
+		Poster:                "poster",
+		Backdrop:              "backdrop",
+		Logo:                  "logo",
+		SquareArt:             "square",
+		Thumb:                 "thumb",
+		SeasonPoster:          "season{{SeasonNumber}}-poster",
+		SeasonBackdrop:        "season{{SeasonNumber}}-backdrop",
+		SpecialSeasonPoster:   "season-specials-poster",
+		SpecialSeasonBackdrop: "season-specials-backdrop",
+		Titlecard:             "{{EpisodeFileName}}-thumb",
 	}
 }
 
 type Config_ImageNameTemplates struct {
-	Poster              string `json:"poster" yaml:"Poster,omitempty"`
-	Backdrop            string `json:"backdrop" yaml:"Backdrop,omitempty"`
-	SeasonPoster        string `json:"season_poster" yaml:"SeasonPoster,omitempty"`
-	SpecialSeasonPoster string `json:"special_season_poster" yaml:"SpecialSeasonPoster,omitempty"`
-	Titlecard           string `json:"titlecard" yaml:"Titlecard,omitempty"`
+	Poster         string `json:"poster" yaml:"Poster,omitempty"`
+	Backdrop       string `json:"backdrop" yaml:"Backdrop,omitempty"`
+	Logo           string `json:"logo" yaml:"Logo,omitempty"`
+	SquareArt      string `json:"square_art" yaml:"SquareArt,omitempty"`
+	Thumb          string `json:"thumb" yaml:"Thumb,omitempty"`
+	SeasonPoster   string `json:"season_poster" yaml:"SeasonPoster,omitempty"`
+	SeasonBackdrop string `json:"season_backdrop" yaml:"SeasonBackdrop,omitempty"`
+	// The season poster and backdrop names for season 0
+	SpecialSeasonPoster   string `json:"special_season_poster" yaml:"SpecialSeasonPoster,omitempty"`
+	SpecialSeasonBackdrop string `json:"special_season_backdrop" yaml:"SpecialSeasonBackdrop,omitempty"`
+	Titlecard             string `json:"titlecard" yaml:"Titlecard,omitempty"`
 }
 
 var ImageNameTemplateVariables = []string{

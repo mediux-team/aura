@@ -17,7 +17,8 @@ func TestDownloadEventCountsImages(t *testing.T) {
 	if event.ImagesSucceeded != 3 || event.ImagesFailed != 1 || event.Bytes != 120 || !event.Attempted() {
 		t.Errorf("counts = %d succeeded, %d failed, %d bytes", event.ImagesSucceeded, event.ImagesFailed, event.Bytes)
 	}
-	want := map[string]int{"poster": 1, "special_season_poster": 1, "season_poster": 1}
+	// Specials are counted as season posters
+	want := map[string]int{"poster": 1, "season_poster": 2}
 	for imageType, n := range want {
 		if event.ImageTypes[imageType] != n {
 			t.Errorf("%s = %d, want %d (all %v)", imageType, event.ImageTypes[imageType], n, event.ImageTypes)

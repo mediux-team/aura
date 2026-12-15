@@ -504,9 +504,6 @@ func (f filter) missingTypes(set models.SetRef, item models.MediaItem) bool {
 			continue
 		}
 		name := image.Type
-		if name == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-			name = "special_season_poster"
-		}
 		if _, known := downloaded[name]; known && !downloaded[name] && f.query.DownloadDefaults != nil && slices.Contains(f.query.DownloadDefaults(item.LibraryTitle), name) {
 			return true
 		}
@@ -529,7 +526,7 @@ func updatedSinceDownload(set models.SetRef, item models.MediaItem) bool {
 }
 
 // allTypes selects every image type
-var allTypes = models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, SpecialSeasonPoster: true, Titlecard: true}
+var allTypes = models.SelectedTypesFrom(models.ItemImageTypes)
 
 // appliesTo is whether the image is for the item, and for a season or episode it has
 func appliesTo(image models.ImageFile, item models.MediaItem) bool {
@@ -539,11 +536,14 @@ func appliesTo(image models.ImageFile, item models.MediaItem) bool {
 // typeFlags is each image type of an item and whether it's selected
 func typeFlags(types models.SelectedTypes) map[string]bool {
 	return map[string]bool{
-		"poster":                types.Poster,
-		"backdrop":              types.Backdrop,
-		"season_poster":         types.SeasonPoster,
-		"special_season_poster": types.SpecialSeasonPoster,
-		"titlecard":             types.Titlecard,
+		"poster":          types.Poster,
+		"backdrop":        types.Backdrop,
+		"logo":            types.Logo,
+		"square_art":      types.SquareArt,
+		"thumb":           types.Thumb,
+		"season_poster":   types.SeasonPoster,
+		"season_backdrop": types.SeasonBackdrop,
+		"titlecard":       types.Titlecard,
 	}
 }
 

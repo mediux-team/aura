@@ -39,7 +39,7 @@ func checkForNewItems(ctx context.Context) bool {
 // Image is one MediUX image for an item, for the Silo plugin
 type Image struct {
 	ID            string    `json:"id"`
-	Kind          string    `json:"kind"` // poster, backdrop, season_poster or titlecard
+	Kind          string    `json:"kind"` // poster, backdrop, logo, season_poster, season_backdrop or titlecard
 	SeasonNumber  *int      `json:"season_number,omitempty"`
 	EpisodeNumber *int      `json:"episode_number,omitempty"`
 	Language      string    `json:"language"` // Language name from MediUX, empty for textless
@@ -128,11 +128,11 @@ func itemSets(ctx context.Context, item models.MediaItem) ([]models.SetRef, logg
 		return nil, logging.LogErrorInfo{Message: fmt.Sprintf("Unknown item type '%s'", item.Type)}
 	}
 
-	// Collection sets have every movie's images, keep only this item's
+	// Collection sets have every movie's images, keep only this item's. Silo has no square art.
 	for i := range sets {
 		images := []models.ImageFile{}
 		for _, image := range sets[i].Images {
-			if (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID) && models.IsKnownImageType(image.Type) {
+			if (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID) && models.IsKnownImageType(image.Type) && models.MediaServerTakesImage("Silo", image.Type) {
 				images = append(images, image)
 			}
 		}
@@ -148,7 +148,7 @@ func savedSets(items []models.MediaItem) []models.DBSavedSet {
 	for _, item := range items {
 		for _, set := range item.DBSavedSets {
 			if i, ok := seen[set.ID]; ok {
-				saved[i].SelectedTypes = mergeSelectedTypes(saved[i].SelectedTypes, set.SelectedTypes)
+				saved[i].SelectedTypes = saved[i].SelectedTypes.Or(set.SelectedTypes)
 				continue
 			}
 			seen[set.ID] = len(saved)
@@ -203,12 +203,12 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		queued := queuedTypes(ctx)
 		for _, libraryItem := range items {
 			for id, types := range queued[itemKey(libraryItem)] {
-				claimed[id] = mergeSelectedTypes(claimed[id], types)
+				claimed[id] = claimed[id].Or(types)
 			}
 		}
 		wanted := models.SelectedTypes{}
 		for _, libraryItem := range items {
-			wanted = mergeSelectedTypes(wanted, autodownload.DownloadDefaultTypes(libraryItem.LibraryTitle))
+			wanted = wanted.Or(autodownload.DownloadDefaultTypes(libraryItem.LibraryTitle))
 		}
 		owners = typeOwners(item, sets, claimed, order, wanted)
 	}
@@ -217,67 +217,73 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 	for rank, set := range sets {
 		for _, image := range set.Images {
 			selected, saved := selectedBySet[set.ID]
-			saved = saved && typeSelected(selected, image.Type, image.SeasonNumber)
-			if refresh && owners[kindKey(image)] != set.ID {
+			saved = saved && selected.Has(image.Type)
+			if refresh && owners[image.Type] != set.ID {
 				continue
 			}
-			preview, Err := previewURL(ctx, image)
+			pluginImage, Err := siloImage(ctx, item, image, Image{SetID: set.ID, SetTitle: set.Title, SetType: set.Type, Creator: set.Creator, SetRank: rank + 1, Saved: saved}, refresh)
 			if Err.Message != "" {
+				if Err.Message == errSigning {
+					logAction.SetErrorFromInfo(Err)
+					return nil, Err
+				}
 				logAction.AppendWarning(image.ID, Err.Message)
 				continue
 			}
-			large, Err := largeURL(ctx, image)
-			if Err.Message != "" {
-				logAction.AppendWarning(image.ID, Err.Message)
-				continue
-			}
-			original, Err := originalURL(ctx, image)
-			if Err.Message != "" {
-				logAction.AppendWarning(image.ID, Err.Message)
-				continue
-			}
-			signed, err := SignDownloadToken(ctx, DownloadToken{
-				TMDB_ID:       item.TMDB_ID,
-				ItemType:      item.Type,
-				SetID:         set.ID,
-				ImageID:       image.ID,
-				ImageType:     image.Type,
-				Modified:      image.Modified,
-				SeasonNumber:  image.SeasonNumber,
-				EpisodeNumber: image.EpisodeNumber,
-				Creator:       set.Creator,
-				Refresh:       refresh,
-			})
-			if err != nil {
-				logAction.SetError("Failed to sign the download URL", err.Error(), nil)
-				return nil, *logAction.Error
-			}
-			images = append(images, Image{
-				ID:            image.ID,
-				Kind:          image.Type,
-				SeasonNumber:  image.SeasonNumber,
-				EpisodeNumber: image.EpisodeNumber,
-				Language:      image.Language,
-				Modified:      image.Modified,
-				SetID:         set.ID,
-				SetTitle:      set.Title,
-				SetType:       set.Type,
-				Creator:       set.Creator,
-				SetRank:       rank + 1,
-				Saved:         saved,
-				Width:         image.Width,
-				Height:        image.Height,
-				PreviewURL:    preview,
-				LargeURL:      large,
-				OriginalURL:   original,
-				DownloadPath:  "/api/plugin/silo/download/" + signed,
-			})
+			images = append(images, pluginImage)
 		}
 	}
+
 	rankImagesByType(item, sets, images, order)
 	logAction.AppendResult("sets", len(sets))
 	logAction.AppendResult("images", len(images))
 	return images, logging.LogErrorInfo{}
+}
+
+const errSigning = "Failed to sign the download URL"
+
+// siloImage is a MediUX image for the plugin, with its URLs and a signed download path. info has its set.
+func siloImage(ctx context.Context, item models.MediaItem, image models.ImageFile, info Image, refresh bool) (Image, logging.LogErrorInfo) {
+	preview, Err := previewURL(ctx, image)
+	if Err.Message != "" {
+		return Image{}, Err
+	}
+	large, Err := largeURL(ctx, image)
+	if Err.Message != "" {
+		return Image{}, Err
+	}
+	original, Err := originalURL(ctx, image)
+	if Err.Message != "" {
+		return Image{}, Err
+	}
+	signed, err := SignDownloadToken(ctx, DownloadToken{
+		TMDB_ID:       item.TMDB_ID,
+		ItemType:      item.Type,
+		SetID:         info.SetID,
+		ImageID:       image.ID,
+		ImageType:     image.Type,
+		Modified:      image.Modified,
+		SeasonNumber:  image.SeasonNumber,
+		EpisodeNumber: image.EpisodeNumber,
+		Creator:       info.Creator,
+		Refresh:       refresh,
+	})
+	if err != nil {
+		return Image{}, logging.LogErrorInfo{Message: errSigning, Help: err.Error()}
+	}
+	info.ID = image.ID
+	info.Kind = image.Type
+	info.SeasonNumber = image.SeasonNumber
+	info.EpisodeNumber = image.EpisodeNumber
+	info.Language = image.Language
+	info.Modified = image.Modified
+	info.Width = image.Width
+	info.Height = image.Height
+	info.PreviewURL = preview
+	info.LargeURL = large
+	info.OriginalURL = original
+	info.DownloadPath = "/api/plugin/silo/download/" + signed
+	return info, logging.LogErrorInfo{}
 }
 
 // rankImagesByType orders the images of a type with its own favorite creator list by that list.
@@ -294,7 +300,7 @@ func rankImagesByType(item models.MediaItem, sets []models.SetRef, images []Imag
 		places := []int{}
 		kindImages := []Image{}
 		for i, image := range images {
-			if imageKindKey(image) == kind {
+			if image.Kind == kind {
 				places = append(places, i)
 				kindImages = append(kindImages, image)
 			}
@@ -305,14 +311,6 @@ func rankImagesByType(item models.MediaItem, sets []models.SetRef, images []Imag
 			images[place] = kindImages[i]
 		}
 	}
-}
-
-// imageKindKey is kindKey for an Image
-func imageKindKey(image Image) string {
-	if image.Kind == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-		return "special_season_poster"
-	}
-	return image.Kind
 }
 
 // typeOwners is the set each image type comes from on a refresh.
@@ -327,18 +325,14 @@ func typeOwners(item models.MediaItem, sets []models.SetRef, claimed map[string]
 			continue
 		}
 		for _, image := range set.Images {
-			if _, taken := owners[kindKey(image)]; !taken && typeSelected(types, image.Type, image.SeasonNumber) {
-				owners[kindKey(image)] = set.ID
+			if _, taken := owners[image.Type]; !taken && types.Has(image.Type) {
+				owners[image.Type] = set.ID
 			}
 		}
 	}
 
-	isWanted := map[string]bool{
-		"poster": wanted.Poster, "backdrop": wanted.Backdrop, "season_poster": wanted.SeasonPoster,
-		"special_season_poster": wanted.SpecialSeasonPoster, "titlecard": wanted.Titlecard,
-	}
 	for _, kind := range models.FavoriteImageTypes {
-		if _, taken := owners[kind]; taken || !isWanted[kind] {
+		if _, taken := owners[kind]; taken || !wanted.Has(kind) {
 			continue
 		}
 		// The kind's sets from its favorite creators, in its own order when it has one
@@ -355,7 +349,7 @@ func typeOwners(item models.MediaItem, sets []models.SetRef, claimed map[string]
 		}
 		owners[kind] = ranked[0].ID
 		for _, set := range ranked {
-			if slices.ContainsFunc(set.Images, func(image models.ImageFile) bool { return kindKey(image) == kind }) {
+			if slices.ContainsFunc(set.Images, func(image models.ImageFile) bool { return image.Type == kind }) {
 				owners[kind] = set.ID
 				break
 			}
@@ -380,7 +374,7 @@ func queuedTypes(ctx context.Context) map[string]map[string]models.SelectedTypes
 			if queued[key] == nil {
 				queued[key] = map[string]models.SelectedTypes{}
 			}
-			queued[key][set.ID] = mergeSelectedTypes(queued[key][set.ID], set.SelectedTypes)
+			queued[key][set.ID] = queued[key][set.ID].Or(set.SelectedTypes)
 		}
 	}
 	return queued
@@ -397,73 +391,7 @@ func ownedTypes(owners map[string]string, setID string) models.SelectedTypes {
 		if owner != setID {
 			continue
 		}
-		switch kind {
-		case "special_season_poster":
-			owned.SpecialSeasonPoster = true
-		case "season_poster":
-			owned.SeasonPoster = true
-		default:
-			owned = mergeSelectedTypes(owned, onlyType(kind, nil))
-		}
+		owned = owned.With(kind)
 	}
 	return owned
-}
-
-// bothTypes is the types in a and b
-func bothTypes(a, b models.SelectedTypes) models.SelectedTypes {
-	return models.SelectedTypes{
-		Poster:              a.Poster && b.Poster,
-		Backdrop:            a.Backdrop && b.Backdrop,
-		SeasonPoster:        a.SeasonPoster && b.SeasonPoster,
-		SpecialSeasonPoster: a.SpecialSeasonPoster && b.SpecialSeasonPoster,
-		Titlecard:           a.Titlecard && b.Titlecard,
-	}
-}
-
-// kindKey is the image's type, with special season posters apart from the other seasons
-func kindKey(image models.ImageFile) string {
-	if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-		return "special_season_poster"
-	}
-	return image.Type
-}
-
-// typeSelected reports whether an image's type is one of the selected types
-func typeSelected(selected models.SelectedTypes, imageType string, seasonNumber *int) bool {
-	switch imageType {
-	case "poster":
-		return selected.Poster
-	case "backdrop":
-		return selected.Backdrop
-	case "season_poster":
-		if seasonNumber != nil && *seasonNumber == 0 {
-			return selected.SpecialSeasonPoster
-		}
-		return selected.SeasonPoster
-	case "titlecard":
-		return selected.Titlecard
-	}
-	return false
-}
-
-// onlyType selects just the image's type
-func onlyType(imageType string, seasonNumber *int) models.SelectedTypes {
-	special := seasonNumber != nil && *seasonNumber == 0
-	return models.SelectedTypes{
-		Poster:              imageType == "poster",
-		Backdrop:            imageType == "backdrop",
-		SeasonPoster:        imageType == "season_poster" && !special,
-		SpecialSeasonPoster: imageType == "season_poster" && special,
-		Titlecard:           imageType == "titlecard",
-	}
-}
-
-func mergeSelectedTypes(a, b models.SelectedTypes) models.SelectedTypes {
-	return models.SelectedTypes{
-		Poster:              a.Poster || b.Poster,
-		Backdrop:            a.Backdrop || b.Backdrop,
-		SeasonPoster:        a.SeasonPoster || b.SeasonPoster,
-		SpecialSeasonPoster: a.SpecialSeasonPoster || b.SpecialSeasonPoster,
-		Titlecard:           a.Titlecard || b.Titlecard,
-	}
 }

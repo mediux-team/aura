@@ -87,7 +87,10 @@ export interface DBSavedSet {
 export interface SelectedTypes {
   poster: boolean;
   backdrop: boolean;
-  season_poster: boolean;
-  special_season_poster: boolean;
+  logo?: boolean;
+  square_art?: boolean;
+  thumb?: boolean;
+  season_poster: boolean; // Specials are season 0
+  season_backdrop?: boolean;
   titlecard: boolean;
 }

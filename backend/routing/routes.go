@@ -122,6 +122,8 @@ func AddRoutes(r *chi.Mux) {
 			r.Patch("/watch/stop", routes_db.StopWatchingItemInDB)
 			r.Get("/collections", routes_db.GetSavedCollections)
 			r.Patch("/collections", routes_db.UpdateSavedCollection)
+			r.Patch("/collections/types", routes_db.UpdateSavedCollectionTypes)
+			r.Get("/collections/set-images", routes_db.GetSavedCollectionSetImages)
 			r.Delete("/collections", routes_db.DeleteSavedCollection)
 			r.Post("/collections/delete", routes_db.DeleteSavedCollections)
 			r.Post("/collections/bulk", routes_db.BulkEditSavedCollections)

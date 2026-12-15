@@ -251,7 +251,7 @@ CREATE TABLE ImageFiles (
     item_tmdb_id TEXT NOT NULL,
 
     image_id TEXT NOT NULL,
-    image_type TEXT NOT NULL CHECK (image_type IN ('poster','backdrop','season_poster','titlecard')),
+    image_type TEXT NOT NULL CHECK (image_type IN ('poster','backdrop','logo','square_art','thumb','season_poster','season_backdrop','titlecard')),
     image_last_updated DATETIME NOT NULL,
     image_season_number INTEGER,
     image_episode_number INTEGER,
@@ -293,8 +293,11 @@ CREATE TABLE SavedItems (
     poster_selected INTEGER NOT NULL DEFAULT 0 CHECK (poster_selected IN (0,1)),
     backdrop_selected INTEGER NOT NULL DEFAULT 0 CHECK (backdrop_selected IN (0,1)),
     season_poster_selected INTEGER NOT NULL DEFAULT 0 CHECK (season_poster_selected IN (0,1)),
-    special_season_poster_selected INTEGER NOT NULL DEFAULT 0 CHECK (special_season_poster_selected IN (0,1)),
+    season_backdrop_selected INTEGER NOT NULL DEFAULT 0 CHECK (season_backdrop_selected IN (0,1)),
     titlecard_selected INTEGER NOT NULL DEFAULT 0 CHECK (titlecard_selected IN (0,1)),
+    logo_selected INTEGER NOT NULL DEFAULT 0 CHECK (logo_selected IN (0,1)),
+    square_art_selected INTEGER NOT NULL DEFAULT 0 CHECK (square_art_selected IN (0,1)),
+    thumb_selected INTEGER NOT NULL DEFAULT 0 CHECK (thumb_selected IN (0,1)),
 
     autodownload INTEGER NOT NULL DEFAULT 0 CHECK (autodownload IN (0,1)),
 	auto_add_new_collection_items INTEGER NOT NULL DEFAULT 0 CHECK (auto_add_new_collection_items IN (0,1)),

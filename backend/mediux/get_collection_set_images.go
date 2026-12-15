@@ -12,7 +12,7 @@ type CollectionSet struct {
 	Set          models.BaseSetInfo
 	CollectionID string             // The TMDB collection
 	MovieIDs     []string           // The TMDB IDs of the collection's movies
-	Images       []models.ImageFile // collection_poster and collection_backdrop
+	Images       []models.ImageFile // Its CollectionImageTypes, like collection_poster
 }
 
 // GetCollectionSetImages gets a collection set's own images, for its saved collection

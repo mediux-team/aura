@@ -53,7 +53,7 @@ A download notification lists each image that failed and why, and says whether a
 
 ### Footer
 
-The **Footer** is the line at the bottom of every notification. By default it's `{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}`, like `aura v1.0.0 • Movies | 11/28/2026 04:05 AM`. `{{DateTime}}` uses the time zone of aura's server. Remove any part you don't want, or all of it for no footer. A part that's empty, like the library on the App Startup notification, is left out with its `•` or `|`.
+The **Footer** is the line at the bottom of every notification. By default it's `{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}`, like `aura v1.1.0 • Movies | 2026-11-28 04:05:09`. `{{DateTime}}` uses the time zone of aura's server. Remove any part you don't want, or all of it for no footer. A part that's empty, like the library on the App Startup notification, is left out with its `•` or `|`.
 
 | Notification                             | Sent when                                                                                                                                                                                                                                               |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,7 +65,7 @@ The **Footer** is the line at the bottom of every notification. By default it's 
 | **New Sets Available for Ignored Item**  | An item you ignored until a set is available now has sets on MediUX, or one you ignored until a new set is available has new ones. It lists the sets and links to them.                                                                                 |
 | **New Sets Available for Saved Item**    | A saved item with Notify on New Sets has new sets on MediUX. It lists them with the sets you have saved, and links to them.                                                                                                                             |
 | **Item Missing from Media Server**       | A saved or ignored item isn't on your main media server anymore. A saved item keeps its saved sets, which are listed, and an ignored item stops being ignored. It's sent once, when the item goes missing.                                              |
-| **Sonarr Webhook**                       | The [Sonarr webhook](/aura/sonarr-webhook-integration/) applies the titlecards of new or upgraded episodes, and the season poster of a new season. `{{Source}}` is Sonarr, New Download or Sonarr, Upgrade.                                             |
+| **Sonarr Webhook**                       | The [Sonarr webhook](/aura/sonarr-webhook-integration/) applies the titlecards of new or upgraded episodes, and the season poster and backdrop of a new season. `{{Source}}` is Sonarr, New Download or Sonarr, Upgrade.                                |
 | **Silo Plugin**                          | Silo used an image from aura's Silo plugin, so aura saved its set and downloaded it. It says which image Silo used, and whether you picked it in Silo or Silo picked it on a refresh. Only shown when you have a Silo media server.                     |
 
 ## In the Config File

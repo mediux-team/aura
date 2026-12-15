@@ -12,19 +12,33 @@ import (
 // Characters a variable's value can't add to a file name, so a title can't make folders
 var unsafeNameChars = regexp.MustCompile(`[/\\:*?"<>|]`)
 
-// nameTemplate returns the name template for the image type, and its standard name
-func nameTemplate(imageType string) (template, standard string) {
+// nameTemplate returns the name template for the image, and its standard name.
+// Season 0's poster and backdrop have their own Specials names.
+func nameTemplate(imageFile models.ImageFile) (template, standard string) {
 	templates := config.Current.Images.SaveImagesLocally.NameTemplates
 	defaults := config.DefaultImageNameTemplates()
-	switch imageType {
+	specials := imageFile.SeasonNumber != nil && *imageFile.SeasonNumber == 0
+	switch imageFile.Type {
 	case "poster":
 		template, standard = templates.Poster, defaults.Poster
 	case "backdrop":
 		template, standard = templates.Backdrop, defaults.Backdrop
+	case "logo":
+		template, standard = templates.Logo, defaults.Logo
+	case "square_art":
+		template, standard = templates.SquareArt, defaults.SquareArt
+	case "thumb":
+		template, standard = templates.Thumb, defaults.Thumb
 	case "season_poster":
 		template, standard = templates.SeasonPoster, defaults.SeasonPoster
-	case "special_season_poster":
-		template, standard = templates.SpecialSeasonPoster, defaults.SpecialSeasonPoster
+		if specials {
+			template, standard = templates.SpecialSeasonPoster, defaults.SpecialSeasonPoster
+		}
+	case "season_backdrop":
+		template, standard = templates.SeasonBackdrop, defaults.SeasonBackdrop
+		if specials {
+			template, standard = templates.SpecialSeasonBackdrop, defaults.SpecialSeasonBackdrop
+		}
 	case "titlecard":
 		template, standard = templates.Titlecard, defaults.Titlecard
 	}
@@ -64,7 +78,7 @@ func nameTemplateVars(item models.MediaItem, imageFile models.ImageFile, library
 func templatedPath(template, folder, root string, vars map[string]string, ext string) string {
 	name := template
 	for key, value := range vars {
-		// The episode's file name is kept as it is, so a title card matches its episode
+		// The episode's file name is kept as it is, so a titlecard matches its episode
 		if key != "EpisodeFileName" {
 			value = strings.TrimSpace(unsafeNameChars.ReplaceAllString(value, ""))
 		}

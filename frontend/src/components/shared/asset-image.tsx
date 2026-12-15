@@ -31,6 +31,7 @@ interface AssetImageProps {
   matchedToItem?: boolean;
   includedItems?: { [key: string]: IncludedItem };
   frame?: boolean; // The rounded border around the image, off when the image is in its own frame
+  frameClassName?: string; // Classes for the image's frame, like another aspect
 }
 
 /**
@@ -95,6 +96,7 @@ export function AssetImage({
   matchedToItem = false,
   includedItems,
   frame = true,
+  frameClassName,
 }: AssetImageProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -102,7 +104,7 @@ export function AssetImage({
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
 
   const [showInfo, setShowInfo] = useState(false);
-  // Small backdrops and titlecards, like on a phone, show the info in a panel under the image
+  // Small backdrops, thumbs, titlecards, logos and square art, like on a phone, show the info in a panel under the image
   const [infoInPanel, setInfoInPanel] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -131,7 +133,8 @@ export function AssetImage({
 
   const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (imageType !== "mediux") return;
-    setInfoInPanel(aspect !== "poster" && e.currentTarget.getBoundingClientRect().width < 240);
+    // Too narrow for the info over it, it shows in a panel below
+    setInfoInPanel(e.currentTarget.getBoundingClientRect().width < (aspect === "poster" ? 150 : 240));
     setShowInfo((prev) => !prev);
   };
 
@@ -178,7 +181,9 @@ export function AssetImage({
           alt={typeof image === "string" ? `${image} ${aspect}` : "id" in image ? image.id : ""}
           sizes={getImageSizes(aspect)}
           className={cn(
-            "absolute inset-0 size-full object-cover",
+            // Logos show whole, on a dark background for their see-through parts
+            "absolute inset-0 size-full",
+            aspect === "logo" ? "object-contain p-[6%]" : "object-cover",
             "border border-transparent hover:border-primary-dynamic/30",
             "rounded-sm",
             "transition-all duration-300",
@@ -250,7 +255,9 @@ export function AssetImage({
               "relative overflow-hidden transition-all duration-300 group",
               frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
               showInfo && infoInPanel && "ring-2 ring-[var(--primary-dynamic)]",
-              getAspectRatioClass(aspect)
+              aspect === "logo" && "bg-neutral-900",
+              getAspectRatioClass(aspect),
+              frameClassName
             )}
             onDoubleClick={
               matchedToItem &&
@@ -297,10 +304,18 @@ function imageTypeLabel(image: ImageFile) {
       return "Poster";
     case "backdrop":
       return "Backdrop";
+    case "logo":
+      return "Logo";
+    case "square_art":
+      return "Square Art";
+    case "thumb":
+      return "Thumb";
     case "season_poster":
-      return image.season_number !== undefined ? `Season ${image.season_number} Poster` : "Season Poster";
-    case "special_season_poster":
-      return "Specials Poster";
+    case "season_backdrop": {
+      const kind = image.type === "season_poster" ? "Poster" : "Backdrop";
+      if (image.season_number === 0) return `Specials ${kind}`;
+      return image.season_number !== undefined ? `Season ${image.season_number} ${kind}` : `Season ${kind}`;
+    }
     case "titlecard":
       return `S${image.season_number} · E${image.episode_number} Titlecard`;
     default:
@@ -315,12 +330,20 @@ function imageDownloadName(image: ImageFile, itemTitle: string) {
       return `${itemTitle} Poster`;
     case "backdrop":
       return `${itemTitle} Backdrop`;
+    case "logo":
+      return `${itemTitle} Logo`;
+    case "square_art":
+      return `${itemTitle} Square Art`;
+    case "thumb":
+      return `${itemTitle} Thumb`;
     case "season_poster":
-      return image.season_number !== undefined
-        ? `${itemTitle} Season ${image.season_number} Poster`
-        : `Image_${image.id}`;
-    case "special_season_poster":
-      return `${itemTitle} Special Season Poster`;
+    case "season_backdrop": {
+      const kind = image.type === "season_poster" ? "Poster" : "Backdrop";
+      if (image.season_number === undefined) return `Image_${image.id}`;
+      return image.season_number === 0
+        ? `${itemTitle} Specials ${kind}`
+        : `${itemTitle} Season ${image.season_number} ${kind}`;
+    }
     case "titlecard":
       return image.title
         ? `${itemTitle} S${image.season_number}E${image.episode_number} Titlecard`

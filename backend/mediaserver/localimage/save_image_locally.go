@@ -63,7 +63,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	case "show":
 		newFilePath = item.Series.Location
 		getFilePathAction.AppendResult("series_location", newFilePath)
-		// Title cards are saved next to their episode
+		// Titlecards are saved next to their episode
 		if imageFile.Type == "titlecard" {
 			episodePath = getEpisodePathFromImageFile(*item, imageFile)
 			getFilePathAction.AppendResult("episode_path_lookup", episodePath)
@@ -198,7 +198,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 		libraryID = section.ID
 	}
 	vars := nameTemplateVars(*item, imageFile, libraryID, episodePath)
-	template, standard := nameTemplate(imageFile.Type)
+	template, standard := nameTemplate(imageFile)
 	templated := templatedPath(template, newFilePath, config.Current.Images.SaveImagesLocally.Path, vars, ext)
 	if templated == "" {
 		templated = templatedPath(standard, newFilePath, "", vars, ext)

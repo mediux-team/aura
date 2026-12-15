@@ -146,7 +146,9 @@ func TestItemImages(t *testing.T) {
 		[]models.SetRef{
 			testSet("saved", "first",
 				models.ImageFile{ID: "saved-poster", Type: "poster", ItemTMDB_ID: "1", Width: 2000, Height: 3000},
-				models.ImageFile{ID: "saved-backdrop", Type: "backdrop", ItemTMDB_ID: "1", Language: "English"}),
+				models.ImageFile{ID: "saved-backdrop", Type: "backdrop", ItemTMDB_ID: "1", Language: "English"},
+				models.ImageFile{ID: "saved-logo", Type: "logo", ItemTMDB_ID: "1"},
+				models.ImageFile{ID: "saved-square", Type: "square_art", ItemTMDB_ID: "1"}),
 			testSet("other", "second", models.ImageFile{ID: "other-poster", Type: "poster", ItemTMDB_ID: "1"}),
 		},
 		[]models.SetRef{testSet("collection", "third",
@@ -163,10 +165,15 @@ func TestItemImages(t *testing.T) {
 	for _, image := range images {
 		got = append(got, image.ID)
 	}
-	want := []string{"saved-poster", "saved-backdrop", "other-poster", "collection-poster"}
+	// Silo has no square art
+	want := []string{"saved-poster", "saved-backdrop", "saved-logo", "other-poster", "collection-poster"}
 	if !slices.Equal(got, want) {
-		t.Fatalf("ItemImages = %v, want %v (only this movie's images of known types)", got, want)
+		t.Fatalf("ItemImages = %v, want %v (only this movie's images of types Silo has)", got, want)
 	}
+	if images[2].Kind != "logo" || images[2].Saved {
+		t.Errorf("logo = %+v, want an unsaved logo", images[2])
+	}
+	images = slices.Delete(images, 2, 3)
 
 	// Saved combines the selected types of every library
 	if !images[0].Saved || !images[1].Saved || images[2].Saved {
@@ -291,7 +298,7 @@ func TestQueueSetForDownload(t *testing.T) {
 		return DownloadToken{TMDB_ID: tmdbID, ItemType: "series", SetID: "set", ImageType: imageType, SeasonNumber: number(1), EpisodeNumber: number(1), Creator: "creator", Refresh: true}
 	}
 	useFavorites(t, "Creator")
-	// Item 4 already has the set's title cards waiting in the Download Queue
+	// Item 4 already has the set's titlecards waiting in the Download Queue
 	jobs = []database.DownloadQueueJob{{TMDB_ID: "4", LibraryTitle: "Series", Status: "processing", Payload: models.DBSavedItem{
 		PosterSets: []models.DBPosterSetDetail{{PosterSet: showSet.PosterSet, SelectedTypes: models.SelectedTypes{Titlecard: true}}}}}}
 	for _, id := range []string{"1", "2", "3", "4", "5", "6"} {
@@ -314,21 +321,21 @@ func TestQueueSetForDownload(t *testing.T) {
 	}
 	// Without Whole Set only the used image's type is saved, with or without another saved set
 	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{Titlecard: true}) {
-		t.Errorf("new item types = %+v, want only title cards", got)
+		t.Errorf("new item types = %+v, want only titlecards", got)
 	}
 	if got, _ := queuedTypes("2"); got != (models.SelectedTypes{Titlecard: true}) {
-		t.Errorf("item with another saved set types = %+v, want only title cards", got)
+		t.Errorf("item with another saved set types = %+v, want only titlecards", got)
 	}
 	// A set saved with other types keeps them
 	if got, _ := queuedTypes("6"); got != (models.SelectedTypes{Poster: true, Titlecard: true}) {
-		t.Errorf("item with the set's posters types = %+v, want posters and title cards", got)
+		t.Errorf("item with the set's posters types = %+v, want posters and titlecards", got)
 	}
 
 	// A type waiting in the Download Queue is kept when another type is used
 	queued = nil
 	QueueSetForDownload(testContext(), token("4", "season_poster"), QueueOptions{})
 	if got, _ := queuedTypes("4"); got != (models.SelectedTypes{SeasonPoster: true, Titlecard: true}) {
-		t.Errorf("item with title cards queued types = %+v, want season posters and title cards", got)
+		t.Errorf("item with titlecards queued types = %+v, want season posters and titlecards", got)
 	}
 	jobs = nil
 
@@ -339,14 +346,6 @@ func TestQueueSetForDownload(t *testing.T) {
 	QueueSetForDownload(testContext(), picked, QueueOptions{WholeSet: true})
 	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, Titlecard: true}) {
 		t.Errorf("whole set types = %+v, want the Download Defaults and the backdrop", got)
-	}
-	// Season 0 is the special season poster
-	queued = nil
-	special := token("1", "season_poster")
-	special.SeasonNumber = number(0)
-	QueueSetForDownload(testContext(), special, QueueOptions{})
-	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{SpecialSeasonPoster: true}) {
-		t.Errorf("specials types = %+v, want only the special season poster", got)
 	}
 
 	// From a refresh, a set by a creator who isn't a favorite isn't queued
@@ -432,7 +431,7 @@ func TestRefreshUsesOneSetPerType(t *testing.T) {
 		}
 		return ids
 	}
-	// Each type only from the best ranked set that has it, and the special season poster isn't in the Download Defaults
+	// Each type only from the best ranked set that has it, so the second set's specials poster goes with the first set's season posters
 	if got, want := offered(), []string{"first-poster", "first-season", "first-card", "second-backdrop"}; !slices.Equal(got, want) {
 		t.Errorf("refresh images = %v, want %v", got, want)
 	}
@@ -454,7 +453,7 @@ func TestRefreshUsesOneSetPerType(t *testing.T) {
 	}
 	// The whole set is only the types no better set has
 	if got, _ := queue(token("first", "first", "poster", nil)); got != (models.SelectedTypes{Poster: true, SeasonPoster: true, Titlecard: true}) {
-		t.Errorf("first set types = %+v, want posters, season posters and title cards", got)
+		t.Errorf("first set types = %+v, want posters, season posters and titlecards", got)
 	}
 	if got, _ := queue(token("second", "second", "backdrop", nil)); got != (models.SelectedTypes{Backdrop: true}) {
 		t.Errorf("second set types = %+v, want only backdrops", got)
@@ -470,19 +469,7 @@ func TestRefreshUsesOneSetPerType(t *testing.T) {
 		t.Error("the first set's poster was queued over the queued set's poster")
 	}
 	if got, _ := queue(token("first", "first", "titlecard", number(1))); got != (models.SelectedTypes{SeasonPoster: true, Titlecard: true}) {
-		t.Errorf("first set types with a queued poster = %+v, want season posters and title cards", got)
-	}
-}
-
-func TestOnlyType(t *testing.T) {
-	if got := onlyType("season_poster", number(0)); got != (models.SelectedTypes{SpecialSeasonPoster: true}) {
-		t.Errorf("specials = %+v", got)
-	}
-	if got := onlyType("season_poster", number(2)); got != (models.SelectedTypes{SeasonPoster: true}) {
-		t.Errorf("season 2 = %+v", got)
-	}
-	if !typeSelected(models.SelectedTypes{SpecialSeasonPoster: true}, "season_poster", number(0)) || typeSelected(models.SelectedTypes{SpecialSeasonPoster: true}, "season_poster", number(1)) {
-		t.Error("typeSelected should tell specials from other seasons")
+		t.Errorf("first set types with a queued poster = %+v, want season posters and titlecards", got)
 	}
 }
 

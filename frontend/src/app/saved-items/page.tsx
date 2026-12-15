@@ -208,8 +208,12 @@ const SavedSetsPage: React.FC = () => {
   const typeOptions = [
     { label: "Poster", value: "poster" },
     { label: "Backdrop", value: "backdrop" },
+    { label: "Logo", value: "logo" },
+    { label: "Square Art", value: "square_art" },
+    { label: "Thumbs", value: "thumb" },
     { label: "Season Posters", value: "season_poster" },
-    { label: "Title Cards", value: "titlecard" },
+    { label: "Season Backdrops", value: "season_backdrop" },
+    { label: "Titlecards", value: "titlecard" },
     { label: "No Selected Types", value: "none" },
   ]; // Total Items: Total items matching filters in DB (for pagination)
   const [totalItems, setTotalItems] = useState(0);

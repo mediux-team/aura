@@ -222,8 +222,11 @@ SELECT
             'poster', json(CASE WHEN si.poster_selected = 1 THEN 'true' ELSE 'false' END),
             'backdrop', json(CASE WHEN si.backdrop_selected = 1 THEN 'true' ELSE 'false' END),
             'season_poster', json(CASE WHEN si.season_poster_selected = 1 THEN 'true' ELSE 'false' END),
-            'special_season_poster', json(CASE WHEN si.special_season_poster_selected = 1 THEN 'true' ELSE 'false' END),
-            'titlecard', json(CASE WHEN si.titlecard_selected = 1 THEN 'true' ELSE 'false' END)
+            'season_backdrop', json(CASE WHEN si.season_backdrop_selected = 1 THEN 'true' ELSE 'false' END),
+            'titlecard', json(CASE WHEN si.titlecard_selected = 1 THEN 'true' ELSE 'false' END),
+            'logo', json(CASE WHEN si.logo_selected = 1 THEN 'true' ELSE 'false' END),
+            'square_art', json(CASE WHEN si.square_art_selected = 1 THEN 'true' ELSE 'false' END),
+            'thumb', json(CASE WHEN si.thumb_selected = 1 THEN 'true' ELSE 'false' END)
           ),
 
           'auto_download', json(CASE WHEN si.autodownload = 1 THEN 'true' ELSE 'false' END),

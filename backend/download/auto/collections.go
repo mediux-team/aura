@@ -93,6 +93,7 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 	key := group.library + " | " + group.title
 	updates := []collectionUpdate{}
 	sets := map[string]mediux.CollectionSet{}
+	picked := map[string]bool{} // The images picked in Edit, not downloaded yet
 	for _, c := range group.images {
 		set, found := sets[c.SetID]
 		if !found {
@@ -112,8 +113,11 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 			continue
 		}
 		image := set.Images[i]
-		// A different image than the one saved, or the same one changed since it was downloaded
-		if redownload || (c.ImageID != "" && image.ID != c.ImageID) || image.Modified.After(c.LastDownloaded) {
+		// Not downloaded yet, a different image than the one saved, or the same one changed since it was downloaded
+		if c.LastDownloaded.IsZero() {
+			picked[image.ID] = true
+		}
+		if redownload || picked[image.ID] || (c.ImageID != "" && image.ID != c.ImageID) || image.Modified.After(c.LastDownloaded) {
 			u := slices.IndexFunc(updates, func(u collectionUpdate) bool { return u.set.Set.ID == c.SetID })
 			if u == -1 {
 				updates = append(updates, collectionUpdate{set: set})
@@ -149,7 +153,11 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 			reasonTitle = "Redownload"
 		}
 		for _, image := range u.images {
-			images.OnlyImages = append(images.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reasonTitle})
+			reason := reasonTitle
+			if picked[image.ID] && !redownload {
+				reason = "New Image Type"
+			}
+			images.OnlyImages = append(images.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reason})
 		}
 		if Err := addToQueue(ctx, models.DBSavedItem{CollectionImages: images, Source: source}); Err.Message != "" {
 			logAction.AppendWarning(key, Err.Message)

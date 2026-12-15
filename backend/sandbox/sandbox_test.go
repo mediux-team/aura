@@ -18,13 +18,13 @@ func TestBeforeApplyImage(t *testing.T) {
 		t.Fatalf("without a rule the image downloads, got %q", Err.Message)
 	}
 
-	// The next title card fails once, other types download
+	// The next titlecard fails once, other types download
 	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"titlecard"}, Remaining: 1})
 	if Err := BeforeApplyImage(context.Background(), item, poster); Err.Message != "" {
-		t.Error("a poster shouldn't fail for a title card rule")
+		t.Error("a poster shouldn't fail for a titlecard rule")
 	}
 	if Err := BeforeApplyImage(context.Background(), item, titlecard); Err.Message == "" {
-		t.Error("the title card should fail")
+		t.Error("the titlecard should fail")
 	}
 	if Err := BeforeApplyImage(context.Background(), item, titlecard); Err.Message != "" {
 		t.Error("the rule should be used up after one failure")
@@ -33,11 +33,11 @@ func TestBeforeApplyImage(t *testing.T) {
 		t.Errorf("failures = %+v, want the used up rule removed", GetState().Failures)
 	}
 
-	// The special season poster is its own type, and a rule without a count keeps failing
-	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"special_season_poster"}, Reason: "made up"})
+	// Specials are season posters, and a rule without a count keeps failing
+	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"season_poster"}, Reason: "made up"})
 	for range 2 {
 		if Err := BeforeApplyImage(context.Background(), item, special); Err.Message != "made up" {
-			t.Errorf("the special season poster should fail with the reason, got %q", Err.Message)
+			t.Errorf("the specials poster should fail with the reason, got %q", Err.Message)
 		}
 	}
 
@@ -77,9 +77,9 @@ func TestBeforeApplyImagesCountsDownloads(t *testing.T) {
 	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"titlecard"}, Remaining: 1})
 	ctx = BeforeApplyImages(context.Background(), item, set)
 	if Err := BeforeApplyImage(ctx, item, poster); Err.Message != "" {
-		t.Error("a poster shouldn't fail for a title card rule")
+		t.Error("a poster shouldn't fail for a titlecard rule")
 	}
 	if len(GetState().Failures) != 1 {
-		t.Errorf("failures = %+v, want the title card rule kept", GetState().Failures)
+		t.Errorf("failures = %+v, want the titlecard rule kept", GetState().Failures)
 	}
 }

@@ -6,7 +6,7 @@ import (
 )
 
 // FavoriteImageTypes are the image types that can have their own favorite creator list
-var FavoriteImageTypes = []string{"poster", "backdrop", "season_poster", "special_season_poster", "titlecard"}
+var FavoriteImageTypes = ItemImageTypes
 
 // FavoriteOrder is the favorite creators ranked best first, and the image types with their own list
 type FavoriteOrder struct {
@@ -14,7 +14,7 @@ type FavoriteOrder struct {
 	ByType map[string][]string // A type's own list, then followed creators
 }
 
-// For is the creators for the image type, best first. Collection posters and backdrops use the poster and backdrop lists.
+// For is the creators for the image type, best first. A collection's own images use the list of their type, like the poster list for its poster.
 func (o FavoriteOrder) For(imageType string) []string {
 	imageType = strings.TrimPrefix(imageType, "collection_")
 	if list, found := o.ByType[imageType]; found {

@@ -54,7 +54,7 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
         <Tabs defaultValue="season-posters" className="min-w-0">
           <TabsList>
             <TabsTrigger value="season-posters">Season posters</TabsTrigger>
-            <TabsTrigger value="titlecards">Title cards</TabsTrigger>
+            <TabsTrigger value="titlecards">Titlecards</TabsTrigger>
           </TabsList>
 
           {/* Season posters */}
@@ -76,7 +76,7 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
             </div>
           </TabsContent>
 
-          {/* Title cards, by season */}
+          {/* Titlecards, by season */}
           <TabsContent value="titlecards" className="mt-4 flex flex-col gap-6">
             {seasons
               .filter((season) => (season.episodes ?? []).length > 0)

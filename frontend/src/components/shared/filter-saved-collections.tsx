@@ -23,6 +23,8 @@ import {
 export const SAVED_COLLECTION_TYPE_OPTIONS = [
   { value: "collection_poster", label: "Poster" },
   { value: "collection_backdrop", label: "Backdrop" },
+  { value: "collection_logo", label: "Logo" },
+  { value: "collection_square_art", label: "Square Art" },
 ];
 
 // FilterSavedCollections is the Sort & Filter panel of the Saved Collections tab

@@ -20,7 +20,8 @@ type EmbyJellyItemImagesResponse struct {
 	ImagePath  string `json:"Path,omitempty"` // Used in Emby responses
 }
 
-func getCurrentImages(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itr string) ([]EmbyJellyItemImagesResponse, logging.LogErrorInfo) {
+// getCurrentImages lists the images of the item, or of its season when ratingKey is the season's
+func getCurrentImages(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, ratingKey, itr string) ([]EmbyJellyItemImagesResponse, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Getting %s Images for %s",
 		msConfig.Type, itr, utils.MediaItemInfo(*item),
@@ -36,7 +37,7 @@ func getCurrentImages(ctx context.Context, msConfig config.Config_MediaServer, i
 		logAction.SetError(logging.Error_BaseUrlParsing(err))
 		return images, *logAction.Error
 	}
-	u.Path = path.Join(u.Path, "Items", item.RatingKey, "Images")
+	u.Path = path.Join(u.Path, "Items", ratingKey, "Images")
 	URL := u.String()
 
 	// Make the HTTP Request to EJ
@@ -118,7 +119,7 @@ func findNewImage(ctx context.Context, currentImages, newImages []EmbyJellyItemI
 	return EmbyJellyItemImagesResponse{}
 }
 
-func updateImageIndex(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, image EmbyJellyItemImagesResponse) (Err logging.LogErrorInfo) {
+func updateImageIndex(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, ratingKey string, image EmbyJellyItemImagesResponse) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Updating Image Index for Backdrop Image on %s",
 		msConfig.Type, utils.MediaItemInfo(*item),
@@ -133,7 +134,7 @@ func updateImageIndex(ctx context.Context, msConfig config.Config_MediaServer, i
 		logAction.SetError(logging.Error_BaseUrlParsing(err))
 		return *logAction.Error
 	}
-	u.Path = path.Join(u.Path, "Items", item.RatingKey, "Images", "Backdrop", fmt.Sprintf("%d", image.ImageIndex), "Index")
+	u.Path = path.Join(u.Path, "Items", ratingKey, "Images", "Backdrop", fmt.Sprintf("%d", image.ImageIndex), "Index")
 	query := u.Query()
 	query.Set("newIndex", "0")
 	u.RawQuery = query.Encode()
@@ -193,8 +194,13 @@ func uploadImage(ctx context.Context, msConfig config.Config_MediaServer, item *
 	Err = logging.LogErrorInfo{}
 
 	posterType := "Primary"
-	if imageFile.Type == "backdrop" {
+	switch imageFile.Type {
+	case "backdrop", "season_backdrop":
 		posterType = "Backdrop"
+	case "logo":
+		posterType = "Logo"
+	case "thumb":
+		posterType = "Thumb"
 	}
 
 	// Construct the URL for the EJ server API request
@@ -228,11 +234,12 @@ func uploadCollectionImage(ctx context.Context, msConfig config.Config_MediaServ
 	defer logAction.Complete()
 	Err = logging.LogErrorInfo{}
 
-	var posterType string
-	if imageFile.Type == "collection_backdrop" {
+	posterType := "Primary"
+	switch imageFile.Type {
+	case "collection_backdrop":
 		posterType = "Backdrop"
-	} else {
-		posterType = "Primary"
+	case "collection_logo":
+		posterType = "Logo"
 	}
 
 	// Construct the URL for the EJ server API request

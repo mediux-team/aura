@@ -218,7 +218,7 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, or
 
 	upgrades := []models.DBPosterSetDetail{}
 	moved := map[int][]string{} // The types moved away from each saved set
-	for _, imageType := range allImageTypes {
+	for _, imageType := range models.ItemImageTypes {
 		rank, held := heldRank[imageType]
 		if !held || kept[imageType] {
 			continue
@@ -259,25 +259,9 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, or
 	return upgrades
 }
 
-// allImageTypes is every image type a set can have, in the order they're applied
-var allImageTypes = []string{"poster", "backdrop", "season_poster", "special_season_poster", "titlecard"}
-
 // typeNames is the names of the selected image types
 func typeNames(types models.SelectedTypes) []string {
-	selected := map[string]bool{
-		"poster":                types.Poster,
-		"backdrop":              types.Backdrop,
-		"season_poster":         types.SeasonPoster,
-		"special_season_poster": types.SpecialSeasonPoster,
-		"titlecard":             types.Titlecard,
-	}
-	names := []string{}
-	for _, imageType := range allImageTypes {
-		if selected[imageType] {
-			names = append(names, imageType)
-		}
-	}
-	return names
+	return types.Names()
 }
 
 // setImageTypes is the image types a set has for the item
@@ -286,20 +270,7 @@ func setImageTypes(item models.MediaItem, set models.PosterSet) (types models.Se
 		if image.ItemTMDB_ID != "" && image.ItemTMDB_ID != item.TMDB_ID {
 			continue
 		}
-		switch image.Type {
-		case "poster":
-			types.Poster = true
-		case "backdrop":
-			types.Backdrop = true
-		case "season_poster":
-			if image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-				types.SpecialSeasonPoster = true
-			} else {
-				types.SeasonPoster = true
-			}
-		case "titlecard":
-			types.Titlecard = true
-		}
+		types = types.With(image.Type)
 	}
 	return types.ForSetType(set.Type)
 }

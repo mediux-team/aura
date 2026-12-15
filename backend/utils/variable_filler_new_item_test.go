@@ -36,6 +36,9 @@ func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 		{models.FavoritePick{Followed: true}, models.SelectedTypes{Poster: true}, "Animals is new in Movies, and willtong93, a creator you follow on MediUX, has a set for it."},
 		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{SeasonPoster: true, Titlecard: true}, "r3draid3r04's set doesn't have Season Posters and Titlecards, so they came from willtong93, the next creator with them."},
 		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{Backdrop: true}, "r3draid3r04's set doesn't have a Backdrop, so it came from willtong93, the next creator with one."},
+		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{Logo: true}, "r3draid3r04's set doesn't have a Logo, so it came from willtong93, the next creator with one."},
+		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{SquareArt: true}, "r3draid3r04's set doesn't have Square Art, so it came from willtong93, the next creator with it."},
+		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{Logo: true, SquareArt: true, Titlecard: true}, "r3draid3r04's set doesn't have Logo, Square Art and Titlecards, so they came from willtong93, the next creator with them."},
 	} {
 		set.FavoritePick, set.SelectedTypes = &tc.pick, tc.types
 		if got := favoritePickWhy(item, set, true); got != tc.want {

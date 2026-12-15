@@ -30,7 +30,7 @@ type BaseSetInfo struct {
 
 type ImageFile struct {
 	ID            string    `json:"id"`                       // Unique asset ID for the poster file
-	Type          string    `json:"type"`                     // (poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)
+	Type          string    `json:"type"`                     // (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)
 	Modified      time.Time `json:"modified"`                 // Last modified date
 	FileSize      int64     `json:"file_size"`                // Size of the file in bytes
 	Extension     string    `json:"extension,omitempty"`      // File extension of the original, like jpg

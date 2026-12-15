@@ -135,7 +135,7 @@ func useDownload(i int) {
 // failImage fails the image with the first rule for its type
 func failImage(rules []FailureRule, image models.ImageFile) logging.LogErrorInfo {
 	for _, rule := range rules {
-		if len(rule.Types) == 0 || slices.Contains(rule.Types, imageTypeName(image)) {
+		if len(rule.Types) == 0 || slices.Contains(rule.Types, image.Type) {
 			return logging.LogErrorInfo{Message: rule.Reason, Help: "This failure is from the test sandbox", Detail: map[string]any{"image_id": image.ID, "image_type": image.Type}}
 		}
 	}
@@ -147,13 +147,5 @@ func (rule FailureRule) matches(item models.MediaItem, image models.ImageFile) b
 	if rule.TMDB_ID != item.TMDB_ID || rule.LibraryTitle != item.LibraryTitle || rule.Edition != item.Edition {
 		return false
 	}
-	return len(rule.Types) == 0 || slices.Contains(rule.Types, imageTypeName(image))
-}
-
-// imageTypeName is the image's type, with the special season poster on its own like the selected types
-func imageTypeName(image models.ImageFile) string {
-	if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-		return "special_season_poster"
-	}
-	return image.Type
+	return len(rule.Types) == 0 || slices.Contains(rule.Types, image.Type)
 }

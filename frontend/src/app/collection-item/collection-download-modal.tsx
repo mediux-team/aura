@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadSize } from "@/helper/format-download-size";
+import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { DownloadImageFileForCollectionItem } from "@/services/downloads/download-collection-image";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +12,7 @@ import React from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 
-import { AssetImage } from "@/components/shared/asset-image";
+import { CollectionImagePicker } from "@/components/shared/collection-image-picker";
 import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
@@ -31,7 +32,6 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormField } from "@/components/ui/form";
 
-import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
@@ -48,8 +48,7 @@ export interface CollectionsDownloadModalProps {
 }
 
 const downloadSchema = z.object({
-  poster: z.boolean(),
-  backdrop: z.boolean(),
+  types: z.array(z.enum(DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.map((opt) => opt.value) as [string, ...string[]])),
 });
 
 const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set, trigger }) => {
@@ -62,53 +61,43 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
   // Download Button Text
   const [downloadButtonText, setDownloadButtonText] = useState<string>("Download");
 
-  const [progress, setProgress] = useState<{
-    poster_progress?: string;
-    backdrop_progress?: string;
-  }>({});
-
-  const [errors, setErrors] = useState<{
-    poster_error?: string;
-    backdrop_error?: string;
-  }>({});
+  // Each image's progress and error, by type
+  const [progress, setProgress] = useState<Partial<Record<string, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
 
   // User Preferences
   const { downloadDefaults } = useUserPreferencesStore();
 
-  const posterImage = set.images.find((img) => img.type === "collection_poster") || null;
-  const backdropImage = set.images.find((img) => img.type === "collection_backdrop") || null;
+  // The set's collection images, in the order they're downloaded
+  const collectionImages = useMemo(
+    () =>
+      DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.flatMap((opt) => {
+        const image = set.images.find((img) => img.type === opt.value);
+        return image ? [{ type: opt.value, label: opt.label.replace(/^Collection /, ""), image }] : [];
+      }),
+    [set.images]
+  );
+  const defaultTypes = useMemo(
+    () => collectionImages.map(({ type }) => type).filter((type) => downloadDefaults.includes(type)),
+    [collectionImages, downloadDefaults]
+  );
 
   const form = useForm({
     resolver: zodResolver(downloadSchema),
-    defaultValues: {
-      poster: downloadDefaults.includes("poster") && !!posterImage,
-      backdrop: downloadDefaults.includes("backdrop") && !!backdropImage,
-    },
+    defaultValues: { types: defaultTypes },
   });
 
   // Reset form on mount
   useEffect(() => {
-    form.reset({
-      poster: downloadDefaults.includes("poster") && !!posterImage,
-      backdrop: downloadDefaults.includes("backdrop") && !!backdropImage,
-    });
-  }, [form, downloadDefaults, posterImage, backdropImage]);
+    form.reset({ types: defaultTypes });
+  }, [form, defaultTypes]);
 
-  const selectedValues = useWatch({ control: form.control });
-
-  const numberOfImagesSelected = useMemo(() => {
-    let count = 0;
-    if (selectedValues.poster) count += 1;
-    if (selectedValues.backdrop) count += 1;
-    return count;
-  }, [selectedValues.poster, selectedValues.backdrop]);
-
-  const sizeOfImagesSelected = useMemo(() => {
-    let size = 0;
-    if (selectedValues.poster && posterImage) size += posterImage.file_size || 0;
-    if (selectedValues.backdrop && backdropImage) size += backdropImage.file_size || 0;
-    return formatDownloadSize(size);
-  }, [selectedValues.poster, selectedValues.backdrop, posterImage, backdropImage]);
+  const selectedTypes = useWatch({ control: form.control, name: "types" }) ?? [];
+  const selectedImages = collectionImages.filter(({ type }) => selectedTypes.includes(type));
+  const numberOfImagesSelected = selectedImages.length;
+  const sizeOfImagesSelected = formatDownloadSize(
+    selectedImages.reduce((size, { image }) => size + (image.file_size || 0), 0)
+  );
 
   // Function - Close Modal
   const handleClose = () => {
@@ -219,7 +208,8 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
   const onSubmit = async (data: z.infer<typeof downloadSchema>) => {
     if (isMounted) return;
 
-    if (!data.poster && !data.backdrop) {
+    const toDownload = collectionImages.filter(({ type }) => data.types.includes(type));
+    if (toDownload.length === 0) {
       return;
     }
 
@@ -241,15 +231,10 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       updateProgressValue(1);
 
       // Progress Increment Calculation
-      const totalItemsToDownload = (data.poster && posterImage ? 1 : 0) + (data.backdrop && backdropImage ? 1 : 0);
-      progressIncrementRef.current = 95 / (totalItemsToDownload * 2); // Multiply by 2 for start and end progress
+      progressIncrementRef.current = 95 / (toDownload.length * 2); // Multiply by 2 for start and end progress
 
-      if (data.poster && posterImage) {
-        await downloadImageFileAndApply(posterImage.type, item, posterImage);
-      }
-
-      if (data.backdrop && backdropImage) {
-        await downloadImageFileAndApply(backdropImage.type, item, backdropImage);
+      for (const { type, image } of toDownload) {
+        await downloadImageFileAndApply(type, item, image);
       }
 
       updateProgressValue(100);
@@ -266,8 +251,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
     log("INFO", "Collections Download Modal", "Debug Info", "Rendering with props:", {
       item,
       set,
-      posterImage,
-      backdropImage,
+      collectionImages,
       downloadDefaults,
     });
   };
@@ -281,20 +265,8 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
     return undefined;
   };
 
-  const images = [
-    posterImage && {
-      name: "poster" as const,
-      label: "Poster",
-      image: posterImage,
-      status: statusOf(progress.poster_progress),
-    },
-    backdropImage && {
-      name: "backdrop" as const,
-      label: "Backdrop",
-      image: backdropImage,
-      status: statusOf(progress.backdrop_progress),
-    },
-  ].filter((image) => !!image);
+  const images = collectionImages.map((image) => ({ ...image, status: statusOf(progress[`${image.type}_progress`]) }));
+  const errorList = images.map(({ type }) => errors[`${type}_error`]).filter((error) => !!error);
 
   return (
     <Dialog
@@ -347,50 +319,38 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
               <section className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4">
                 <div className="flex flex-col">
                   <span className="font-semibold [overflow-wrap:anywhere]">{item.title}</span>
-                  <span className="text-[13px] text-muted-foreground">Collection</span>
+                  <span className="text-[13px] text-muted-foreground">
+                    Collection · {item.child_count} {makePlural(item.child_count, "movie")}
+                  </span>
                 </div>
-                <span className={sectionLabelClass}>Collection images</span>
-                <div
-                  className={cn(
-                    "grid items-start gap-3",
-                    images.length > 1 ? "grid-cols-[3fr_8fr]" : "max-w-48 grid-cols-1"
-                  )}
-                >
-                  {images.map(({ name, label, image, status }) => (
-                    <FormField
-                      key={name}
-                      control={form.control}
-                      name={name}
-                      render={({ field }) => (
-                        <button
-                          type="button"
-                          aria-pressed={field.value}
-                          aria-label={label}
-                          title={label}
-                          className={cn(
-                            "w-full overflow-hidden rounded-lg shadow-md shadow-black/30 ring-2 transition cursor-pointer",
-                            status === "completed"
-                              ? "ring-green-500"
-                              : status === "failed"
-                                ? "ring-red-500"
-                                : field.value
-                                  ? "ring-[var(--primary-dynamic)]"
-                                  : "opacity-50 ring-transparent hover:opacity-75",
-                            status === "in-progress" && "animate-pulse"
-                          )}
-                          onClick={() => field.onChange(!field.value)}
-                        >
-                          <AssetImage
-                            image={image}
-                            imageType="mediux"
-                            aspect={name === "poster" ? "poster" : "backdrop"}
-                            className="w-full"
-                            frame={false}
-                          />
-                        </button>
-                      )}
-                    />
-                  ))}
+                <div className="flex flex-col gap-2">
+                  <span className={sectionLabelClass}>Collection images</span>
+                  <FormField
+                    control={form.control}
+                    name="types"
+                    render={({ field }) => (
+                      <CollectionImagePicker
+                        choices={images.map(({ type, label, image, status }) => ({
+                          type,
+                          label,
+                          image,
+                          status,
+                          note: set.saved_collection_types?.includes(type) ? "Saved" : undefined,
+                          help:
+                            type === "collection_square_art"
+                              ? `${label}, applied on Plex only. Other media servers skip it.`
+                              : undefined,
+                        }))}
+                        selected={field.value}
+                        disabled={isMounted}
+                        onToggle={(type) =>
+                          field.onChange(
+                            field.value.includes(type) ? field.value.filter((t) => t !== type) : [...field.value, type]
+                          )
+                        }
+                      />
+                    )}
+                  />
                 </div>
               </section>
 
@@ -404,24 +364,22 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
               {progressValues.value > 0 && (
                 <DownloadProgressBar
                   value={progressValues.value}
-                  label={[progress.poster_progress, progress.backdrop_progress].find((status) =>
-                    status?.toLowerCase().startsWith("downloading")
-                  )}
-                  hasErrors={!!(errors.poster_error || errors.backdrop_error)}
+                  label={images
+                    .map(({ type }) => progress[`${type}_progress`])
+                    .find((status) => status?.toLowerCase().startsWith("downloading"))}
+                  hasErrors={errorList.length > 0}
                 />
               )}
 
               {/* Errors */}
-              {(errors.poster_error || errors.backdrop_error) && (
+              {errorList.length > 0 && (
                 <div className="flex flex-col gap-1 text-sm text-red-400">
-                  {[errors.poster_error, errors.backdrop_error]
-                    .filter((error) => !!error)
-                    .map((error) => (
-                      <p key={error} className="flex items-center gap-1.5">
-                        <X className="h-4 w-4 shrink-0" />
-                        {error}
-                      </p>
-                    ))}
+                  {errorList.map((error) => (
+                    <p key={error} className="flex items-center gap-1.5">
+                      <X className="h-4 w-4 shrink-0" />
+                      {error}
+                    </p>
+                  ))}
                 </div>
               )}
 
@@ -444,11 +402,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                       {cancelButtonText}
                     </Button>
                   </DialogClose>
-                  <Button
-                    type="submit"
-                    className="cursor-pointer"
-                    disabled={isMounted || (!form.watch("poster") && !form.watch("backdrop"))}
-                  >
+                  <Button type="submit" className="cursor-pointer" disabled={isMounted || numberOfImagesSelected === 0}>
                     {isMounted ? <LoaderIcon className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                     {downloadButtonText}
                   </Button>

@@ -164,7 +164,7 @@ func imageTarget(image models.ImageFile) string {
 		return *n
 	}
 	switch image.Type {
-	case "season_poster":
+	case "season_poster", "season_backdrop":
 		return fmt.Sprintf("season %d", number(image.SeasonNumber))
 	case "titlecard":
 		return fmt.Sprintf("episode %d %d", number(image.SeasonNumber), number(image.EpisodeNumber))

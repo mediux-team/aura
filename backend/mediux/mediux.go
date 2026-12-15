@@ -157,7 +157,7 @@ func convertMediuxImageAssetToImageFile(a *ImageAsset, imageType string) *models
 		imageFile.SeasonNumber = &a.Season.SeasonNumber
 	}
 
-	// Handle Title Card Season/Episode Number
+	// Handle Titlecard Season/Episode Number
 	if a.Episode != nil {
 		imageFile.Title = a.Episode.EpisodeTitle
 		imageFile.EpisodeNumber = &a.Episode.EpisodeNumber

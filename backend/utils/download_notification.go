@@ -186,11 +186,14 @@ func TemplateVars_Upgrade(mediaItem models.MediaItem, setItem models.DBPosterSet
 
 // upgradeTypeNames is each image type's name in an upgrade's why
 var upgradeTypeNames = map[string]string{
-	"poster":                "Poster",
-	"backdrop":              "Backdrop",
-	"season_poster":         "Season Posters",
-	"special_season_poster": "Specials Poster",
-	"titlecard":             "Titlecards",
+	"poster":          "Poster",
+	"backdrop":        "Backdrop",
+	"logo":            "Logo",
+	"square_art":      "Square Art",
+	"thumb":           "Thumb",
+	"season_poster":   "Season Posters",
+	"season_backdrop": "Season Backdrops",
+	"titlecard":       "Titlecards",
 }
 
 // upgradeWhy is a line for each creator the set's types moved from, and one for the types the item didn't have
@@ -283,17 +286,29 @@ func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o 
 var imageKinds = []struct{ kind, one, many string }{
 	{"poster", "Poster", "Posters"},
 	{"backdrop", "Backdrop", "Backdrops"},
+	{"logo", "Logo", "Logos"},
+	{"square_art", "Square Art", "Square Arts"},
+	{"thumb", "Thumb", "Thumbs"},
 	{"season_poster", "Season Poster", "Season Posters"},
-	{"special_season_poster", "Specials Poster", "Specials Posters"},
+	{"specials_poster", "Specials Poster", "Specials Posters"},
+	{"season_backdrop", "Season Backdrop", "Season Backdrops"},
+	{"specials_backdrop", "Specials Backdrop", "Specials Backdrops"},
 	{"titlecard", "Titlecard", "Titlecards"},
 	{"collection_poster", "Collection Poster", "Collection Posters"},
 	{"collection_backdrop", "Collection Backdrop", "Collection Backdrops"},
+	{"collection_logo", "Collection Logo", "Collection Logos"},
+	{"collection_square_art", "Collection Square Art", "Collection Square Arts"},
 }
 
-// imageKind is the image's kind, a season 0 poster is a specials poster
+// imageKind is how the image is listed, a season 0 poster or backdrop is listed as the Specials one
 func imageKind(image models.ImageFile) string {
-	if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-		return "special_season_poster"
+	if image.SeasonNumber != nil && *image.SeasonNumber == 0 {
+		switch image.Type {
+		case "season_poster":
+			return "specials_poster"
+		case "season_backdrop":
+			return "specials_backdrop"
+		}
 	}
 	return image.Type
 }
@@ -344,6 +359,8 @@ func imageLabel(image models.ImageFile) string {
 	switch kind := imageKind(image); {
 	case kind == "season_poster" && image.SeasonNumber != nil:
 		return fmt.Sprintf("Season %d Poster", *image.SeasonNumber)
+	case kind == "season_backdrop" && image.SeasonNumber != nil:
+		return fmt.Sprintf("Season %d Backdrop", *image.SeasonNumber)
 	case kind == "titlecard" && image.SeasonNumber != nil && image.EpisodeNumber != nil:
 		return fmt.Sprintf("Season %d Episode %d Titlecard", *image.SeasonNumber, *image.EpisodeNumber)
 	default:
@@ -434,6 +451,9 @@ func favoritePickWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetai
 		for _, imageType := range typeNamesOf(setItem.SelectedTypes) {
 			names = append(names, upgradeTypeNames[imageType])
 		}
+		if len(names) == 1 && names[0] == "Square Art" {
+			return fmt.Sprintf("%s's set doesn't have %s, so it came from %s, the next creator with it.", pick.FillsFor, names[0], setItem.Creator)
+		}
 		if len(names) == 1 && !strings.HasSuffix(names[0], "s") {
 			return fmt.Sprintf("%s's set doesn't have a %s, so it came from %s, the next creator with one.", pick.FillsFor, names[0], setItem.Creator)
 		}
@@ -452,16 +472,7 @@ func favoritePickWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetai
 
 // typeNamesOf is the selected image types, in the order they're applied
 func typeNamesOf(types models.SelectedTypes) []string {
-	names := []string{}
-	for _, t := range []struct {
-		name     string
-		selected bool
-	}{{"poster", types.Poster}, {"backdrop", types.Backdrop}, {"season_poster", types.SeasonPoster}, {"special_season_poster", types.SpecialSeasonPoster}, {"titlecard", types.Titlecard}} {
-		if t.selected {
-			names = append(names, t.name)
-		}
-	}
-	return names
+	return types.Names()
 }
 
 // TemplateVars_SiloPlugin is the variables of a set Silo used from the aura Silo plugin
@@ -637,7 +648,7 @@ func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 	if upgrade {
 		words = appliedAgainWords
 	}
-	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade), words)
+	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade, "applied"), words)
 	vars["ImageName"] = strings.Join(imageNames(mediaItem, images), ", ")
 	types := []string{}
 	for _, image := range images {
@@ -656,6 +667,9 @@ func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 // appliedAgainWords are the words for images Sonarr's upgrade applied again
 var appliedAgainWords = downloadWords{"Applied Again", "applied again", "apply again", "Apply Again"}
 
+// savedAgainWords are appliedAgainWords when the images were only saved
+var savedAgainWords = downloadWords{"Saved Again", "saved again", "save again", "Save Again"}
+
 // sonarrUpgrade is whether Sonarr upgraded the episodes' files, otherwise it downloaded new episodes
 func sonarrUpgrade(setItem models.DBPosterSetDetail) bool {
 	return slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "Upgrade" })
@@ -672,16 +686,24 @@ func SonarrSourceLabel(setItem models.DBPosterSetDetail) string {
 	return models.SourceLabel(models.SourceSonarrWebhook)
 }
 
-// sonarrWhy is a line for the episodes Sonarr downloaded or upgraded, and one for each new season
-func sonarrWhy(images []models.ImageFile, upgrade bool) []string {
+// sonarrWhy is a line for the episodes Sonarr downloaded or upgraded, and one for each new season. applied is "applied" or "saved".
+func sonarrWhy(images []models.ImageFile, upgrade bool, applied string) []string {
 	episodes := []models.ImageFile{}
-	seasons := []models.ImageFile{}
+	seasons := []int{}
+	seasonTypes := map[int][]string{}
 	for _, image := range images {
-		switch imageKind(image) {
+		switch image.Type {
 		case "titlecard":
 			episodes = append(episodes, image)
-		case "season_poster", "special_season_poster":
-			seasons = append(seasons, image)
+		case "season_poster", "season_backdrop":
+			if image.SeasonNumber == nil {
+				continue
+			}
+			number := *image.SeasonNumber
+			if _, seen := seasonTypes[number]; !seen {
+				seasons = append(seasons, number)
+			}
+			seasonTypes[number] = append(seasonTypes[number], strings.TrimPrefix(image.Type, "season_"))
 		}
 	}
 
@@ -697,20 +719,23 @@ func sonarrWhy(images []models.ImageFile, upgrade bool) []string {
 			if len(episodes) > 1 {
 				files = "the files of " + names
 			}
-			lines = append(lines, fmt.Sprintf("Sonarr upgraded %s, so %s applied %s %s again.", files, config.AppName, its, titlecards))
+			lines = append(lines, fmt.Sprintf("Sonarr upgraded %s, so %s %s %s %s again.", files, config.AppName, applied, its, titlecards))
 		} else {
-			lines = append(lines, fmt.Sprintf("Sonarr downloaded %s, so %s applied %s %s.", names, config.AppName, its, titlecards))
+			lines = append(lines, fmt.Sprintf("Sonarr downloaded %s, so %s %s %s %s.", names, config.AppName, applied, its, titlecards))
 		}
 	}
 	too := ""
 	if len(episodes) > 0 {
 		too = " too"
 	}
-	for _, image := range seasons {
-		if imageKind(image) == "special_season_poster" {
-			lines = append(lines, fmt.Sprintf("Specials are new, so %s applied the Specials poster%s.", config.AppName, too))
-		} else if image.SeasonNumber != nil {
-			lines = append(lines, fmt.Sprintf("Season %d is new, so %s applied its season poster%s.", *image.SeasonNumber, config.AppName, too))
+	for _, number := range seasons {
+		kinds := seasonTypes[number]
+		slices.Sort(kinds)
+		slices.Reverse(kinds)
+		if number == 0 {
+			lines = append(lines, fmt.Sprintf("Specials are new, so %s %s the Specials %s%s.", config.AppName, applied, joinNames(kinds), too))
+		} else {
+			lines = append(lines, fmt.Sprintf("Season %d is new, so %s %s its season %s%s.", number, config.AppName, applied, joinNames(kinds), too))
 		}
 	}
 	return lines

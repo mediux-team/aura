@@ -67,7 +67,7 @@ func TestBackfillDownloadEvents(t *testing.T) {
 		got[setID] = r
 	}
 
-	// The poster and the one title card the show has, dated by the last download
+	// The poster and the one titlecard the show has, dated by the last download
 	if r := got["show-set"]; r.kind != "download" || r.source != "backfill" || r.succeeded != 2 || r.imageTypes != `{"poster":1,"titlecard":1}` || r.estimated != 1 || r.createdAt[:10] != "2026-03-01" {
 		t.Errorf("show event = %+v", r)
 	}

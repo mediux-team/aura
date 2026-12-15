@@ -14,6 +14,8 @@ func TestTemplateVarsDownloadWindow(t *testing.T) {
 	n := func(v int) *int { return &v }
 	poster := models.ImageFile{Type: "poster"}
 	backdrop := models.ImageFile{Type: "backdrop"}
+	logo := models.ImageFile{Type: "logo"}
+	squareArt := models.ImageFile{Type: "square_art"}
 	season1 := models.ImageFile{Type: "season_poster", SeasonNumber: n(1)}
 	season2 := models.ImageFile{Type: "season_poster", SeasonNumber: n(2)}
 	specials := models.ImageFile{Type: "season_poster", SeasonNumber: n(0)}
@@ -28,6 +30,10 @@ func TestTemplateVarsDownloadWindow(t *testing.T) {
 			DownloadOutcome{Applied: []models.ImageFile{poster}}},
 		{"several kinds", "6 Images Downloaded", "Poster, Backdrop, 2 Season Posters, Specials Poster and Titlecard were successfully downloaded.", ResultSuccess,
 			DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, season1, season2, specials, titlecard}}},
+		{"logo and square art", "3 Images Downloaded", "Poster, Logo and Square Art were successfully downloaded.", ResultSuccess,
+			DownloadOutcome{Applied: []models.ImageFile{squareArt, logo, poster}}},
+		{"logo failed", "1 Image Downloaded, 1 Image Failed", "Poster was successfully downloaded.\n\nLogo failed to download.\n\nReason: " + slow + "\naura will try it again automatically.", ResultWarning,
+			DownloadOutcome{Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{logo}, FailedReasons: []string{slow}, Errors: []string{"x"}, Retrying: true}},
 		{"warnings", "2 Images Downloaded With Warnings", "Poster and Backdrop were successfully downloaded.\n\nWarnings:\n- Couldn't save the poster locally", ResultWarning,
 			DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}, Warnings: []string{"Couldn't save the poster locally"}}},
 		{"some failed", "1 Image Downloaded, 1 Image Failed", "Poster was successfully downloaded.\n\nBackdrop failed to download.\n\nReason: " + slow + "\naura will try it again automatically.", ResultWarning,

@@ -3,6 +3,7 @@ package database
 import (
 	"aura/config"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -111,5 +112,87 @@ VALUES ('', 'Movies', 'Alien Collection', 'collection', ?, 'Alien Collection Set
 	saved, Err := ListSavedCollections(ctx)
 	if Err.Message != "" || len(saved) == 0 || !saved[0].LastDownloaded.Equal(time.Date(2026, 11, 26, 18, 44, 21, 0, time.UTC)) {
 		t.Errorf("saved = %+v, %s, want the text date read back", saved, Err.Message)
+	}
+}
+
+func TestSetSavedCollectionTypes(t *testing.T) {
+	db := openTestMediaDB(t)
+	previousClient := Client
+	Client = db
+	t.Cleanup(func() { Client = previousClient })
+	ctx := testContext()
+
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	for _, c := range []SavedCollection{
+		{ImageType: "collection_poster", SetID: "1", ImageID: "p1"},
+		{ImageType: "collection_backdrop", SetID: "1", ImageID: "b1"},
+		{ImageType: "collection_logo", SetID: "2", ImageID: "l2"},
+	} {
+		c.LibraryTitle, c.CollectionTitle, c.CollectionTMDB_ID, c.LastDownloaded, c.ServerRatingKey = "Movies", "300 Collection", "125570", day, "55"
+		if Err := SaveCollectionImage(ctx, c); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+	}
+	SetSavedCollectionAutoDownload(ctx, "Movies", "125570", "300 Collection", false)
+
+	// The backdrop is removed, the logo moves to set 1, and square art is added
+	key := SavedCollectionKey{LibraryTitle: "Movies", CollectionTMDB_ID: "125570", CollectionTitle: "300 Collection"}
+	added, Err := SetSavedCollectionTypes(ctx, key, []SavedCollectionPick{
+		{ImageType: "collection_poster", SetID: "1"},
+		{ImageType: "collection_logo", SetID: "1", SetTitle: "300 Collection Set", SetCreator: "xmoosex"},
+		{ImageType: "collection_square_art", SetID: "1", SetTitle: "300 Collection Set", SetCreator: "xmoosex"},
+	})
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if len(added) != 2 || added[0] != "collection_logo" || added[1] != "collection_square_art" {
+		t.Errorf("added = %v, want the logo and square art", added)
+	}
+	saved, _ := ListSavedCollections(ctx)
+	got := map[string]SavedCollection{}
+	for _, c := range saved {
+		got[c.ImageType] = c
+	}
+	if len(saved) != 3 || got["collection_poster"].ImageID != "p1" || !got["collection_poster"].LastDownloaded.Equal(day) {
+		t.Errorf("saved = %+v, want the poster kept as it was", saved)
+	}
+	logo := got["collection_logo"]
+	if logo.SetID != "1" || logo.ImageID != "" || !logo.LastDownloaded.IsZero() || logo.AutoDownload || logo.ServerRatingKey != "55" || logo.SetCreator != "xmoosex" {
+		t.Errorf("logo = %+v, want set 1's logo not downloaded yet, with the collection's settings", logo)
+	}
+
+	if _, Err := SetSavedCollectionTypes(ctx, SavedCollectionKey{LibraryTitle: "Movies", CollectionTitle: "Missing"}, nil); Err.Message == "" {
+		t.Error("a collection that isn't saved: no error")
+	}
+}
+
+func TestRebuildSavedCollectionsTable(t *testing.T) {
+	db := openTestMediaDB(t)
+	previousClient := Client
+	Client = db
+	t.Cleanup(func() { Client = previousClient })
+	ctx := testContext()
+
+	// The table before logos and square art, with a saved poster
+	exec(t, db.conn, `DROP TABLE SavedCollections;`)
+	old := strings.Replace(savedCollectionsTableSQL, ",'collection_logo','collection_square_art'", "", 1)
+	exec(t, db.conn, old)
+	exec(t, db.conn, `INSERT INTO SavedCollections (library_title, collection_title, image_type, set_id, last_downloaded) VALUES ('Movies', '300 Collection', 'collection_poster', '1', ?);`, time.Now())
+	logo := SavedCollection{LibraryTitle: "Movies", CollectionTitle: "300 Collection", ImageType: "collection_logo", SetID: "1"}
+	if Err := SaveCollectionImage(ctx, logo); Err.Message == "" {
+		t.Fatal("the old table took a logo")
+	}
+
+	if Err := RebuildSavedCollectionsTable(ctx, db.conn); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := SaveCollectionImage(ctx, logo); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if n := count(t, db.conn, `SELECT COUNT(*) FROM SavedCollections;`); n != 2 {
+		t.Errorf("saved = %d, want the poster kept and the logo", n)
+	}
+	if n := count(t, db.conn, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'SavedCollections' AND name LIKE 'idx_savedcollections_%';`); n != 2 {
+		t.Errorf("indexes = %d, want 2", n)
 	}
 }

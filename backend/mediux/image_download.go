@@ -224,7 +224,7 @@ func writeFileAtomic(filePath string, data []byte) error {
 // ItemImageLabel names an image by its item in aura's libraries, like "Star Wars (1977) - Movies - Poster".
 // itemType and library narrow it down when given. An item that isn't in a library is named by its TMDB ID.
 func ItemImageLabel(tmdbID, itemType, library string, image models.ImageFile) string {
-	if itemType == "" && (image.Type == "season_poster" || image.Type == "special_season_poster" || image.Type == "titlecard") {
+	if itemType == "" && (image.Type == "season_poster" || image.Type == "season_backdrop" || image.Type == "titlecard") {
 		itemType = "show"
 	}
 	var title string

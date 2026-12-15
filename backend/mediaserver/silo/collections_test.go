@@ -133,6 +133,16 @@ func TestSiloCollections(t *testing.T) {
 	if !strings.HasPrefix(fake.contentType, "multipart/form-data") || !strings.Contains(fake.sourceURL, "asset") {
 		t.Errorf("apply sent %q with source_url %q", fake.contentType, fake.sourceURL)
 	}
+
+	// Silo collections have no logo or square art, so they're skipped without asking Silo
+	for _, imageType := range []string{"collection_logo", "collection_square_art"} {
+		if Err := s.ApplyCollectionImage(ctx, &collection, models.ImageFile{ID: "other", Type: imageType, Extension: "png"}); Err.Message != "" {
+			t.Errorf("the %s should be skipped: %s", imageType, Err.Message)
+		}
+	}
+	if strings.Contains(fake.sourceURL, "other") {
+		t.Errorf("a skipped image was sent to Silo: %q", fake.sourceURL)
+	}
 }
 
 func TestSiloCollectionPageURL(t *testing.T) {

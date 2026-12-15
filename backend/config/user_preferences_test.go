@@ -29,7 +29,7 @@ func TestValidateUserPreferencesFavoriteCreatorsByType(t *testing.T) {
 	prefs := Config_UserPreferences{FavoriteCreatorsByType: map[string][]string{
 		"titlecard": {" benno ", "", "Benno", "willtong93"},
 		"poster":    {" "},
-		"logo":      {"benno"},
+		"banner":    {"benno"},
 	}}
 	if !ValidateUserPreferences(ctx, &prefs) {
 		t.Fatal("the preferences should be valid")
@@ -84,11 +84,11 @@ func TestValidateUserPreferencesLibraryDownloadDefaults(t *testing.T) {
 
 func TestDownloadDefaultsFor(t *testing.T) {
 	prefs := Config_UserPreferences{
-		DownloadDefaults:        []string{"poster", "backdrop", "season_poster", "collection_poster"},
+		DownloadDefaults:        []string{"poster", "backdrop", "season_poster", "season_backdrop", "collection_poster", "collection_backdrop", "logo", "square_art", "thumb"},
 		LibraryDownloadDefaults: map[string][]string{"Movies": {"poster"}},
 	}
 	// A library with its own Download Defaults keeps the collection types from the main ones
-	if got, want := prefs.DownloadDefaultsFor("Movies"), []string{"poster", "collection_poster"}; !slices.Equal(got, want) {
+	if got, want := prefs.DownloadDefaultsFor("Movies"), []string{"poster", "collection_poster", "collection_backdrop"}; !slices.Equal(got, want) {
 		t.Errorf("Movies = %q, want %q", got, want)
 	}
 	// Other libraries use the main Download Defaults

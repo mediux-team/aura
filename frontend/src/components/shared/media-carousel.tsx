@@ -1,6 +1,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { collectionImageName, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { setPageHref } from "@/helper/set-page-href";
 import { Check, Download, FolderPlus, User } from "lucide-react";
@@ -24,9 +25,11 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { CollectionItemImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
+import { DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 type MediaCarouselProps = {
   set: SetRef;
@@ -117,9 +120,9 @@ export function MediaCarousel({
   // The item the page is for first, then the same item in other libraries, then the rest newest first
   const downloadModalFormItems = sortFormItems([...baseFormItems, ...crossLibraryFormItems], mediaItem);
 
-  // A collection set's own poster and backdrop, for the media server collection they apply to
-  const collectionImages = set.images.filter(
-    (img): img is CollectionItemImageFile => img.type === "collection_poster" || img.type === "collection_backdrop"
+  // A collection set's own images, for the media server collection they apply to
+  const collectionImages = set.images.filter((img): img is CollectionItemImageFile =>
+    DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.some((option) => option.value === img.type)
   );
 
   // This set is the one saved for the item
@@ -139,6 +142,18 @@ export function MediaCarousel({
   // A tile shows its images above its details
   const tileCard = card && tile;
 
+  // A tile with a logo or square art is two columns wide on desktop, with them beside the poster and backdrop
+  const { types: downloadDefaultTypes } = useDownloadDefaults(mediaItem.library_title);
+  const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
+  const shows = (type: "poster" | "backdrop" | "logo" | "square_art") =>
+    set.images.some(
+      (img) =>
+        img.type === type &&
+        img.item_tmdb_id === mediaItem.tmdb_id &&
+        (!showOnlyDownloadDefaults || downloadDefaultTypes.includes(type))
+    );
+  const wideTile = tileCard && (shows("logo") || shows("square_art")) && (shows("poster") || shows("backdrop"));
+
   return (
     <Carousel
       opts={{
@@ -146,12 +161,15 @@ export function MediaCarousel({
         dragFree: true,
         slidesToScroll: "auto",
       }}
+      data-wide={wideTile || undefined}
       className={cn(
         "w-full",
         card && "h-full rounded-2xl border bg-secondary/40 p-1.5 sm:p-5",
         card && (isSavedSet || isSavedCollection ? "border-[var(--primary-dynamic)]" : "border-border"),
         tileCard &&
-          "sm:flex sm:flex-col-reverse sm:justify-end sm:gap-3 sm:p-3 sm:[&_[data-slot=carousel-content]>div]:mb-0 sm:[&_[data-slot=carousel-item]]:basis-full!"
+          "sm:flex sm:flex-col-reverse sm:justify-end sm:gap-3 sm:p-3 sm:[&_[data-slot=carousel-content]>div]:mb-0",
+        tileCard &&
+          (wideTile ? "sm:[&_[data-slot=carousel-item]]:basis-1/2!" : "sm:[&_[data-slot=carousel-item]]:basis-full!")
       )}
     >
       <div
@@ -187,9 +205,9 @@ export function MediaCarousel({
             {!isSavedSet && isSavedCollection && (
               <span
                 className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground"
-                title={`The collection's ${savedCollectionTypes
-                  .map((type) => (type === "collection_poster" ? "poster" : "backdrop"))
-                  .join(" and ")} from this set ${savedCollectionTypes.length > 1 ? "are" : "is"} saved`}
+                title={`The collection's ${joinNames(savedCollectionTypes.map(collectionImageName))} from this set ${
+                  savedCollectionTypes.length > 1 ? "are" : "is"
+                } saved`}
               >
                 <Check className="h-3 w-3" strokeWidth={3} />
                 Saved

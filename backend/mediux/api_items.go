@@ -191,13 +191,14 @@ func stringOrEmpty(s *string) string {
 	return *s
 }
 
-// collectionImages are a collection Set's own poster and backdrop, which aren't for one of its movies
+// collectionImages are a collection Set's own poster, backdrop, logo and square art, which aren't for one of its movies
 func collectionImages(ctx context.Context, collection apiTitleArtwork) []models.ImageFile {
 	images := []models.ImageFile{}
 	for _, image := range []struct {
 		image     *apiImage
 		imageType string
-	}{{collection.Poster, "collection_poster"}, {collection.Backdrop, "collection_backdrop"}} {
+	}{{collection.Poster, "collection_poster"}, {collection.Backdrop, "collection_backdrop"},
+		{collection.Logo, "collection_logo"}, {collection.SquareArt, "collection_square_art"}} {
 		if img := imageFile(ctx, image.image, image.imageType, collection.ID); img != nil {
 			img.ItemTMDB_ID = ""
 			images = append(images, *img)

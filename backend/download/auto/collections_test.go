@@ -124,6 +124,18 @@ func TestCheckSavedCollections(t *testing.T) {
 	if _, err := RecheckSavedCollection(testContext(), database.SavedCollectionKey{LibraryTitle: "Movies", CollectionTitle: "Missing"}); err == nil {
 		t.Error("recheck of a collection that isn't saved: no error")
 	}
+
+	// A type picked in Edit isn't downloaded yet, so it's queued even though it didn't change
+	sets["1"].Images[0].Modified = day.Add(-time.Hour)
+	sets["1"] = mediux.CollectionSet{Set: sets["1"].Set, CollectionID: "726871", MovieIDs: sets["1"].MovieIDs,
+		Images: append(sets["1"].Images, models.ImageFile{ID: "l1", Type: "collection_logo", Modified: day.Add(-time.Hour)})}
+	saved = append(saved, database.SavedCollection{LibraryTitle: "Movies", CollectionTitle: "Dune Collection", ImageType: "collection_logo", SetID: "1", ServerRatingKey: "55"})
+	queued = nil
+	if n, err := QueueEditedSavedCollection(testContext(), dune); err != nil || n != 1 || len(queued[0].CollectionImages.Images) != 1 ||
+		queued[0].CollectionImages.Images[0].ID != "l1" || queued[0].CollectionImages.OnlyImages[0].ReasonTitle != "New Image Type" ||
+		queued[0].Source != models.SourceSavedEdit {
+		t.Errorf("edit: queued %d, err %v, jobs %+v, want only the new logo", n, err, queued)
+	}
 }
 
 func TestUpgradePicks(t *testing.T) {

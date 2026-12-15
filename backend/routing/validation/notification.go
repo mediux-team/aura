@@ -242,6 +242,10 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 	}
 	poster := models.ImageFile{ID: "poster", Type: "poster"}
 	backdrop := models.ImageFile{ID: "backdrop", Type: "backdrop"}
+	logo := models.ImageFile{ID: "logo", Type: "logo"}
+	squareArt := models.ImageFile{ID: "square_art", Type: "square_art"}
+	thumb := models.ImageFile{ID: "thumb", Type: "thumb"}
+	seasonBackdrop := models.ImageFile{ID: "season-backdrop-1", Type: "season_backdrop", SeasonNumber: n(1)}
 	specials := models.ImageFile{ID: "season-0", Type: "season_poster", SeasonNumber: n(0)}
 	titlecard := models.ImageFile{ID: "titlecard", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(1)}
 	const slowDown, badGateway = "MediUX asked aura to slow down", "Plex Server returned a 502 status code"
@@ -260,7 +264,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		}
 		return o
 	}
-	wholeSet := []models.ImageFile{poster, backdrop}
+	wholeSet := []models.ImageFile{poster, backdrop, logo, squareArt, thumb}
 	for number := 1; number <= 8; number++ {
 		wholeSet = append(wholeSet, season(number))
 	}
@@ -331,6 +335,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			{Applied: []models.ImageFile{poster, backdrop}},
 			{Applied: []models.ImageFile{poster, backdrop, season(1), season(2)}},
 			{Applied: []models.ImageFile{poster, backdrop, season(1), season(2), specials, titlecard}},
+			{Applied: []models.ImageFile{poster, backdrop, season(1), seasonBackdrop, titlecard}},
 			{Applied: []models.ImageFile{poster, backdrop}, Warnings: saveWarning},
 			failed([]models.ImageFile{poster}, true, backdrop, slowDown),
 			failed([]models.ImageFile{poster, season(1)}, false, backdrop, slowDown, season(2), badGateway),
@@ -348,7 +353,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		upgraded.Creator = "r3draid3r04"
 		fromFavorite := []models.TypeUpgrade{{Type: "poster", FromCreator: "willtong93", FromFavorite: true}, {Type: "backdrop", FromCreator: "willtong93", FromFavorite: true}}
 		fromOther := []models.TypeUpgrade{{Type: "poster", FromCreator: "xmoosex"}}
-		addedTypes := []models.TypeUpgrade{{Type: "season_poster"}, {Type: "special_season_poster"}}
+		addedTypes := []models.TypeUpgrade{{Type: "season_poster"}, {Type: "season_backdrop"}}
 		for _, tc := range []struct {
 			source   string
 			upgrades []models.TypeUpgrade
@@ -423,7 +428,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			vars["Source"] = models.SourceLabel(source)
 			addSet(vars, o, o.PartialResult())
 		}
-		all := models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true}
+		all := models.SelectedTypes{Poster: true, Backdrop: true, Logo: true, SquareArt: true, SeasonPoster: true}
 		newItem, allItems := models.SourceFavoriteCreatorsNewItem, models.SourceFavoriteCreatorsAllItems
 		favorite(newItem, models.FavoritePick{}, all, utils.DownloadOutcome{Applied: wholeSet})
 		favorite(allItems, models.FavoritePick{}, all, utils.DownloadOutcome{Applied: wholeSet})

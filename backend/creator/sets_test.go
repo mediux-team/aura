@@ -267,7 +267,7 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "low", Creator: "lower", SelectedTypes: models.SelectedTypes{Poster: true}}}},
 		},
 	})
-	// showA has a poster and a backdrop
+	// showA has a poster, a backdrop and a logo
 	previous := getAllCreatorSets
 	t.Cleanup(func() { getAllCreatorSets = previous })
 	inner := getAllCreatorSets
@@ -275,7 +275,7 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 		sets, Err := inner(ctx, username)
 		for i := range sets.ShowSets {
 			if sets.ShowSets[i].ID == "showA" {
-				sets.ShowSets[i].Images = []models.ImageFile{{Type: "poster", ItemTMDB_ID: "1"}, {Type: "backdrop", ItemTMDB_ID: "1"}}
+				sets.ShowSets[i].Images = []models.ImageFile{{Type: "poster", ItemTMDB_ID: "1"}, {Type: "backdrop", ItemTMDB_ID: "1"}, {Type: "logo", ItemTMDB_ID: "1"}}
 			}
 		}
 		return sets, Err
@@ -297,6 +297,12 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 	}
 	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster", "backdrop"} }}); !slices.Equal(got, []string{"showA"}) {
 		t.Errorf("missing types = %v, want [showA]", got)
+	}
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster", "logo"} }}); !slices.Equal(got, []string{"showA"}) {
+		t.Errorf("missing logo = %v, want [showA]", got)
+	}
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster", "square_art"} }}); len(got) != 0 {
+		t.Errorf("missing square art the set doesn't have = %v, want none", got)
 	}
 	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster"} }}); len(got) != 0 {
 		t.Errorf("missing types outside the Download Defaults = %v, want none", got)

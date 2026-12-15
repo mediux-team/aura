@@ -179,11 +179,7 @@ func runAction(ctx context.Context, action string, item models.DBSavedItem, resu
 func applyLabelsAndTags(ctx context.Context, item models.DBSavedItem) logging.LogErrorInfo {
 	var types models.SelectedTypes
 	for _, set := range item.PosterSets {
-		types.Poster = types.Poster || set.SelectedTypes.Poster
-		types.Backdrop = types.Backdrop || set.SelectedTypes.Backdrop
-		types.SeasonPoster = types.SeasonPoster || set.SelectedTypes.SeasonPoster
-		types.SpecialSeasonPoster = types.SpecialSeasonPoster || set.SelectedTypes.SpecialSeasonPoster
-		types.Titlecard = types.Titlecard || set.SelectedTypes.Titlecard
+		types = types.Or(set.SelectedTypes)
 	}
 	// No poster is applied, so the Overlay label stays when it's only removed on a poster download
 	mediaserver.AddLabelToMediaItem(ctx, item.MediaItem, types, false)

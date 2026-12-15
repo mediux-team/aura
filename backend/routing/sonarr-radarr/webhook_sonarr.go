@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -147,39 +148,21 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	// Respond to Sonarr immediately
 	w.WriteHeader(http.StatusOK)
 
-	// Check to see if Season Poster or Titlecards are selected in any of the Poster Sets
-	// If they are not, then we can skip the background processing since there is nothing to download
-	seasonPostersSelected := false
-	specialSeasonSelected := false
+	// Nothing to do unless a set has season posters, season backdrops or titlecards selected
+	seasonImagesSelected := false
 	titlecardsSelected := false
 	for _, posterSet := range dbItem.PosterSets {
-		if posterSet.SelectedTypes.SeasonPoster {
-			seasonPostersSelected = true
-		}
-		if posterSet.SelectedTypes.SpecialSeasonPoster {
-			specialSeasonSelected = true
+		if posterSet.SelectedTypes.SeasonPoster || posterSet.SelectedTypes.SeasonBackdrop {
+			seasonImagesSelected = true
 		}
 		if posterSet.SelectedTypes.Titlecard {
 			titlecardsSelected = true
 		}
 	}
 
-	if !seasonPostersSelected && !specialSeasonSelected && !titlecardsSelected {
+	if !seasonImagesSelected && !titlecardsSelected {
 		logAction.AppendResult("background_processing_skipped", true)
-		logAction.AppendResult("reason", "No season posters, special season posters, or titlecards selected in any poster set")
-		return
-	}
-
-	sonarrContainsSpecialSeason := false
-	for _, episode := range payload.Episodes {
-		if episode.SeasonNumber == 0 {
-			sonarrContainsSpecialSeason = true
-			break
-		}
-	}
-	if !seasonPostersSelected && !titlecardsSelected && specialSeasonSelected && !sonarrContainsSpecialSeason {
-		logAction.AppendResult("background_processing_skipped", true)
-		logAction.AppendResult("reason", "Only special season posters are selected but no episodes in the Sonarr payload are from the special season")
+		logAction.AppendResult("reason", "No season posters, season backdrops or titlecards selected in any poster set")
 		return
 	}
 
@@ -290,7 +273,7 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 
 	updates := []models.DBPosterSetDetail{}
 	for _, dbSet := range dbItem.PosterSets {
-		if !dbSet.SelectedTypes.SeasonPoster && !dbSet.SelectedTypes.SpecialSeasonPoster && !dbSet.SelectedTypes.Titlecard {
+		if !dbSet.SelectedTypes.SeasonPoster && !dbSet.SelectedTypes.SeasonBackdrop && !dbSet.SelectedTypes.Titlecard {
 			continue
 		}
 
@@ -307,76 +290,8 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 			continue
 		}
 
-		// We need to do the following for each episode in the Sonarr payload:
-		// - If Season Posters are selected and it is a New Download event, download the season poster from the set, if it exists.
-		// - If Special Season Posters are selected and it is a New Download event, download the special season poster from the set, if it exists.
-		// - If Titlecards are selected, download the titlecard for the episode from the set, if it exists.
-		var imagesToDownload []models.ImageFile
 		_, actionCheck := logging.AddSubActionToContext(ctx, "Checking which images to download for this Sonarr event", logging.LevelTrace)
-		for _, sonarrEpisode := range payload.Episodes {
-			seasonNumber := sonarrEpisode.SeasonNumber
-			episodeNumber := sonarrEpisode.EpisodeNumber
-
-			// Check if the Media Item in the DB Item has this season already downloaded - if it doesn't, then we download the season poster if it's selected, otherwise we skip downloading the season poster since its not new
-			seasonInDBItem := false
-			if dbItem.MediaItem.Series != nil {
-				for _, season := range dbItem.MediaItem.Series.Seasons {
-					if season.SeasonNumber == seasonNumber {
-						seasonInDBItem = true
-						break
-					}
-				}
-			}
-
-			if dbSet.SelectedTypes.SeasonPoster && seasonNumber != 0 && payload.IsUpgrade == false {
-				var seasonPosterImage *models.ImageFile
-				for _, image := range mediuxSet.Images {
-					if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == seasonNumber {
-						seasonPosterImage = &image
-						break
-					}
-				}
-
-				if seasonPosterImage != nil && !seasonInDBItem {
-					imagesToDownload = append(imagesToDownload, *seasonPosterImage)
-				} else {
-					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No season poster found in set ID %s for season %d, skipping season poster download for this episode", dbSet.ID, seasonNumber), nil)
-				}
-			}
-
-			if dbSet.SelectedTypes.SpecialSeasonPoster && seasonNumber == 0 && payload.IsUpgrade == false {
-				var specialSeasonPosterImage *models.ImageFile
-				for _, image := range mediuxSet.Images {
-					if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
-						specialSeasonPosterImage = &image
-						break
-					}
-				}
-
-				if specialSeasonPosterImage != nil && !seasonInDBItem {
-					imagesToDownload = append(imagesToDownload, *specialSeasonPosterImage)
-				} else {
-					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No special season poster found in set ID %s, skipping special season poster download for this episode", dbSet.ID), nil)
-				}
-			}
-
-			if dbSet.SelectedTypes.Titlecard {
-				var titlecardImage *models.ImageFile
-				for _, image := range mediuxSet.Images {
-					if image.Type == "titlecard" && image.SeasonNumber != nil && *image.SeasonNumber == seasonNumber && image.EpisodeNumber != nil && *image.EpisodeNumber == episodeNumber {
-						titlecardImage = &image
-						break
-					}
-				}
-
-				if titlecardImage != nil {
-					imagesToDownload = append(imagesToDownload, *titlecardImage)
-				} else {
-					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No titlecard found in set ID %s for season %d episode %d, skipping titlecard download for this episode", dbSet.ID, seasonNumber, episodeNumber), nil)
-				}
-			}
-		}
-
+		imagesToDownload := sonarrImages(ctx, payload, dbItem.MediaItem, dbSet, mediuxSet.Images)
 		if len(imagesToDownload) == 0 {
 			logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No images to download for set ID %s for any of the episodes in the Sonarr payload, skipping", dbSet.ID), nil)
 			continue
@@ -403,4 +318,68 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 	if Err := downloadqueue.AddToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Source: models.SourceSonarrWebhook}); Err.Message != "" {
 		logging.Event(ctx, logging.LevelError, "Failed to add the Sonarr images to the Download Queue", map[string]any{"item": utils.MediaItemInfo(*mediaItem), "error": Err.Message})
 	}
+}
+
+// sonarrImages are the set's images for the episodes in the Sonarr payload:
+// - A new download of a season aura hadn't seen gets the season's poster and backdrop, when selected. Specials are season 0.
+// - The episode gets its titlecard, when selected.
+func sonarrImages(ctx context.Context, payload SonarrWebHookOnUpgradePayload, savedItem models.MediaItem, dbSet models.DBPosterSetDetail, images []models.ImageFile) []models.ImageFile {
+	var imagesToDownload []models.ImageFile
+	added := map[string]bool{}
+	add := func(image models.ImageFile) {
+		// Episodes of the same season share its poster and backdrop
+		if !added[image.Type+"|"+image.ID] {
+			added[image.Type+"|"+image.ID] = true
+			imagesToDownload = append(imagesToDownload, image)
+		}
+	}
+	for _, sonarrEpisode := range payload.Episodes {
+		seasonNumber := sonarrEpisode.SeasonNumber
+		episodeNumber := sonarrEpisode.EpisodeNumber
+
+		// A season the saved item already has isn't new, so its season images aren't applied again
+		seasonInDBItem := false
+		if savedItem.Series != nil {
+			for _, season := range savedItem.Series.Seasons {
+				if season.SeasonNumber == seasonNumber {
+					seasonInDBItem = true
+					break
+				}
+			}
+		}
+
+		for _, seasonType := range []string{"season_poster", "season_backdrop"} {
+			if !dbSet.SelectedTypes.Has(seasonType) || payload.IsUpgrade || seasonInDBItem {
+				continue
+			}
+			found := false
+			for _, image := range images {
+				if image.Type == seasonType && image.SeasonNumber != nil && *image.SeasonNumber == seasonNumber {
+					add(image)
+					found = true
+					break
+				}
+			}
+			if !found {
+				logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No %s found in set ID %s for season %d, skipping it for this episode", strings.ReplaceAll(seasonType, "_", " "), dbSet.ID, seasonNumber), nil)
+			}
+		}
+
+		if dbSet.SelectedTypes.Titlecard {
+			var titlecardImage *models.ImageFile
+			for _, image := range images {
+				if image.Type == "titlecard" && image.SeasonNumber != nil && *image.SeasonNumber == seasonNumber && image.EpisodeNumber != nil && *image.EpisodeNumber == episodeNumber {
+					titlecardImage = &image
+					break
+				}
+			}
+
+			if titlecardImage != nil {
+				add(*titlecardImage)
+			} else {
+				logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No titlecard found in set ID %s for season %d episode %d, skipping titlecard download for this episode", dbSet.ID, seasonNumber, episodeNumber), nil)
+			}
+		}
+	}
+	return imagesToDownload
 }

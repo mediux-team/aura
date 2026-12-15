@@ -89,17 +89,20 @@ type DBSavedSet struct {
 }
 
 type SelectedTypes struct {
-	Poster              bool `json:"poster"`
-	Backdrop            bool `json:"backdrop"`
-	SeasonPoster        bool `json:"season_poster"`
-	SpecialSeasonPoster bool `json:"special_season_poster"`
-	Titlecard           bool `json:"titlecard"`
+	Poster         bool `json:"poster"`
+	Backdrop       bool `json:"backdrop"`
+	Logo           bool `json:"logo"`
+	SquareArt      bool `json:"square_art"`
+	Thumb          bool `json:"thumb"`
+	SeasonPoster   bool `json:"season_poster"`
+	SeasonBackdrop bool `json:"season_backdrop"`
+	Titlecard      bool `json:"titlecard"`
 }
 
-// ForSetType keeps the image types a set of this type can have, movie and collection sets only have posters and backdrops
+// ForSetType keeps the image types a set of this type can have, movie and collection sets have no season posters or titlecards
 func (s SelectedTypes) ForSetType(setType string) SelectedTypes {
 	if setType == "movie" || setType == "collection" {
-		return SelectedTypes{Poster: s.Poster, Backdrop: s.Backdrop}
+		return SelectedTypes{Poster: s.Poster, Backdrop: s.Backdrop, Logo: s.Logo, SquareArt: s.SquareArt, Thumb: s.Thumb}
 	}
 	return s
 }

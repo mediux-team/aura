@@ -23,16 +23,17 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 
 	Err = logging.LogErrorInfo{}
 
-	// Season posters use the poster type on the season, and titlecards use the still type on the episode
+	// Season images use the poster and backdrop types on the season, and titlecards use the still type on the episode
 	siloImageType := map[string]string{
-		"poster":                "poster",
-		"backdrop":              "backdrop",
-		"season_poster":         "poster",
-		"special_season_poster": "poster",
-		"titlecard":             "still",
+		"poster":          "poster",
+		"backdrop":        "backdrop",
+		"season_poster":   "poster",
+		"season_backdrop": "backdrop",
+		"titlecard":       "still",
+		"logo":            "logo",
 	}[imageType]
 	if siloImageType == "" {
-		logAction.SetError("Unsupported image type for Silo", "Supported types are poster, backdrop, season_poster, special_season_poster and titlecard",
+		logAction.SetError("Unsupported image type for Silo", "Supported types are poster, backdrop, logo, season_poster, season_backdrop and titlecard",
 			map[string]any{"image_type": imageType})
 		return *logAction.Error
 	}

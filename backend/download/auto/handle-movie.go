@@ -12,6 +12,12 @@ import (
 	"strings"
 )
 
+// The MediUX reads, so tests can change them
+var (
+	getMovieSetByID           = mediux.GetMovieSetByID
+	getMovieCollectionSetByID = mediux.GetMovieCollectionSetByID
+)
+
 // handleMovie checks the movie's sets for changes, and returns each set with the images to download again
 func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.DBSavedItem) (result AutoDownloadResult, updates []models.DBPosterSetDetail) {
 	result = AutoDownloadResult{}
@@ -89,7 +95,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		}
 
 		// If no types are selected, then we skip
-		if !dbSet.SelectedTypes.Poster && !dbSet.SelectedTypes.Backdrop {
+		if !dbSet.SelectedTypes.ForSetType("movie").Any() {
 			setResult.Result = "skipped"
 			setResult.Reason = "No image types selected for this set, skipping check for this set"
 			result.Sets = append(result.Sets, setResult)
@@ -102,14 +108,14 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		// Get the latest set details from MediUX
 		switch dbSet.Type {
 		case "movie":
-			mediuxSet, _, Err = mediux.GetMovieSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
+			mediuxSet, _, Err = getMovieSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 			if Err.Message != "" {
 				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
 				continue
 			}
 		case "collection":
-			mediuxSet, includedItems, Err = mediux.GetMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)
+			mediuxSet, includedItems, Err = getMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)
 			if Err.Message != "" {
 				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
@@ -159,16 +165,8 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 				Reason:  "",
 			}
 
-			if image.Type != "poster" && image.Type != "backdrop" {
-				check.Reason = "Image type is not poster or backdrop"
-				actionImageChecks.AppendResult(imageName, check)
-				continue
-			} else if image.Type == "poster" && !dbSet.SelectedTypes.Poster {
-				check.Reason = "Poster not selected for this set"
-				actionImageChecks.AppendResult(imageName, check)
-				continue
-			} else if image.Type == "backdrop" && !dbSet.SelectedTypes.Backdrop {
-				check.Reason = "Backdrop not selected for this set"
+			if !models.ImageIsSelected(mediaItem, dbSet.SelectedTypes, image) {
+				check.Reason = "Image type isn't selected for this set"
 				actionImageChecks.AppendResult(imageName, check)
 				continue
 			} else if image.ItemTMDB_ID != mediaItem.TMDB_ID {
@@ -291,16 +289,7 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 
 		itemImages := make([]models.ImageFile, 0)
 		for _, image := range mediuxSet.Images {
-			if image.Type != "poster" && image.Type != "backdrop" {
-				continue
-			}
-			if image.Type == "poster" && !dbSet.SelectedTypes.Poster {
-				continue
-			}
-			if image.Type == "backdrop" && !dbSet.SelectedTypes.Backdrop {
-				continue
-			}
-			if image.ItemTMDB_ID != item.TMDB_ID {
+			if image.ItemTMDB_ID != item.TMDB_ID || !models.ImageIsSelected(item, dbSet.SelectedTypes, image) {
 				continue
 			}
 			itemImages = append(itemImages, image)

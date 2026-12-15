@@ -39,9 +39,9 @@ func TestImagesToSave(t *testing.T) {
 	if !saved["backdrop"].Equal(day(1)) {
 		t.Errorf("backdrop saved with %v, want the date saved before", saved["backdrop"])
 	}
-	// The title card failed and wasn't saved before, so it isn't saved
+	// The titlecard failed and wasn't saved before, so it isn't saved
 	if _, ok := saved["e1"]; ok {
-		t.Error("the failed new title card shouldn't be saved")
+		t.Error("the failed new titlecard shouldn't be saved")
 	}
 	// Images the job didn't download are saved as they are
 	if !saved["logo"].Equal(day(9)) {
@@ -155,7 +155,7 @@ func TestKeepChangesForFailedImages(t *testing.T) {
 		if len(episodes) != 2 {
 			t.Fatalf("episodes = %+v, want the new episode left out", episodes)
 		}
-		// The failed title card keeps the saved file, the one that downloaded has the new file
+		// The failed titlecard keeps the saved file, the one that downloaded has the new file
 		if episodes[0].File.Path != "old-e1.mkv" || episodes[1].File.Path != "new-e2.mkv" {
 			t.Errorf("episode files = %q, %q, want old-e1.mkv, new-e2.mkv", episodes[0].File.Path, episodes[1].File.Path)
 		}

@@ -413,6 +413,55 @@ func TestRenamePopularitySort(t *testing.T) {
 	}
 }
 
+func TestMoveSpecialsToSeasonPosters(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when the special season poster was its own type
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 11;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"UserPreferences.DownloadDefaults":        `["poster","special_season_poster","titlecard"]`,
+		"UserPreferences.LibraryDownloadDefaults": `{"Anime":["season_poster","special_season_poster"],"Series":["poster"]}`,
+		"UserPreferences.FavoriteCreatorsByType":  `{"special_season_poster":["willtong93"],"poster":["r3draid3r04"]}`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	for key, want := range map[string]string{
+		"UserPreferences.DownloadDefaults":        `["poster","season_poster","titlecard"]`,
+		"UserPreferences.LibraryDownloadDefaults": `{"Anime":["season_poster"],"Series":["poster"]}`,
+		"UserPreferences.FavoriteCreatorsByType":  `{"poster":["r3draid3r04"],"season_poster":["willtong93"]}`,
+	} {
+		if values[key] != want {
+			t.Errorf("%s = %s, want %s", key, values[key], want)
+		}
+	}
+
+	// A season poster list of its own is kept
+	db = openTestConfigDB(t)
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 11;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"UserPreferences.FavoriteCreatorsByType": `{"special_season_poster":["willtong93"],"season_poster":["xmoosex"]}`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+	values, _ = db.GetAllConfigValues(ctx)
+	if got := values["UserPreferences.FavoriteCreatorsByType"]; got != `{"season_poster":["xmoosex"]}` {
+		t.Errorf("FavoriteCreatorsByType = %s", got)
+	}
+}
+
 func writeConfigYAML(t *testing.T, url string) string {
 	t.Helper()
 	yamlFile := filepath.Join(config.ConfigPath, "config.yaml")

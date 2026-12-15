@@ -174,19 +174,13 @@ func setsApplied(libraries []libraryItems) (stats SetsAppliedStats) {
 
 			selected := map[string]bool{}
 			for _, set := range item.DBSavedSets {
-				for imageType, isSelected := range map[string]bool{
-					"poster":                set.SelectedTypes.Poster,
-					"backdrop":              set.SelectedTypes.Backdrop,
-					"season_poster":         set.SelectedTypes.SeasonPoster,
-					"special_season_poster": set.SelectedTypes.SpecialSeasonPoster,
-					"titlecard":             set.SelectedTypes.Titlecard,
-				} {
-					selected[imageType] = selected[imageType] || isSelected
+				for _, imageType := range set.SelectedTypes.Names() {
+					selected[imageType] = true
 				}
 			}
 			for imageType, isSelected := range selected {
-				// Movies only have posters and backdrops
-				if isSelected && (item.Type == "show" || imageType == "poster" || imageType == "backdrop") {
+				// Movies have no season posters or titlecards
+				if isSelected && (item.Type == "show" || movieImageType(imageType)) {
 					typeItems[imageType]++
 				}
 			}
@@ -196,9 +190,9 @@ func setsApplied(libraries []libraryItems) (stats SetsAppliedStats) {
 		stats.Libraries = append(stats.Libraries, coverage)
 	}
 
-	for _, imageType := range []string{"poster", "backdrop", "season_poster", "special_season_poster", "titlecard"} {
+	for _, imageType := range models.ItemImageTypes {
 		total := shows
-		if imageType == "poster" || imageType == "backdrop" {
+		if movieImageType(imageType) {
 			total += movies
 		}
 		stats.ImageTypes = append(stats.ImageTypes, TypeCoverage{Type: imageType, Items: typeItems[imageType], Total: total})
@@ -270,4 +264,9 @@ func compareServer(main []libraryItems, other []libraryItems, libraryMap map[str
 	stats.OnlyInMain, stats.OnlyInServer = byTitle(onlyInMain), byTitle(onlyInServer)
 	sort.Strings(stats.UnmappedLibraries)
 	return stats
+}
+
+// movieImageType is whether movies can have the image type, they have no season posters or titlecards
+func movieImageType(imageType string) bool {
+	return models.SelectedTypes{}.With(imageType).ForSetType("movie").Any()
 }

@@ -19,6 +19,12 @@ func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.C
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
+	// Jellyfin and Emby have no square art
+	if !models.MediaServerTakesImage(ej.Config.Type, imageFile.Type) {
+		logAction.SetOutcome(utils.NotTakenOutcome(ej.Config.Type, imageFile, false))
+		return logging.LogErrorInfo{}
+	}
+
 	// Get the MediUX Image Data
 	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal,
 		utils.ImageLabel(collectionItem.Title, 0, collectionItem.LibraryTitle, imageFile))

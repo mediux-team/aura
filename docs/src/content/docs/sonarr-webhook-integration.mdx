@@ -1,15 +1,15 @@
 ---
 title: Sonarr Webhook Integration
-description: Have Sonarr tell aura when an episode file changes, so aura applies its title card and season poster again.
+description: Have Sonarr tell aura when an episode file changes, so aura applies its titlecard and season poster again.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-When Sonarr imports, upgrades or renames an episode file, your media server sees it as a new file, and the episode loses the title card aura applied. With this webhook, Sonarr tells aura straight away, and aura applies the episode's title card and its season poster again from your saved set.
+When Sonarr imports, upgrades or renames an episode file, your media server sees it as a new file, and the episode loses the titlecard aura applied. With this webhook, Sonarr tells aura straight away, and aura applies the episode's titlecard from your saved set. When the episode is from a season aura hadn't seen, aura applies that season's poster and backdrop too. Specials are season 0.
 
 <Aside>
-  The show must have a saved set in aura with title cards, season posters or special season posters selected. Otherwise
-  there's nothing to apply, and aura ignores the webhook.
+  The show must have a saved set in aura with titlecards, season posters or season backdrops selected. Otherwise there's
+  nothing to apply, and aura ignores the webhook.
 </Aside>
 
 ## Setting Up the Webhook in Sonarr
@@ -56,7 +56,7 @@ When Sonarr imports, upgrades or renames an episode file, your media server sees
 
 1. Upgrade or rename an episode file in Sonarr.
 2. Open the [Logs](/aura/how-to-use/logs/) page in aura. You should see a request from Sonarr.
-3. After about 10 seconds, aura adds the episode's title card and season poster to the [Download Queue](/aura/how-to-use/download-queue/). It waits so Sonarr and your media server can finish with the file first.
+3. After about 10 seconds, aura adds the episode's titlecard and season poster to the [Download Queue](/aura/how-to-use/download-queue/). It waits so Sonarr and your media server can finish with the file first.
 4. If you've turned on the **Sonarr Notification** in [Notifications](/aura/settings/notifications/), you'll get a notification too.
 
 </Steps>

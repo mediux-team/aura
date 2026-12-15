@@ -5,15 +5,17 @@ import { ReturnErrorMessage } from "@/services/api-error-return";
 import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { ImageFile } from "@/types/media-and-posters/sets";
 import type { BackgroundTask } from "@/types/tasks";
+import type { TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
-// SavedCollectionImage is a collection's poster or backdrop, saved from a collection set
+// SavedCollectionImage is one of a collection's images, saved from a collection set
 export interface SavedCollectionImage {
   id: number;
   library_title: string;
   collection_tmdb_id: string;
   collection_title: string;
-  image_type: "collection_poster" | "collection_backdrop";
+  image_type: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
   set_id: string;
   set_title: string;
   set_creator: string;
@@ -155,5 +157,63 @@ export const DeleteSavedCollections = async (
   } catch (error) {
     log("ERROR", "API - DB", "Saved Collections", "Failed to delete the saved collections", error);
     return ReturnErrorMessage<{ collections: number; images: number }>(error);
+  }
+};
+
+export interface GetCollectionSetImages_Response {
+  images: ImageFile[]; // The collection's own images in the set
+  not_taken: string[]; // The image types the main media server doesn't take, they can only be removed
+  media_server: string; // The main media server's type, like Silo
+}
+
+// GetCollectionSetImages is the collection's own images in a collection set
+export const GetCollectionSetImages = async (setID: string): Promise<APIResponse<GetCollectionSetImages_Response>> => {
+  try {
+    const response = await apiClient.get<APIResponse<GetCollectionSetImages_Response>>(`/db/collections/set-images`, {
+      params: { set_id: setID },
+    });
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error getting the set's collection images");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - DB", "Saved Collections", "Failed to get the set's collection images", error);
+    return ReturnErrorMessage<GetCollectionSetImages_Response>(error);
+  }
+};
+
+// SavedCollectionPick is a collection image type kept, and the set it comes from
+export interface SavedCollectionPick {
+  image_type: string;
+  set_id: string;
+  set_title: string;
+  set_creator: string;
+}
+
+export interface SetSavedCollectionTypes_Response {
+  added: string[] | null; // The types that are new, or from another set
+  queued: number; // Download Queue jobs added for them
+  problem?: string; // Why they weren't queued, Auto Download tries again
+}
+
+// SetSavedCollectionTypes keeps only the picked image types, the ones added are downloaded in the Download Queue
+export const SetSavedCollectionTypes = async (
+  collection: SavedCollectionKey,
+  types: SavedCollectionPick[]
+): Promise<APIResponse<SetSavedCollectionTypes_Response>> => {
+  try {
+    const response = await apiClient.patch<APIResponse<SetSavedCollectionTypes_Response>>(`/db/collections/types`, {
+      library_title: collection.library_title,
+      collection_tmdb_id: collection.collection_tmdb_id,
+      collection_title: collection.collection_title,
+      types,
+    });
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error changing the collection's image types");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - DB", "Saved Collections", "Failed to change the collection's image types", error);
+    return ReturnErrorMessage<SetSavedCollectionTypes_Response>(error);
   }
 };

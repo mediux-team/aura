@@ -1,4 +1,5 @@
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
+import { collectionImageName, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import {
   CancelCollectionSuggestionsScan,
@@ -48,10 +49,10 @@ const imagesText = (s: CollectionSuggestion) => {
   const byCreator = new Map<string, string[]>();
   for (const images of s.images ?? []) {
     const types = byCreator.get(images.creator) ?? [];
-    for (const type of images.types) types.push(type === "collection_poster" ? "poster" : "backdrop");
+    for (const type of images.types) types.push(collectionImageName(type));
     byCreator.set(images.creator, types);
   }
-  const text = [...byCreator].map(([creator, types]) => `${types.join(" and ")} by ${creator}`).join(", ");
+  const text = [...byCreator].map(([creator, types]) => `${joinNames(types)} by ${creator}`).join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 

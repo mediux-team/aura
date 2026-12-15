@@ -207,7 +207,7 @@ func ParseConfigYAML(data []byte) (cfg Config, err error) {
 	if err = yaml.Unmarshal(data, &cfg); err != nil {
 		return cfg, err
 	}
-	// Older config files name title cards with EpisodeNamingConvention, static keeps only the episode number
+	// Older config files name titlecards with EpisodeNamingConvention, static keeps only the episode number
 	var episodeNaming struct {
 		Images struct {
 			SaveImagesLocally struct {

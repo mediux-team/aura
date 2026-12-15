@@ -9,7 +9,7 @@ import (
 // IsKnownImageType reports whether aura knows how to apply an image of this type
 func IsKnownImageType(imageType string) bool {
 	switch imageType {
-	case "poster", "backdrop", "season_poster", "titlecard":
+	case "poster", "backdrop", "logo", "square_art", "thumb", "season_poster", "season_backdrop", "titlecard":
 		return true
 	}
 	return false
@@ -23,14 +23,17 @@ func ImageIsSelected(item MediaItem, selected SelectedTypes, image ImageFile) bo
 		return selected.Poster
 	case "backdrop":
 		return selected.Backdrop
-	case "season_poster":
+	case "logo":
+		return selected.Logo
+	case "square_art":
+		return selected.SquareArt
+	case "thumb":
+		return selected.Thumb
+	case "season_poster", "season_backdrop":
 		if image.SeasonNumber == nil || !itemHasSeason(item, *image.SeasonNumber) {
 			return false
 		}
-		if *image.SeasonNumber == 0 {
-			return selected.SpecialSeasonPoster
-		}
-		return selected.SeasonPoster
+		return selected.Has(image.Type)
 	case "titlecard":
 		return itemHasEpisode(item, image.SeasonNumber, image.EpisodeNumber) && selected.Titlecard
 	}
@@ -68,8 +71,8 @@ func itemHasEpisode(item MediaItem, seasonNumber, episodeNumber *int) bool {
 	return false
 }
 
-// SortImagesForApply returns the images in the order they are applied: the poster, the backdrop,
-// then each season's poster followed by its titlecards by episode. Specials come after the other seasons.
+// SortImagesForApply returns the images in the order they are applied: the title's own images,
+// then each season's poster and backdrop followed by its titlecards by episode. Specials come after the other seasons.
 func SortImagesForApply(images []ImageFile) []ImageFile {
 	sorted := slices.Clone(images)
 	slices.SortStableFunc(sorted, func(a, b ImageFile) int {
@@ -83,17 +86,16 @@ func SortImagesForApply(images []ImageFile) []ImageFile {
 	return sorted
 }
 
-// imageTypeRank puts the poster first, then the backdrop, then the season images
+// imageTypeRank puts the title's own images first, in the order of ItemImageTypes, then the season images
 func imageTypeRank(image ImageFile) int {
 	switch image.Type {
-	case "poster":
-		return 0
-	case "backdrop":
-		return 1
-	case "season_poster", "titlecard":
-		return 2
+	case "season_poster", "season_backdrop", "titlecard":
+		return len(ItemImageTypes)
 	}
-	return 3
+	if i := slices.Index(ItemImageTypes, image.Type); i != -1 {
+		return i
+	}
+	return len(ItemImageTypes) + 1
 }
 
 // seasonRank orders the seasons, with specials after the other seasons
@@ -107,12 +109,15 @@ func seasonRank(image ImageFile) int {
 	return *image.SeasonNumber
 }
 
-// seasonImageRank puts a season's poster before its titlecards
+// seasonImageRank puts a season's poster, then its backdrop, before its titlecards
 func seasonImageRank(image ImageFile) int {
-	if image.Type == "season_poster" {
+	switch image.Type {
+	case "season_poster":
 		return 0
+	case "season_backdrop":
+		return 1
 	}
-	return 1
+	return 2
 }
 
 func numberOrZero(n *int) int {

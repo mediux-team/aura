@@ -973,6 +973,208 @@
                 }
             }
         },
+        "/api/db/assets": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Every saved standalone image, each for its own spot of an item, with the item on the media server when it's found. With tmdb_id and library_title, only that item's.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Get Saved Standalone Images",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Only this item's, by its TMDB ID",
+                        "name": "tmdb_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only this library's",
+                        "name": "library_title",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only this edition, with tmdb_id",
+                        "name": "edition",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedAssetsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Turns Auto Download on or off for saved standalone images.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Update Saved Standalone Images",
+                "parameters": [
+                    {
+                        "description": "The saved standalone images and their Auto Download setting",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.savedAssetsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedAssetsRequest"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/assets/delete": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Removes saved standalone images from the database. The images stay on the media server, and the item's sets can use the spots again.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Delete Saved Standalone Images",
+                "parameters": [
+                    {
+                        "description": "The saved standalone images",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.savedAssetsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedAssetsRequest"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/backups": {
             "get": {
                 "security": [
@@ -1453,6 +1655,133 @@
                 }
             }
         },
+        "/api/db/collections/set-images": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Gets the collection's own images in a MediUX collection set, for picking a saved collection's image types in Edit. not_taken lists the image types the main media server doesn't take, which can be removed but not added.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Get a Collection Set's Images",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The MediUX collection set ID",
+                        "name": "set_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedCollectionSetImagesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/collections/types": {
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Keeps only the picked image types of a saved collection, each from its set. The images of the types removed stay on the media server. The types added are downloaded in the Download Queue, and Auto Download tries again when they couldn't be. A type the main media server doesn't take can be kept from the set it's saved from, but not added.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Change a Saved Collection's Image Types",
+                "parameters": [
+                    {
+                        "description": "The saved collection and its image types",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.savedCollectionTypesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedCollectionTypesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/creators": {
             "get": {
                 "security": [
@@ -1581,7 +1910,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Mark a Media Item as ignored in the database, preventing it from being processed by other parts of the application. The ignore can be temporary or permanent based on the mode parameter.",
+                "description": "Mark a Media Item as ignored in the database, preventing it from being processed by other parts of the application. The ignore can be temporary or permanent based on the mode parameter. Standalone images count like sets for the temporary modes, aura records the item's current ones itself.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1742,7 +2071,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Notify about an item's new sets on MediUX. The sets it has now aren't new, and the Check Items for New Sets job notifies about each new set once.",
+                "description": "Notify about an item's new sets on MediUX. The sets it has now aren't new, and the Check Items for New Sets/Images job notifies about each new set once.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3489,7 +3818,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Username of the creator to fetch the avatar for (only used if avatar_id is not provided)",
+                        "description": "Username of the creator to fetch the avatar for. With avatar_id, it's used to find the creator's new avatar when MediUX no longer has that one.",
                         "name": "username",
                         "in": "query"
                     }
@@ -5940,6 +6269,87 @@
                 }
             }
         },
+        "/api/mediux/standalone/item": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The images MediUX has for a movie or show that aren't in a set, with the ones saved for the item. Each standalone image is saved for its own spot, like season 2's poster, and sets don't replace it during Auto Download.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Get Mediux Item Standalone Images",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "TMDB ID of the media item",
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Type of the media item (movie or show)",
+                        "name": "item_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Title of the library the media item belongs to",
+                        "name": "item_library_title",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Edition of the media item, empty for the standard edition",
+                        "name": "edition",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_mediux.getItemStandaloneResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/oauth/plex": {
             "get": {
                 "security": [
@@ -7319,13 +7729,29 @@
                 "backdrop": {
                     "type": "string"
                 },
+                "logo": {
+                    "type": "string"
+                },
                 "poster": {
+                    "type": "string"
+                },
+                "season_backdrop": {
                     "type": "string"
                 },
                 "season_poster": {
                     "type": "string"
                 },
+                "special_season_backdrop": {
+                    "type": "string"
+                },
                 "special_season_poster": {
+                    "description": "The season poster and backdrop names for season 0",
+                    "type": "string"
+                },
+                "square_art": {
+                    "type": "string"
+                },
+                "thumb": {
                     "type": "string"
                 },
                 "titlecard": {
@@ -7860,6 +8286,10 @@
         "config.Config_UserPreferences": {
             "type": "object",
             "properties": {
+                "apply_images": {
+                    "description": "Whether downloads apply images to the media servers. Only off while Save Images Locally is on. Defaults to true.",
+                    "type": "boolean"
+                },
                 "auto_download_new_items": {
                     "description": "Whether images are downloaded automatically for new items, from the favorite creators.",
                     "type": "boolean"
@@ -7867,6 +8297,10 @@
                 "auto_upgrade_sets": {
                     "description": "Whether to automatically upgrade sets when available.",
                     "type": "boolean"
+                },
+                "date_format": {
+                    "description": "How pages show dates, one of DateFormats. auto follows the browser. Defaults to auto.",
+                    "type": "string"
                 },
                 "default_add_to_db_only": {
                     "description": "Whether \"Add to Database Only\" is checked by default in the Download Modal.",
@@ -7930,6 +8364,10 @@
                         "additionalProperties": {}
                     }
                 },
+                "remove_missing_saved_items_after_days": {
+                    "description": "Days a saved item can be missing from the main media server before its saved sets are removed. 0 keeps them. Defaults to 0.",
+                    "type": "integer"
+                },
                 "rotate_search_hints": {
                     "description": "Whether the search bar's placeholder cycles through what it searches. Defaults to true.",
                     "type": "boolean"
@@ -7945,6 +8383,10 @@
                 "simultaneous_downloads": {
                     "description": "How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.",
                     "type": "integer"
+                },
+                "time_format": {
+                    "description": "How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.",
+                    "type": "string"
                 }
             }
         },
@@ -8298,10 +8740,11 @@
                     "type": "string"
                 },
                 "image_type": {
-                    "description": "collection_poster or collection_backdrop",
+                    "description": "collection_poster, collection_backdrop, collection_logo or collection_square_art",
                     "type": "string"
                 },
                 "last_downloaded": {
+                    "description": "Zero until an image picked in Edit is downloaded",
                     "type": "string"
                 },
                 "library_title": {
@@ -8332,6 +8775,23 @@
                     "type": "string"
                 },
                 "library_title": {
+                    "type": "string"
+                }
+            }
+        },
+        "database.SavedCollectionPick": {
+            "type": "object",
+            "properties": {
+                "image_type": {
+                    "type": "string"
+                },
+                "set_creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
                     "type": "string"
                 }
             }
@@ -9652,6 +10112,13 @@
         "models.DBSavedItem": {
             "type": "object",
             "properties": {
+                "assets": {
+                    "description": "Standalone images, each saved for its own spot",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.QueuedAsset"
+                    }
+                },
                 "collection_images": {
                     "description": "A collection's own poster and backdrop, applied to the media server collection after the sets. They aren't saved.",
                     "allOf": [
@@ -9659,6 +10126,10 @@
                             "$ref": "#/definitions/models.QueuedCollectionImages"
                         }
                     ]
+                },
+                "keep_assets": {
+                    "description": "A download from the Download Window keeps the saved standalone images in the spots its sets download, instead of replacing them",
+                    "type": "boolean"
                 },
                 "media_item": {
                     "$ref": "#/definitions/models.MediaItem"
@@ -9733,6 +10204,10 @@
                 "image_type": {
                     "type": "string"
                 },
+                "saved_only": {
+                    "description": "Saved next to your media without applying it, as Apply Images to Media Server is off",
+                    "type": "boolean"
+                },
                 "season_number": {
                     "type": "integer"
                 },
@@ -9796,7 +10271,7 @@
                     "type": "string"
                 },
                 "type": {
-                    "description": "(poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)",
+                    "description": "(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)",
                     "type": "string"
                 },
                 "width": {
@@ -10179,6 +10654,86 @@
                 }
             }
         },
+        "models.QueuedAsset": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "blurhash": {
+                    "description": "Blurhash string for preview",
+                    "type": "string"
+                },
+                "created": {
+                    "description": "When the creator uploaded it",
+                    "type": "string"
+                },
+                "creator": {
+                    "type": "string"
+                },
+                "episode_number": {
+                    "description": "Present for Titlecards",
+                    "type": "integer"
+                },
+                "extension": {
+                    "description": "File extension of the original, like jpg",
+                    "type": "string"
+                },
+                "file_size": {
+                    "description": "Size of the file in bytes",
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Unique asset ID for the poster file",
+                    "type": "string"
+                },
+                "item_tmdb_id": {
+                    "description": "TMDB ID of the parent item",
+                    "type": "string"
+                },
+                "language": {
+                    "description": "Language Name",
+                    "type": "string"
+                },
+                "modified": {
+                    "description": "Last modified date",
+                    "type": "string"
+                },
+                "original_url": {
+                    "description": "The full quality image on MediUX, empty when its file type isn't known",
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "reason_title": {
+                    "type": "string"
+                },
+                "season_number": {
+                    "description": "Present for Season Posters and Titlecards",
+                    "type": "integer"
+                },
+                "src": {
+                    "description": "Source URL (ID+Date - calculated by MediUX API)",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Present for Titlecards",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)",
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
+                }
+            }
+        },
         "models.QueuedCollectionImages": {
             "type": "object",
             "properties": {
@@ -10231,6 +10786,10 @@
                 "reason_title": {
                     "type": "string"
                 },
+                "set_change": {
+                    "description": "The set's image changed on MediUX, so a saved standalone image in its spot is kept instead of applied again",
+                    "type": "boolean"
+                },
                 "type": {
                     "type": "string"
                 }
@@ -10249,19 +10808,139 @@
                 }
             }
         },
+        "models.SavedAsset": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "blurhash": {
+                    "description": "Blurhash string for preview",
+                    "type": "string"
+                },
+                "created": {
+                    "description": "When the creator uploaded it",
+                    "type": "string"
+                },
+                "creator": {
+                    "type": "string"
+                },
+                "edition": {
+                    "type": "string"
+                },
+                "episode_number": {
+                    "description": "Present for Titlecards",
+                    "type": "integer"
+                },
+                "extension": {
+                    "description": "File extension of the original, like jpg",
+                    "type": "string"
+                },
+                "file_size": {
+                    "description": "Size of the file in bytes",
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Unique asset ID for the poster file",
+                    "type": "string"
+                },
+                "item_title": {
+                    "type": "string"
+                },
+                "item_tmdb_id": {
+                    "description": "TMDB ID of the parent item",
+                    "type": "string"
+                },
+                "item_type": {
+                    "description": "movie or show",
+                    "type": "string"
+                },
+                "item_year": {
+                    "type": "integer"
+                },
+                "language": {
+                    "description": "Language Name",
+                    "type": "string"
+                },
+                "last_downloaded": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "media_item": {
+                    "description": "The item on the media server, when it's found",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.MediaItem"
+                        }
+                    ]
+                },
+                "modified": {
+                    "description": "Last modified date",
+                    "type": "string"
+                },
+                "original_url": {
+                    "description": "The full quality image on MediUX, empty when its file type isn't known",
+                    "type": "string"
+                },
+                "removed": {
+                    "description": "MediUX no longer has it, the applied image is kept",
+                    "type": "boolean"
+                },
+                "row_id": {
+                    "type": "integer"
+                },
+                "season_number": {
+                    "description": "Present for Season Posters and Titlecards",
+                    "type": "integer"
+                },
+                "src": {
+                    "description": "Source URL (ID+Date - calculated by MediUX API)",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Present for Titlecards",
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "type": {
+                    "description": "(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)",
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
+                }
+            }
+        },
         "models.SelectedTypes": {
             "type": "object",
             "properties": {
                 "backdrop": {
                     "type": "boolean"
                 },
+                "logo": {
+                    "type": "boolean"
+                },
                 "poster": {
+                    "type": "boolean"
+                },
+                "season_backdrop": {
                     "type": "boolean"
                 },
                 "season_poster": {
                     "type": "boolean"
                 },
-                "special_season_poster": {
+                "square_art": {
+                    "type": "boolean"
+                },
+                "thumb": {
                     "type": "boolean"
                 },
                 "titlecard": {
@@ -10377,6 +11056,77 @@
                 "whole_set": {
                     "description": "The set was saved with the Download Defaults too",
                     "type": "boolean"
+                }
+            }
+        },
+        "models.StandaloneAsset": {
+            "type": "object",
+            "properties": {
+                "blurhash": {
+                    "description": "Blurhash string for preview",
+                    "type": "string"
+                },
+                "created": {
+                    "description": "When the creator uploaded it",
+                    "type": "string"
+                },
+                "creator": {
+                    "type": "string"
+                },
+                "episode_number": {
+                    "description": "Present for Titlecards",
+                    "type": "integer"
+                },
+                "extension": {
+                    "description": "File extension of the original, like jpg",
+                    "type": "string"
+                },
+                "file_size": {
+                    "description": "Size of the file in bytes",
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Unique asset ID for the poster file",
+                    "type": "string"
+                },
+                "item_tmdb_id": {
+                    "description": "TMDB ID of the parent item",
+                    "type": "string"
+                },
+                "language": {
+                    "description": "Language Name",
+                    "type": "string"
+                },
+                "modified": {
+                    "description": "Last modified date",
+                    "type": "string"
+                },
+                "original_url": {
+                    "description": "The full quality image on MediUX, empty when its file type isn't known",
+                    "type": "string"
+                },
+                "season_number": {
+                    "description": "Present for Season Posters and Titlecards",
+                    "type": "integer"
+                },
+                "src": {
+                    "description": "Source URL (ID+Date - calculated by MediUX API)",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Present for Titlecards",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)",
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
                 }
             }
         },
@@ -10975,6 +11725,31 @@
                 }
             }
         },
+        "routes_db.savedAssetsRequest": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "row_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "routes_db.savedAssetsResponse": {
+            "type": "object",
+            "properties": {
+                "assets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SavedAsset"
+                    }
+                }
+            }
+        },
         "routes_db.savedCollectionRequest": {
             "type": "object",
             "properties": {
@@ -10989,6 +11764,70 @@
                 },
                 "library_title": {
                     "type": "string"
+                }
+            }
+        },
+        "routes_db.savedCollectionSetImagesResponse": {
+            "type": "object",
+            "properties": {
+                "images": {
+                    "description": "The collection's own images in the set",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ImageFile"
+                    }
+                },
+                "media_server": {
+                    "description": "The main media server's type, like Silo",
+                    "type": "string"
+                },
+                "not_taken": {
+                    "description": "The image types the main media server doesn't take, they can only be removed",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "routes_db.savedCollectionTypesRequest": {
+            "type": "object",
+            "properties": {
+                "collection_title": {
+                    "type": "string"
+                },
+                "collection_tmdb_id": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "types": {
+                    "description": "Every image type the collection keeps, with its set",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/database.SavedCollectionPick"
+                    }
+                }
+            }
+        },
+        "routes_db.savedCollectionTypesResponse": {
+            "type": "object",
+            "properties": {
+                "added": {
+                    "description": "The image types that are new, or from another set",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "problem": {
+                    "description": "Why they weren't queued, Auto Download tries again",
+                    "type": "string"
+                },
+                "queued": {
+                    "description": "Download Queue jobs added for them",
+                    "type": "integer"
                 }
             }
         },
@@ -11448,6 +12287,25 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.SetRef"
+                    }
+                }
+            }
+        },
+        "routes_mediux.getItemStandaloneResponse": {
+            "type": "object",
+            "properties": {
+                "assets": {
+                    "description": "MediUX's standalone images for the item, newest first in each spot",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.StandaloneAsset"
+                    }
+                },
+                "saved": {
+                    "description": "The item's saved standalone images",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SavedAsset"
                     }
                 }
             }
@@ -12044,7 +12902,7 @@
                     "type": "string"
                 },
                 "kind": {
-                    "description": "poster, backdrop, season_poster or titlecard",
+                    "description": "poster, backdrop, logo, season_poster, season_backdrop or titlecard",
                     "type": "string"
                 },
                 "language": {
@@ -12074,6 +12932,7 @@
                     "type": "integer"
                 },
                 "set_id": {
+                    "description": "Empty for a standalone image",
                     "type": "string"
                 },
                 "set_rank": {
@@ -12081,9 +12940,11 @@
                     "type": "integer"
                 },
                 "set_title": {
+                    "description": "\"Standalone image\" for a standalone image",
                     "type": "string"
                 },
                 "set_type": {
+                    "description": "standalone for a standalone image",
                     "type": "string"
                 },
                 "width": {

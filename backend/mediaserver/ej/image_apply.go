@@ -26,7 +26,7 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 	}
 
 	// Handling for Backdrops are different than Primary Images
-	if imageFile.Type != "backdrop" {
+	if imageFile.Type != "backdrop" && imageFile.Type != "season_backdrop" {
 		// Apply the Image to the Media Item
 		Err = uploadImage(ctx, msConfig, item, itemRatingKey, imageFile, imageData, imageType)
 		if Err.Message != "" {
@@ -40,7 +40,7 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 		// Then we set the index of that image to 0
 
 		// Get current images
-		currentImages, Err := getCurrentImages(ctx, msConfig, item, "Current")
+		currentImages, Err := getCurrentImages(ctx, msConfig, item, itemRatingKey, "Current")
 		if Err.Message != "" {
 			return Err
 		}
@@ -53,7 +53,7 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 
 		if len(currentImages) != 0 {
 			// Get images after upload
-			updatedImages, Err := getCurrentImages(ctx, msConfig, item, "Updated")
+			updatedImages, Err := getCurrentImages(ctx, msConfig, item, itemRatingKey, "Updated")
 			if Err.Message != "" {
 				return Err
 			}
@@ -72,7 +72,7 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 
 			// Now we change the image index to 0, if it's not already 0
 			if newImage.ImageIndex != 0 {
-				err := updateImageIndex(ctx, msConfig, item, newImage)
+				err := updateImageIndex(ctx, msConfig, item, itemRatingKey, newImage)
 				if err.Message != "" {
 					return err
 				}

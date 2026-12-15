@@ -26,20 +26,21 @@ export const ApplyLabelsAndTagsToItem = async (
     `Applying labels/tags to '${dbItem.media_item.title}' (TMDB ID: ${dbItem.media_item.tmdb_id})`
   );
 
+  // Every type one of the item's sets downloads
   const selectedTypes: SelectedTypes = {
     poster: false,
     backdrop: false,
+    logo: false,
+    square_art: false,
+    thumb: false,
     season_poster: false,
-    special_season_poster: false,
+    season_backdrop: false,
     titlecard: false,
   };
   for (const posterSet of dbItem.poster_sets) {
-    selectedTypes.poster = selectedTypes.poster || posterSet.selected_types.poster;
-    selectedTypes.backdrop = selectedTypes.backdrop || posterSet.selected_types.backdrop;
-    selectedTypes.season_poster = selectedTypes.season_poster || posterSet.selected_types.season_poster;
-    selectedTypes.special_season_poster =
-      selectedTypes.special_season_poster || posterSet.selected_types.special_season_poster;
-    selectedTypes.titlecard = selectedTypes.titlecard || posterSet.selected_types.titlecard;
+    for (const type of Object.keys(selectedTypes) as (keyof SelectedTypes)[]) {
+      selectedTypes[type] = selectedTypes[type] || posterSet.selected_types[type] === true;
+    }
   }
 
   try {

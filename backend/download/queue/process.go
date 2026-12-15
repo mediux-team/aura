@@ -256,11 +256,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			continue
 		}
 
-		if !posterSet.SelectedTypes.Poster &&
-			!posterSet.SelectedTypes.Backdrop &&
-			!posterSet.SelectedTypes.SeasonPoster &&
-			!posterSet.SelectedTypes.SpecialSeasonPoster &&
-			!posterSet.SelectedTypes.Titlecard {
+		if !posterSet.SelectedTypes.Any() {
 			setWarnings = append(setWarnings, "poster set has no selected image types")
 			fileWarnings = append(fileWarnings, setWarnings...)
 			recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, posterSet, setWarnings[0])
@@ -429,11 +425,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		defer ld.Log()
 		selectedTypes := models.SelectedTypes{}
 		for _, posterSet := range queueItem.PosterSets {
-			selectedTypes.Poster = selectedTypes.Poster || posterSet.SelectedTypes.Poster
-			selectedTypes.Backdrop = selectedTypes.Backdrop || posterSet.SelectedTypes.Backdrop
-			selectedTypes.SeasonPoster = selectedTypes.SeasonPoster || posterSet.SelectedTypes.SeasonPoster
-			selectedTypes.SpecialSeasonPoster = selectedTypes.SpecialSeasonPoster || posterSet.SelectedTypes.SpecialSeasonPoster
-			selectedTypes.Titlecard = selectedTypes.Titlecard || posterSet.SelectedTypes.Titlecard
+			selectedTypes = selectedTypes.Or(posterSet.SelectedTypes)
 		}
 
 		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
@@ -679,14 +671,14 @@ func keepChangesForFailedImages(item models.MediaItem, saved *models.MediaItem, 
 	item = item.Clone()
 	for _, image := range failed {
 		switch image.Type {
-		case "poster", "backdrop":
+		case "poster", "backdrop", "logo", "square_art", "thumb":
 			if item.Movie != nil && saved.Movie != nil {
 				item.Movie.File = saved.Movie.File
 			}
 			if item.Series != nil && saved.Series != nil {
 				item.Series.Location = saved.Series.Location
 			}
-		case "season_poster", "titlecard":
+		case "season_poster", "season_backdrop", "titlecard":
 			if item.Series == nil || image.SeasonNumber == nil {
 				continue
 			}

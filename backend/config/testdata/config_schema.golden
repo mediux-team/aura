@@ -16,9 +16,14 @@ Backups.Keep: int
 Images.CacheImages.Enabled: bool
 Images.SaveImagesLocally.Enabled: bool
 Images.SaveImagesLocally.NameTemplates.Backdrop: string
+Images.SaveImagesLocally.NameTemplates.Logo: string
 Images.SaveImagesLocally.NameTemplates.Poster: string
+Images.SaveImagesLocally.NameTemplates.SeasonBackdrop: string
 Images.SaveImagesLocally.NameTemplates.SeasonPoster: string
+Images.SaveImagesLocally.NameTemplates.SpecialSeasonBackdrop: string
 Images.SaveImagesLocally.NameTemplates.SpecialSeasonPoster: string
+Images.SaveImagesLocally.NameTemplates.SquareArt: string
+Images.SaveImagesLocally.NameTemplates.Thumb: string
 Images.SaveImagesLocally.NameTemplates.Titlecard: string
 Images.SaveImagesLocally.Path: string
 Images.SaveImagesLocally.RunningOnWindows: bool

@@ -78,6 +78,8 @@ func TestTemplateVarsSonarrSet(t *testing.T) {
 	}
 	seasonPoster := models.ImageFile{ID: "s2", Type: "season_poster", SeasonNumber: n(2)}
 	specials := models.ImageFile{ID: "s0", Type: "season_poster", SeasonNumber: n(0)}
+	seasonBackdrop := models.ImageFile{ID: "sb2", Type: "season_backdrop", SeasonNumber: n(2)}
+	specialsBackdrop := models.ImageFile{ID: "sb0", Type: "season_backdrop", SeasonNumber: n(0)}
 	queued := func(reasonTitle string, images ...models.ImageFile) models.DBPosterSetDetail {
 		set := models.DBPosterSetDetail{}
 		for _, image := range images {
@@ -100,6 +102,10 @@ func TestTemplateVarsSonarrSet(t *testing.T) {
 			"Sonarr downloaded Season 2 Episode 1, so aura applied its titlecard.\nSeason 2 is new, so aura applied its season poster too.\n\nSeason Poster and Titlecard were successfully downloaded.", "Sonarr, New Download"},
 		{"New Download", []models.ImageFile{specials}, "1 Image Downloaded",
 			"Specials are new, so aura applied the Specials poster.\n\nSpecials Poster was successfully downloaded.", "Sonarr, New Download"},
+		{"New Download", []models.ImageFile{episode(2, 1), seasonPoster, seasonBackdrop}, "3 Images Downloaded",
+			"Sonarr downloaded Season 2 Episode 1, so aura applied its titlecard.\nSeason 2 is new, so aura applied its season poster and backdrop too.\n\nSeason Poster, Season Backdrop and Titlecard were successfully downloaded.", "Sonarr, New Download"},
+		{"New Download", []models.ImageFile{specialsBackdrop, specials}, "2 Images Downloaded",
+			"Specials are new, so aura applied the Specials poster and backdrop.\n\nSpecials Poster and Specials Backdrop were successfully downloaded.", "Sonarr, New Download"},
 		{"Upgrade", []models.ImageFile{episode(1, 3)}, "1 Image Applied Again",
 			"Sonarr upgraded Season 1 Episode 3's file, so aura applied its titlecard again.\n\nTitlecard was successfully applied again.", "Sonarr, Upgrade"},
 		{"Upgrade", []models.ImageFile{episode(1, 9), episode(2, 1)}, "2 Images Applied Again",

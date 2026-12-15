@@ -105,7 +105,10 @@ func DefaultConfig() Config {
 }
 
 // Image types that can be selected in the Download Modal
-var DownloadImageTypes = []string{"poster", "backdrop", "season_poster", "special_season_poster", "titlecard", "collection_poster", "collection_backdrop"}
+var DownloadImageTypes = []string{
+	"poster", "backdrop", "logo", "square_art", "thumb",
+	"season_poster", "season_backdrop", "titlecard",
+	"collection_poster", "collection_backdrop", "collection_logo", "collection_square_art"}
 
 func DefaultUserPreferences() Config_UserPreferences {
 	return Config_UserPreferences{

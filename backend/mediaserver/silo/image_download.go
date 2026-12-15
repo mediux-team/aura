@@ -29,7 +29,8 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 	// If SaveImageLocally is enabled, save the image next to the content as well
 	// Silo does not use the saved image, so the image is still applied using the MediUX URL
 	// Only the main media server saves images locally
-	if config.Current.Images.SaveImagesLocally.Enabled && s.Config.IsMain() {
+	saveLocally := config.Current.Images.SaveImagesLocally.Enabled && s.Config.IsMain()
+	if saveLocally {
 		// Get the Image from MediUX
 		// mediux.GetImage will handle checking the temp folder and caching based on config
 		imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
@@ -42,6 +43,12 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 		if Err.Message != "" {
 			return Err
 		}
+	}
+
+	// Silo has no square art, so it's only saved
+	if !models.MediaServerTakesImage(s.Config.Type, imageFile.Type) {
+		logAction.SetOutcome(utils.NotTakenOutcome(s.Config.Type, imageFile, saveLocally))
+		return logging.LogErrorInfo{}
 	}
 
 	// With the aura plugin, a refresh gets the saved set's images from the plugin, so the item's images stay unlocked

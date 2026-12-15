@@ -3,6 +3,7 @@ package mediux
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -117,6 +118,63 @@ func TestGetMovieCollectionSetByID(t *testing.T) {
 	}
 }
 
+func TestSetLogoAndSquareArt(t *testing.T) {
+	fakeAPI(t, map[string]string{
+		"/config": testConfig,
+		"/show-set/62615": `{"data":{"kind":"showSet","id":62615,"title":"Set #62615","creator":{"id":"c1","username":"sharivari"},
+"language":"en","downloadCount":1,"createdAt":"2026-11-13T12:39:39.000Z","updatedAt":"2026-12-11T19:15:20.000Z",
+"show":{"id":302118,"title":"I Kill the Bear","year":2026,
+"poster":{"id":"p1","extension":"webp","language":"en"},"backdrop":null,
+"logo":{"id":"l1","extension":"png","language":"en","width":2143,"height":781},
+"squareArt":{"id":"q1","extension":"webp","language":"en","width":1000,"height":1000},
+"thumb":null,"seasons":[]}}}`,
+		"/collection-set/9": `{"data":{"kind":"collectionSet","id":9,"title":"Set #9","creator":{"id":"c2","username":"a"},"language":"en",
+"collection":{"id":10,"title":"Test Collection","year":2020,
+"poster":{"id":"cp","extension":"jpg"},"logo":{"id":"cl","extension":"png"},"squareArt":{"id":"cq","extension":"jpg"},
+"movies":[{"id":11,"title":"Movie","year":2020,"poster":{"id":"m1","extension":"jpg"},"logo":{"id":"ml","extension":"png"},"squareArt":null}]}}}`,
+	})
+
+	set, _, Err := GetShowSetByID(testContext(), "62615", "Series", "")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	types := []string{}
+	for _, image := range set.Images {
+		types = append(types, image.Type+":"+image.ID)
+	}
+	if want := "poster:p1 logo:l1 square_art:q1"; strings.Join(types, " ") != want {
+		t.Errorf("show set images = %q, want %q", types, want)
+	}
+	if logo := set.Images[1]; logo.Extension != "png" || logo.Width != 2143 || logo.ItemTMDB_ID != "302118" {
+		t.Errorf("logo = %+v", logo)
+	}
+
+	collection, _, Err := GetMovieCollectionSetByID(testContext(), "9", "11", "Movies", "", false)
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	types = types[:0]
+	for _, image := range collection.Images {
+		types = append(types, image.Type+":"+image.ID)
+	}
+	if want := "poster:m1 logo:ml"; strings.Join(types, " ") != want {
+		t.Errorf("collection set movie images = %q, want %q", types, want)
+	}
+
+	// The collection's own images
+	own, Err := GetCollectionSetImages(testContext(), "9")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	types = types[:0]
+	for _, image := range own.Images {
+		types = append(types, image.Type+":"+image.ID)
+	}
+	if want := "collection_poster:cp collection_logo:cl collection_square_art:cq"; strings.Join(types, " ") != want {
+		t.Errorf("collection images = %q, want %q", types, want)
+	}
+}
+
 func TestGetSetByIDErrors(t *testing.T) {
 	fakeAPI(t, map[string]string{"/config": testConfig})
 
@@ -168,6 +226,11 @@ func TestGetSetCover(t *testing.T) {
 "createdAt":"2026-10-16T09:48:21.000Z","updatedAt":"2026-10-29T21:37:01.000Z",
 "movie":{"id":6,"title":"Movie","year":2026,"poster":{"id":"p2","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"},
 "backdrop":{"id":"b2","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"}}}}`,
+		"/movie-set/4": `{"data":{"kind":"movieSet","id":4,"title":"Set","creator":{"id":"c1","username":"a"},
+"createdAt":"2026-10-16T09:48:21.000Z","updatedAt":"2026-10-29T21:37:01.000Z",
+"movie":{"id":7,"title":"Movie","year":2026,"poster":null,"backdrop":null,
+"logo":{"id":"l4","extension":"png","language":"en","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"},
+"squareArt":{"id":"q4","extension":"webp","language":"xx","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"}}}}`,
 	})
 
 	// No poster or backdrop, so the season poster
@@ -178,6 +241,11 @@ func TestGetSetCover(t *testing.T) {
 	cover, Err = GetSetCover(testContext(), "movie", "2")
 	if Err.Message != "" || cover == nil || cover.ID != "p2" {
 		t.Errorf("movie cover = %+v, %s", cover, Err.Message)
+	}
+	// Only a logo and square art, so the square art
+	cover, Err = GetSetCover(testContext(), "movie", "4")
+	if Err.Message != "" || cover == nil || cover.ID != "q4" {
+		t.Errorf("logo and square art cover = %+v, %s", cover, Err.Message)
 	}
 	if _, Err = GetSetCover(testContext(), "collection", "3"); Err.Message == "" {
 		t.Error("a collection set should have no cover")

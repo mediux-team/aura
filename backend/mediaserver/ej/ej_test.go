@@ -140,6 +140,53 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	if !slices.Contains(fake.requests, "POST /Items/200/Images/Backdrop/1/Index?newIndex=0") {
 		t.Errorf("the new backdrop should be moved to index 0, requests = %v", fake.requests)
 	}
+
+	// A season backdrop goes on the season, and is moved to the front of the season's backdrops
+	fake.mu.Lock()
+	fake.requests = nil
+	fake.mu.Unlock()
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "season-backdrop", Type: "season_backdrop", SeasonNumber: num(1), Extension: "png"}); Err.Message != "" {
+		t.Fatalf("applying the season backdrop: %s", Err.Message)
+	}
+	if string(fake.uploads["/Items/201/Images/Backdrop"]) != "image /assets/original/season-backdrop.png" {
+		t.Errorf("season backdrop upload = %q", fake.uploads["/Items/201/Images/Backdrop"])
+	}
+	if !slices.Contains(fake.requests, "GET /Items/201/Images?") || slices.Contains(fake.requests, "GET /Items/200/Images?") || !slices.Contains(fake.requests, "POST /Items/201/Images/Backdrop/2/Index?newIndex=0") {
+		t.Errorf("the season's own images should be read, requests = %v", fake.requests)
+	}
+
+	// A thumb is Jellyfin's Thumb image
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "thumb", Type: "thumb", Extension: "png"}); Err.Message != "" {
+		t.Fatalf("applying the thumb: %s", Err.Message)
+	}
+	if string(fake.uploads["/Items/200/Images/Thumb"]) != "image /assets/original/thumb.png" {
+		t.Errorf("thumb upload = %q", fake.uploads["/Items/200/Images/Thumb"])
+	}
+}
+
+func TestEJLogoAndSquareArt(t *testing.T) {
+	fake, e := newFakeJellyfin(t)
+	show := &models.MediaItem{Type: "show", Title: "I Kill the Bear", RatingKey: "200", Series: &models.MediaItemSeries{}}
+	collection := &models.CollectionItem{Title: "300 Collection", RatingKey: "300"}
+
+	for _, image := range []models.ImageFile{{ID: "logo", Type: "logo", Extension: "png"}, {ID: "square", Type: "square_art", Extension: "png"}} {
+		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
+		}
+	}
+	for _, image := range []models.ImageFile{{ID: "clogo", Type: "collection_logo", Extension: "png"}, {ID: "csquare", Type: "collection_square_art", Extension: "png"}} {
+		if Err := e.ApplyCollectionImage(testContext(), collection, image); Err.Message != "" {
+			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
+		}
+	}
+
+	// Jellyfin has no square art, so only the logos are uploaded
+	if string(fake.uploads["/Items/200/Images/Logo"]) != "image /assets/original/logo.png" || string(fake.uploads["/Items/300/Images/Logo"]) != "image /assets/original/clogo.png" {
+		t.Errorf("uploads = %q", fake.uploads)
+	}
+	if len(fake.uploads) != 2 {
+		t.Errorf("uploaded %d images, want only the 2 logos: %v", len(fake.uploads), fake.requests)
+	}
 }
 
 func TestEJBackdropIndexFails(t *testing.T) {

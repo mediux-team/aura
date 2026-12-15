@@ -22,6 +22,7 @@ type fakeSiloAuraPlugin struct {
 	lockedFields  []int
 	patched       [][]int
 	applied       int
+	appliedTypes  []string
 	providerCalls int
 }
 
@@ -68,8 +69,12 @@ func newFakeSiloAuraPlugin(t *testing.T, lockedFields []int) (*fakeSiloAuraPlugi
 		_, _ = w.Write([]byte(`{}`))
 	})
 	mux.HandleFunc("POST /api/v2/admin/items/{id}/images/apply", func(w http.ResponseWriter, r *http.Request) {
+		var req SiloImageApplyRequest
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &req)
 		f.mu.Lock()
 		f.applied++
+		f.appliedTypes = append(f.appliedTypes, req.Type)
 		f.mu.Unlock()
 		_, _ = w.Write([]byte(`{"content_id":"x","stored_path":"x","thumbhash":"x"}`))
 	})
@@ -187,5 +192,25 @@ func TestDownloadApplyImageWithAuraPlugin(t *testing.T) {
 	f.mu.Unlock()
 	if patched != 0 {
 		t.Error("the images shouldn't be unlocked while the item is still in the Download Queue")
+	}
+}
+
+func TestSiloLogoAndSquareArt(t *testing.T) {
+	f, s := newFakeSiloAuraPlugin(t, nil)
+	previous := config.Current.Images.SaveImagesLocally.Enabled
+	t.Cleanup(func() { config.Current.Images.SaveImagesLocally.Enabled = previous })
+	config.Current.Images.SaveImagesLocally.Enabled = false
+
+	// Not in the aura plugin's library, so aura applies the images
+	item := &models.MediaItem{TMDB_ID: "1", Type: "movie", Title: "300", LibraryTitle: "4K Movies", RatingKey: "movie-tmdb-1"}
+	for _, imageType := range []string{"logo", "square_art"} {
+		image := models.ImageFile{ID: "00000000-0000-4000-8000-000000000001", Type: imageType, Extension: "png"}
+		if Err := s.DownloadApplyImageToMediaItem(testContext(), item, image); Err.Message != "" {
+			t.Fatalf("applying the %s: %s", imageType, Err.Message)
+		}
+	}
+	// Silo has no square art
+	if !slices.Equal(f.appliedTypes, []string{"logo"}) {
+		t.Errorf("applied %q, want only the logo", f.appliedTypes)
 	}
 }

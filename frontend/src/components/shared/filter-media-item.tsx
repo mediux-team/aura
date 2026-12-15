@@ -1,3 +1,5 @@
+import { pluralImageType } from "@/helper/format-image-type";
+
 import { Link } from "react-router";
 
 import {
@@ -20,9 +22,9 @@ type MediaItemFilterProps = {
   hiddenCount: number;
   showHiddenCreators: boolean;
   handleShowHiddenCreators: (val: boolean) => void;
-  hasTitleCards: boolean;
+  hasTitlecards: boolean;
   showOnlyTitlecardSets: boolean;
-  handleShowSetsWithTitleCardsOnly: (val: boolean) => void;
+  handleShowSetsWithTitlecardsOnly: (val: boolean) => void;
   filterByLanguage: string[];
   setFilterByLanguage: (languages: string[]) => void;
   libraryTitle?: string; // The item's library, for its Download Defaults
@@ -36,9 +38,9 @@ const useMediaItemActiveFilters = ({
   hiddenCount,
   showHiddenCreators,
   handleShowHiddenCreators,
-  hasTitleCards,
+  hasTitlecards,
   showOnlyTitlecardSets,
-  handleShowSetsWithTitleCardsOnly,
+  handleShowSetsWithTitlecardsOnly,
   filterByLanguage,
   setFilterByLanguage,
 }: MediaItemFilterProps): { filters: ActiveFilter[]; clearAll: () => void } => {
@@ -47,7 +49,7 @@ const useMediaItemActiveFilters = ({
   const languages = filterByLanguage.filter((language) => language !== "");
 
   const hidingCreators = !showHiddenCreators && hiddenCount > 0;
-  const titlecardsOnly = showOnlyTitlecardSets && hasTitleCards;
+  const titlecardsOnly = showOnlyTitlecardSets && hasTitlecards;
 
   return {
     filters: [
@@ -65,7 +67,7 @@ const useMediaItemActiveFilters = ({
             {
               key: "titlecards",
               label: "Titlecard sets only",
-              onRemove: () => handleShowSetsWithTitleCardsOnly(false),
+              onRemove: () => handleShowSetsWithTitlecardsOnly(false),
             },
           ]
         : []),
@@ -90,7 +92,7 @@ const useMediaItemActiveFilters = ({
     ],
     clearAll: () => {
       if (hidingCreators) handleShowHiddenCreators(true);
-      if (titlecardsOnly) handleShowSetsWithTitleCardsOnly(false);
+      if (titlecardsOnly) handleShowSetsWithTitlecardsOnly(false);
       setShowOnlyDownloadDefaults(false);
       setFilterByLanguage([""]);
     },
@@ -115,9 +117,9 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
     hiddenCount,
     showHiddenCreators,
     handleShowHiddenCreators,
-    hasTitleCards,
+    hasTitlecards,
     showOnlyTitlecardSets,
-    handleShowSetsWithTitleCardsOnly,
+    handleShowSetsWithTitlecardsOnly,
     filterByLanguage,
     setFilterByLanguage,
     libraryTitle,
@@ -147,7 +149,7 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
 
   const languages = filterByLanguage.filter((language) => language !== "");
   const showTitlecardFilter =
-    hasTitleCards && (!showOnlyDownloadDefaults || downloadDefaultsTypes.includes("titlecard"));
+    hasTitlecards && (!showOnlyDownloadDefaults || downloadDefaultsTypes.includes("titlecard"));
 
   return (
     <FilterPanel
@@ -178,7 +180,7 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
             <SwitchRow
               label="Only sets with titlecards"
               checked={showOnlyTitlecardSets}
-              onCheckedChange={handleShowSetsWithTitleCardsOnly}
+              onCheckedChange={handleShowSetsWithTitlecardsOnly}
             />
           )}
           <SwitchRow
@@ -216,13 +218,13 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
           options={DOWNLOAD_DEFAULT_TYPE_OPTIONS.filter(
             (option) =>
               (hasCollections || !option.value.startsWith("collection_")) &&
-              // A movie only has posters and backdrops, and collection images
+              // A movie only has posters, backdrops, logos, square art and thumbs, and collection images
               (mediaItemType !== "movie" ||
-                ["poster", "backdrop"].includes(option.value) ||
+                ["poster", "backdrop", "logo", "square_art", "thumb"].includes(option.value) ||
                 option.value.startsWith("collection_")) &&
               // Collections are only for movies
               (mediaItemType !== "show" || !option.value.startsWith("collection_"))
-          ).map((option) => ({ value: option.value, label: `${option.label}s` }))}
+          ).map((option) => ({ value: option.value, label: pluralImageType(option.label) }))}
           values={downloadDefaultsTypes}
           onChange={setDownloadDefaultsTypes}
           minSelected={1}

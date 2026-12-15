@@ -134,7 +134,7 @@ func TestCountJobImagesForAnUpdate(t *testing.T) {
 				{ID: "e2", Type: "titlecard", SeasonNumber: season(1), EpisodeNumber: season(2)},
 			}},
 			SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true},
-			// The job updates only the second episode's title card
+			// The job updates only the second episode's titlecard
 			OnlyImages: []models.QueuedImage{{ID: "e2", Type: "titlecard", ReasonTitle: "Episode Changed"}},
 		}},
 	}

@@ -68,18 +68,21 @@ export const selectedTypesList = (types: SelectedTypes[], extra: string[] = []) 
   return [
     has("poster") && "Poster",
     has("backdrop") && "Backdrop",
+    has("logo") && "Logo",
+    has("square_art") && "Square Art",
+    has("thumb") && "Thumb",
     has("season_poster") && "Season Posters",
-    has("special_season_poster") && "Special Season Poster",
+    has("season_backdrop") && "Season Backdrops",
     has("titlecard") && "Titlecards",
     ...extra,
   ].filter(Boolean) as string[];
 };
 
-// ImageTypeLines shows the image types with the poster and backdrop on one line, the season posters and titlecards on the next
+// ImageTypeLines shows the image types with the title's own images on one line, the season images and titlecards on the next
 export function ImageTypeLines({ types, className }: { types: string[]; className?: string }) {
   if (types.length === 0) return <p className={cn("text-red-400", className)}>No selected types</p>;
-  const itemTypes = ["Poster", "Backdrop"];
-  const seasonTypes = ["Season Posters", "Special Season Poster", "Titlecards"];
+  const itemTypes = ["Poster", "Backdrop", "Logo", "Square Art", "Thumb"];
+  const seasonTypes = ["Season Posters", "Season Backdrops", "Titlecards"];
   const lines = [
     types.filter((type) => itemTypes.includes(type)),
     types.filter((type) => seasonTypes.includes(type)),

@@ -82,8 +82,11 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
             si.poster_selected,
             si.backdrop_selected,
             si.season_poster_selected,
-            si.special_season_poster_selected,
+            si.season_backdrop_selected,
             si.titlecard_selected,
+            si.logo_selected,
+            si.square_art_selected,
+            si.thumb_selected,
             CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
         FROM SavedItems si
         JOIN PosterSets ps ON ps.id = si.poster_set_id
@@ -107,9 +110,9 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 
 	for rows.Next() {
 		var set models.DBSavedSet
-		var posterSelected, backdropSelected, seasonPosterSelected, specialSeasonPosterSelected, titlecardSelected int
+		var posterSelected, backdropSelected, seasonPosterSelected, seasonBackdropSelected, titlecardSelected, logoSelected, squareArtSelected, thumbSelected int
 		var downloaded sql.NullInt64
-		if err := rows.Scan(&set.ID, &set.Creator, &posterSelected, &backdropSelected, &seasonPosterSelected, &specialSeasonPosterSelected, &titlecardSelected, &downloaded); err != nil {
+		if err := rows.Scan(&set.ID, &set.Creator, &posterSelected, &backdropSelected, &seasonPosterSelected, &seasonBackdropSelected, &titlecardSelected, &logoSelected, &squareArtSelected, &thumbSelected, &downloaded); err != nil {
 			_, logAction := logging.AddSubActionToContext(ctx, "Scanning media item row", logging.LevelError)
 			defer logAction.Complete()
 			logAction.SetError("Failed to scan media item row", err.Error(), map[string]any{
@@ -120,11 +123,14 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 		}
 
 		set.SelectedTypes = models.SelectedTypes{
-			Poster:              posterSelected == 1,
-			Backdrop:            backdropSelected == 1,
-			SeasonPoster:        seasonPosterSelected == 1,
-			SpecialSeasonPoster: specialSeasonPosterSelected == 1,
-			Titlecard:           titlecardSelected == 1,
+			Poster:         posterSelected == 1,
+			Backdrop:       backdropSelected == 1,
+			SeasonPoster:   seasonPosterSelected == 1,
+			SeasonBackdrop: seasonBackdropSelected == 1,
+			Titlecard:      titlecardSelected == 1,
+			Logo:           logoSelected == 1,
+			SquareArt:      squareArtSelected == 1,
+			Thumb:          thumbSelected == 1,
 		}
 		set.LastDownloaded = unixTime(downloaded)
 

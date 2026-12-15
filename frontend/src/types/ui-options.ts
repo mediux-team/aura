@@ -72,25 +72,31 @@ export const FILTER_IGNORED_OPTIONS: {
 
 // Download Default Type Options
 export type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS =
-  "poster" | "backdrop" | "season_poster" | "special_season_poster" | "titlecard";
+  "poster" | "backdrop" | "logo" | "square_art" | "thumb" | "season_poster" | "season_backdrop" | "titlecard";
 export const DOWNLOAD_IMAGE_TYPE_OPTIONS: {
   value: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS;
   label: string;
 }[] = [
   { value: "poster", label: "Poster" },
   { value: "backdrop", label: "Backdrop" },
+  { value: "logo", label: "Logo" },
+  { value: "square_art", label: "Square Art" },
+  { value: "thumb", label: "Thumb" },
   { value: "season_poster", label: "Season Poster" },
-  { value: "special_season_poster", label: "Special Season Poster" },
+  { value: "season_backdrop", label: "Season Backdrop" },
   { value: "titlecard", label: "Titlecard" },
 ];
 
-export type TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS = "collection_poster" | "collection_backdrop";
+export type TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS =
+  "collection_poster" | "collection_backdrop" | "collection_logo" | "collection_square_art";
 export const DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS: {
   value: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
   label: string;
 }[] = [
   { value: "collection_poster", label: "Collection Poster" },
   { value: "collection_backdrop", label: "Collection Backdrop" },
+  { value: "collection_logo", label: "Collection Logo" },
+  { value: "collection_square_art", label: "Collection Square Art" },
 ];
 
 // Download Defaults can include the collection images, offered for collection sets on a movie's page

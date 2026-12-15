@@ -339,11 +339,22 @@ definitions:
     properties:
       backdrop:
         type: string
+      logo:
+        type: string
       poster:
+        type: string
+      season_backdrop:
         type: string
       season_poster:
         type: string
+      special_season_backdrop:
+        type: string
       special_season_poster:
+        description: The season poster and backdrop names for season 0
+        type: string
+      square_art:
+        type: string
+      thumb:
         type: string
       titlecard:
         type: string
@@ -691,6 +702,10 @@ definitions:
     type: object
   config.Config_UserPreferences:
     properties:
+      apply_images:
+        description: Whether downloads apply images to the media servers. Only off
+          while Save Images Locally is on. Defaults to true.
+        type: boolean
       auto_download_new_items:
         description: Whether images are downloaded automatically for new items, from
           the favorite creators.
@@ -698,6 +713,10 @@ definitions:
       auto_upgrade_sets:
         description: Whether to automatically upgrade sets when available.
         type: boolean
+      date_format:
+        description: How pages show dates, one of DateFormats. auto follows the browser.
+          Defaults to auto.
+        type: string
       default_add_to_db_only:
         description: Whether "Add to Database Only" is checked by default in the Download
           Modal.
@@ -750,6 +769,10 @@ definitions:
         description: Each page's sort and filter options, by page, so they're the
           same on every device.
         type: object
+      remove_missing_saved_items_after_days:
+        description: Days a saved item can be missing from the main media server before
+          its saved sets are removed. 0 keeps them. Defaults to 0.
+        type: integer
       rotate_search_hints:
         description: Whether the search bar's placeholder cycles through what it searches.
           Defaults to true.
@@ -765,6 +788,10 @@ definitions:
         description: How many images each download gets at once, and how many Download
           Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
         type: integer
+      time_format:
+        description: How pages show times, one of TimeFormats. auto follows the browser.
+          Defaults to auto.
+        type: string
     type: object
   config.JobSchedule:
     properties:
@@ -999,9 +1026,10 @@ definitions:
       image_id:
         type: string
       image_type:
-        description: collection_poster or collection_backdrop
+        description: collection_poster, collection_backdrop, collection_logo or collection_square_art
         type: string
       last_downloaded:
+        description: Zero until an image picked in Edit is downloaded
         type: string
       library_title:
         type: string
@@ -1022,6 +1050,17 @@ definitions:
       collection_tmdb_id:
         type: string
       library_title:
+        type: string
+    type: object
+  database.SavedCollectionPick:
+    properties:
+      image_type:
+        type: string
+      set_creator:
+        type: string
+      set_id:
+        type: string
+      set_title:
         type: string
     type: object
   downloadqueue.Status:
@@ -1925,11 +1964,20 @@ definitions:
     type: object
   models.DBSavedItem:
     properties:
+      assets:
+        description: Standalone images, each saved for its own spot
+        items:
+          $ref: '#/definitions/models.QueuedAsset'
+        type: array
       collection_images:
         allOf:
         - $ref: '#/definitions/models.QueuedCollectionImages'
         description: A collection's own poster and backdrop, applied to the media
           server collection after the sets. They aren't saved.
+      keep_assets:
+        description: A download from the Download Window keeps the saved standalone
+          images in the spots its sets download, instead of replacing them
+        type: boolean
       media_item:
         $ref: '#/definitions/models.MediaItem'
       poster_sets:
@@ -1981,6 +2029,10 @@ definitions:
         type: string
       image_type:
         type: string
+      saved_only:
+        description: Saved next to your media without applying it, as Apply Images
+          to Media Server is off
+        type: boolean
       season_number:
         type: integer
       success:
@@ -2028,7 +2080,8 @@ definitions:
         description: Present for Titlecards
         type: string
       type:
-        description: (poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)
+        description: (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop,
+          titlecard)
         type: string
       width:
         description: Size of the original in pixels, 0 when unknown
@@ -2287,6 +2340,66 @@ definitions:
           $ref: '#/definitions/models.SetRef'
         type: array
     type: object
+  models.QueuedAsset:
+    properties:
+      auto_download:
+        type: boolean
+      blurhash:
+        description: Blurhash string for preview
+        type: string
+      created:
+        description: When the creator uploaded it
+        type: string
+      creator:
+        type: string
+      episode_number:
+        description: Present for Titlecards
+        type: integer
+      extension:
+        description: File extension of the original, like jpg
+        type: string
+      file_size:
+        description: Size of the file in bytes
+        type: integer
+      height:
+        type: integer
+      id:
+        description: Unique asset ID for the poster file
+        type: string
+      item_tmdb_id:
+        description: TMDB ID of the parent item
+        type: string
+      language:
+        description: Language Name
+        type: string
+      modified:
+        description: Last modified date
+        type: string
+      original_url:
+        description: The full quality image on MediUX, empty when its file type isn't
+          known
+        type: string
+      reason:
+        type: string
+      reason_title:
+        type: string
+      season_number:
+        description: Present for Season Posters and Titlecards
+        type: integer
+      src:
+        description: Source URL (ID+Date - calculated by MediUX API)
+        type: string
+      title:
+        description: Present for Titlecards
+        type: string
+      type:
+        description: (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop,
+          titlecard)
+        type: string
+      width:
+        description: Size of the original in pixels, 0 when unknown
+        type: integer
+    type: object
   models.QueuedCollectionImages:
     properties:
       collection:
@@ -2323,6 +2436,10 @@ definitions:
         type: string
       reason_title:
         type: string
+      set_change:
+        description: The set's image changed on MediUX, so a saved standalone image
+          in its spot is kept instead of applied again
+        type: boolean
       type:
         type: string
     type: object
@@ -2335,15 +2452,101 @@ definitions:
         description: 1 for the first retry
         type: integer
     type: object
+  models.SavedAsset:
+    properties:
+      auto_download:
+        type: boolean
+      blurhash:
+        description: Blurhash string for preview
+        type: string
+      created:
+        description: When the creator uploaded it
+        type: string
+      creator:
+        type: string
+      edition:
+        type: string
+      episode_number:
+        description: Present for Titlecards
+        type: integer
+      extension:
+        description: File extension of the original, like jpg
+        type: string
+      file_size:
+        description: Size of the file in bytes
+        type: integer
+      height:
+        type: integer
+      id:
+        description: Unique asset ID for the poster file
+        type: string
+      item_title:
+        type: string
+      item_tmdb_id:
+        description: TMDB ID of the parent item
+        type: string
+      item_type:
+        description: movie or show
+        type: string
+      item_year:
+        type: integer
+      language:
+        description: Language Name
+        type: string
+      last_downloaded:
+        type: string
+      library_title:
+        type: string
+      media_item:
+        allOf:
+        - $ref: '#/definitions/models.MediaItem'
+        description: The item on the media server, when it's found
+      modified:
+        description: Last modified date
+        type: string
+      original_url:
+        description: The full quality image on MediUX, empty when its file type isn't
+          known
+        type: string
+      removed:
+        description: MediUX no longer has it, the applied image is kept
+        type: boolean
+      row_id:
+        type: integer
+      season_number:
+        description: Present for Season Posters and Titlecards
+        type: integer
+      src:
+        description: Source URL (ID+Date - calculated by MediUX API)
+        type: string
+      title:
+        description: Present for Titlecards
+        type: string
+      tmdb_id:
+        type: string
+      type:
+        description: (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop,
+          titlecard)
+        type: string
+      width:
+        description: Size of the original in pixels, 0 when unknown
+        type: integer
+    type: object
   models.SelectedTypes:
     properties:
       backdrop:
         type: boolean
+      logo:
+        type: boolean
       poster:
+        type: boolean
+      season_backdrop:
         type: boolean
       season_poster:
         type: boolean
-      special_season_poster:
+      square_art:
+        type: boolean
+      thumb:
         type: boolean
       titlecard:
         type: boolean
@@ -2427,6 +2630,60 @@ definitions:
       whole_set:
         description: The set was saved with the Download Defaults too
         type: boolean
+    type: object
+  models.StandaloneAsset:
+    properties:
+      blurhash:
+        description: Blurhash string for preview
+        type: string
+      created:
+        description: When the creator uploaded it
+        type: string
+      creator:
+        type: string
+      episode_number:
+        description: Present for Titlecards
+        type: integer
+      extension:
+        description: File extension of the original, like jpg
+        type: string
+      file_size:
+        description: Size of the file in bytes
+        type: integer
+      height:
+        type: integer
+      id:
+        description: Unique asset ID for the poster file
+        type: string
+      item_tmdb_id:
+        description: TMDB ID of the parent item
+        type: string
+      language:
+        description: Language Name
+        type: string
+      modified:
+        description: Last modified date
+        type: string
+      original_url:
+        description: The full quality image on MediUX, empty when its file type isn't
+          known
+        type: string
+      season_number:
+        description: Present for Season Posters and Titlecards
+        type: integer
+      src:
+        description: Source URL (ID+Date - calculated by MediUX API)
+        type: string
+      title:
+        description: Present for Titlecards
+        type: string
+      type:
+        description: (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop,
+          titlecard)
+        type: string
+      width:
+        description: Size of the original in pixels, 0 when unknown
+        type: integer
     type: object
   models.TypeUpgrade:
     properties:
@@ -2830,6 +3087,22 @@ definitions:
       tmdb_id:
         type: string
     type: object
+  routes_db.savedAssetsRequest:
+    properties:
+      auto_download:
+        type: boolean
+      row_ids:
+        items:
+          type: integer
+        type: array
+    type: object
+  routes_db.savedAssetsResponse:
+    properties:
+      assets:
+        items:
+          $ref: '#/definitions/models.SavedAsset'
+        type: array
+    type: object
   routes_db.savedCollectionRequest:
     properties:
       auto_download:
@@ -2840,6 +3113,51 @@ definitions:
         type: string
       library_title:
         type: string
+    type: object
+  routes_db.savedCollectionSetImagesResponse:
+    properties:
+      images:
+        description: The collection's own images in the set
+        items:
+          $ref: '#/definitions/models.ImageFile'
+        type: array
+      media_server:
+        description: The main media server's type, like Silo
+        type: string
+      not_taken:
+        description: The image types the main media server doesn't take, they can
+          only be removed
+        items:
+          type: string
+        type: array
+    type: object
+  routes_db.savedCollectionTypesRequest:
+    properties:
+      collection_title:
+        type: string
+      collection_tmdb_id:
+        type: string
+      library_title:
+        type: string
+      types:
+        description: Every image type the collection keeps, with its set
+        items:
+          $ref: '#/definitions/database.SavedCollectionPick'
+        type: array
+    type: object
+  routes_db.savedCollectionTypesResponse:
+    properties:
+      added:
+        description: The image types that are new, or from another set
+        items:
+          type: string
+        type: array
+      problem:
+        description: Why they weren't queued, Auto Download tries again
+        type: string
+      queued:
+        description: Download Queue jobs added for them
+        type: integer
     type: object
   routes_db.savedCollectionsResponse:
     properties:
@@ -3133,6 +3451,20 @@ definitions:
       sets:
         items:
           $ref: '#/definitions/models.SetRef'
+        type: array
+    type: object
+  routes_mediux.getItemStandaloneResponse:
+    properties:
+      assets:
+        description: MediUX's standalone images for the item, newest first in each
+          spot
+        items:
+          $ref: '#/definitions/models.StandaloneAsset'
+        type: array
+      saved:
+        description: The item's saved standalone images
+        items:
+          $ref: '#/definitions/models.SavedAsset'
         type: array
     type: object
   routes_ms.AddToCollection_Request:
@@ -3520,7 +3852,7 @@ definitions:
       id:
         type: string
       kind:
-        description: poster, backdrop, season_poster or titlecard
+        description: poster, backdrop, logo, season_poster, season_backdrop or titlecard
         type: string
       language:
         description: Language name from MediUX, empty for textless
@@ -3543,13 +3875,16 @@ definitions:
       season_number:
         type: integer
       set_id:
+        description: Empty for a standalone image
         type: string
       set_rank:
         description: 1 is the best set for the item
         type: integer
       set_title:
+        description: '"Standalone image" for a standalone image'
         type: string
       set_type:
+        description: standalone for a standalone image
         type: string
       width:
         description: Size of the original in pixels, left out when MediUX didn't say
@@ -4538,6 +4873,126 @@ paths:
       summary: Add Item To Database
       tags:
       - Database
+  /api/db/assets:
+    get:
+      description: Every saved standalone image, each for its own spot of an item,
+        with the item on the media server when it's found. With tmdb_id and library_title,
+        only that item's.
+      parameters:
+      - description: Only this item's, by its TMDB ID
+        in: query
+        name: tmdb_id
+        type: string
+      - description: Only this library's
+        in: query
+        name: library_title
+        type: string
+      - description: Only this edition, with tmdb_id
+        in: query
+        name: edition
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedAssetsResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Saved Standalone Images
+      tags:
+      - Database
+    patch:
+      consumes:
+      - application/json
+      description: Turns Auto Download on or off for saved standalone images.
+      parameters:
+      - description: The saved standalone images and their Auto Download setting
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.savedAssetsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedAssetsRequest'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Update Saved Standalone Images
+      tags:
+      - Database
+  /api/db/assets/delete:
+    post:
+      consumes:
+      - application/json
+      description: Removes saved standalone images from the database. The images stay
+        on the media server, and the item's sets can use the spots again.
+      parameters:
+      - description: The saved standalone images
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.savedAssetsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedAssetsRequest'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Delete Saved Standalone Images
+      tags:
+      - Database
   /api/db/backups:
     get:
       description: List the database backups in the backups folder, newest first.
@@ -4823,6 +5278,85 @@ paths:
       summary: Delete Saved Collections
       tags:
       - Database
+  /api/db/collections/set-images:
+    get:
+      description: Gets the collection's own images in a MediUX collection set, for
+        picking a saved collection's image types in Edit. not_taken lists the image
+        types the main media server doesn't take, which can be removed but not added.
+      parameters:
+      - description: The MediUX collection set ID
+        in: query
+        name: set_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedCollectionSetImagesResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get a Collection Set's Images
+      tags:
+      - Database
+  /api/db/collections/types:
+    patch:
+      consumes:
+      - application/json
+      description: Keeps only the picked image types of a saved collection, each from
+        its set. The images of the types removed stay on the media server. The types
+        added are downloaded in the Download Queue, and Auto Download tries again
+        when they couldn't be. A type the main media server doesn't take can be kept
+        from the set it's saved from, but not added.
+      parameters:
+      - description: The saved collection and its image types
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.savedCollectionTypesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedCollectionTypesResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Change a Saved Collection's Image Types
+      tags:
+      - Database
   /api/db/creators:
     get:
       description: The creators of the saved sets and how many of their sets are saved,
@@ -4898,7 +5432,8 @@ paths:
       - application/json
       description: Mark a Media Item as ignored in the database, preventing it from
         being processed by other parts of the application. The ignore can be temporary
-        or permanent based on the mode parameter.
+        or permanent based on the mode parameter. Standalone images count like sets
+        for the temporary modes, aura records the item's current ones itself.
       parameters:
       - description: TMDB ID of the Media Item
         in: query
@@ -5001,8 +5536,8 @@ paths:
       consumes:
       - application/json
       description: Notify about an item's new sets on MediUX. The sets it has now
-        aren't new, and the Check Items for New Sets job notifies about each new set
-        once.
+        aren't new, and the Check Items for New Sets/Images job notifies about each
+        new set once.
       parameters:
       - description: TMDB ID of the Media Item
         in: query
@@ -6069,8 +6604,9 @@ paths:
         in: query
         name: avatar_id
         type: string
-      - description: Username of the creator to fetch the avatar for (only used if
-          avatar_id is not provided)
+      - description: Username of the creator to fetch the avatar for. With avatar_id,
+          it's used to find the creator's new avatar when MediUX no longer has that
+          one.
         in: query
         name: username
         type: string
@@ -7616,6 +8152,57 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Get Mediux Item Sets
+      tags:
+      - Mediux
+  /api/mediux/standalone/item:
+    get:
+      description: The images MediUX has for a movie or show that aren't in a set,
+        with the ones saved for the item. Each standalone image is saved for its own
+        spot, like season 2's poster, and sets don't replace it during Auto Download.
+      parameters:
+      - description: TMDB ID of the media item
+        in: query
+        name: tmdb_id
+        required: true
+        type: string
+      - description: Type of the media item (movie or show)
+        in: query
+        name: item_type
+        required: true
+        type: string
+      - description: Title of the library the media item belongs to
+        in: query
+        name: item_library_title
+        required: true
+        type: string
+      - description: Edition of the media item, empty for the standard edition
+        in: query
+        name: edition
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_mediux.getItemStandaloneResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Mediux Item Standalone Images
       tags:
       - Mediux
   /api/oauth/plex:

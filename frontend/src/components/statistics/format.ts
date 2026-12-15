@@ -32,11 +32,16 @@ export { sourceLabel } from "@/helper/format-download-source";
 const IMAGE_TYPE_LABELS: Record<string, string> = {
   poster: "Posters",
   backdrop: "Backdrops",
-  season_poster: "Season posters",
-  special_season_poster: "Special season posters",
-  titlecard: "Title cards",
-  collection_poster: "Collection posters",
-  collection_backdrop: "Collection backdrops",
+  logo: "Logos",
+  square_art: "Square Art",
+  thumb: "Thumbs",
+  season_poster: "Season Posters",
+  season_backdrop: "Season Backdrops",
+  titlecard: "Titlecards",
+  collection_poster: "Collection Posters",
+  collection_backdrop: "Collection Backdrops",
+  collection_logo: "Collection Logos",
+  collection_square_art: "Collection Square Art",
 };
 
 export const imageTypeLabel = (imageType: string) => IMAGE_TYPE_LABELS[imageType] ?? imageType;

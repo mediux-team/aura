@@ -34,7 +34,7 @@ export const ShowFullSetsDisplay: React.FC<{
   const allPosters: ImageFile[] = [];
   const allBackdrops: ImageFile[] = [];
   const seasonPostersByShow: Record<string, ImageFile[]> = {};
-  const titleCardsByShowAndSeason: Record<string, Record<number, ImageFile[]>> = {};
+  const titlecardsByShowAndSeason: Record<string, Record<number, ImageFile[]>> = {};
 
   if (!posterSets || posterSets.length === 0) {
     return <ErrorMessage error={ReturnErrorMessage<string>("No Poster Sets found")} />;
@@ -47,7 +47,7 @@ export const ShowFullSetsDisplay: React.FC<{
         allPosters.push(image as ImageFile);
       } else if (image.type === "backdrop") {
         allBackdrops.push(image as ImageFile);
-      } else if (image.type === "season_poster" || image.type === "special_season_poster") {
+      } else if (image.type === "season_poster") {
         const showTitle = includedItems?.[image.item_tmdb_id]?.mediux_info.title || "Unknown Show";
 
         if (!seasonPostersByShow[showTitle]) {
@@ -58,13 +58,13 @@ export const ShowFullSetsDisplay: React.FC<{
         const showTitle = includedItems?.[image.item_tmdb_id]?.mediux_info.title || "Unknown Show";
         const seasonNumber = (image.season_number as number) || 0;
 
-        if (!titleCardsByShowAndSeason[showTitle]) {
-          titleCardsByShowAndSeason[showTitle] = {};
+        if (!titlecardsByShowAndSeason[showTitle]) {
+          titlecardsByShowAndSeason[showTitle] = {};
         }
-        if (!titleCardsByShowAndSeason[showTitle][seasonNumber]) {
-          titleCardsByShowAndSeason[showTitle][seasonNumber] = [];
+        if (!titlecardsByShowAndSeason[showTitle][seasonNumber]) {
+          titlecardsByShowAndSeason[showTitle][seasonNumber] = [];
         }
-        titleCardsByShowAndSeason[showTitle][seasonNumber].push(image as ImageFile);
+        titlecardsByShowAndSeason[showTitle][seasonNumber].push(image as ImageFile);
       }
     }
   });
@@ -271,14 +271,14 @@ export const ShowFullSetsDisplay: React.FC<{
               </AccordionItem>
             )}
 
-            {/* Title Cards by Show and Season */}
-            {Object.values(titleCardsByShowAndSeason).some((seasons) =>
+            {/* Titlecards by Show and Season */}
+            {Object.values(titlecardsByShowAndSeason).some((seasons) =>
               Object.values(seasons).some((cards) => cards.length > 0)
             ) && (
               <AccordionItem value="title-cards">
-                <AccordionTrigger>Title Cards</AccordionTrigger>
+                <AccordionTrigger>Titlecards</AccordionTrigger>
                 <AccordionContent>
-                  {Object.entries(titleCardsByShowAndSeason)
+                  {Object.entries(titlecardsByShowAndSeason)
                     .filter(([, seasons]) => Object.values(seasons).some((cards) => cards.length > 0))
                     // NEW: sort shows by availability first (when dimNotFound), then title
                     .sort(([aTitle, aSeasons], [bTitle, bSeasons]) => {
@@ -537,19 +537,19 @@ const ShowFullSetDetails: React.FC<{
         {baseSetInfo.type === "show" &&
           (() => {
             let seasonPosterCount = 0;
-            let titleCardCount = 0;
+            let titlecardCount = 0;
 
             for (const set of posterSets || []) {
               for (const image of set.images || []) {
-                if (image.type === "season_poster" || image.type === "special_season_poster") {
+                if (image.type === "season_poster") {
                   seasonPosterCount += 1;
                 } else if (image.type === "titlecard") {
-                  titleCardCount += 1;
+                  titlecardCount += 1;
                 }
               }
             }
 
-            if (seasonPosterCount === 0 && titleCardCount === 0) return null;
+            if (seasonPosterCount === 0 && titlecardCount === 0) return null;
 
             return (
               <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide">
@@ -560,10 +560,10 @@ const ShowFullSetDetails: React.FC<{
                     </>
                   )}
 
-                  {titleCardCount > 0 && (
+                  {titlecardCount > 0 && (
                     <>
                       {seasonPosterCount > 0 ? " with " : ""}
-                      {titleCardCount} {titleCardCount === 1 ? "Title Card" : "Title Cards"}
+                      {titlecardCount} {titlecardCount === 1 ? "Titlecard" : "Titlecards"}
                     </>
                   )}
                 </Lead>

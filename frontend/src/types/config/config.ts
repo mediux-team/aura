@@ -110,8 +110,13 @@ export interface AppConfigSaveImagesLocally {
 export interface AppConfigImageNameTemplates {
   poster: string;
   backdrop: string;
+  logo?: string;
+  square_art?: string;
+  thumb?: string;
   season_poster: string;
-  special_season_poster: string;
+  season_backdrop?: string;
+  special_season_poster?: string; // Season 0's poster
+  special_season_backdrop?: string; // Season 0's backdrop
   titlecard: string;
 }
 

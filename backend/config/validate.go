@@ -381,8 +381,13 @@ func ValidateImages(ctx context.Context, Images *Config_Images, msConfig Config_
 	}{
 		{"Poster", &templates.Poster, defaults.Poster},
 		{"Backdrop", &templates.Backdrop, defaults.Backdrop},
+		{"Logo", &templates.Logo, defaults.Logo},
+		{"SquareArt", &templates.SquareArt, defaults.SquareArt},
+		{"Thumb", &templates.Thumb, defaults.Thumb},
 		{"SeasonPoster", &templates.SeasonPoster, defaults.SeasonPoster},
+		{"SeasonBackdrop", &templates.SeasonBackdrop, defaults.SeasonBackdrop},
 		{"SpecialSeasonPoster", &templates.SpecialSeasonPoster, defaults.SpecialSeasonPoster},
+		{"SpecialSeasonBackdrop", &templates.SpecialSeasonBackdrop, defaults.SpecialSeasonBackdrop},
 		{"Titlecard", &templates.Titlecard, defaults.Titlecard},
 	} {
 		*t.template = strings.TrimSpace(*t.template)

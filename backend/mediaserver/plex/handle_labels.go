@@ -116,7 +116,7 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 		// Note: The index should start at 0 and increment for each label to add
 		labelsToAdd := ""
 		additionParams := ""
-		if len(app.Add) > 0 || (app.AddLabelTagForSelectedTypes && (selectedTypes.Poster || selectedTypes.Backdrop || selectedTypes.SeasonPoster || selectedTypes.SpecialSeasonPoster || selectedTypes.Titlecard)) {
+		if len(app.Add) > 0 || (app.AddLabelTagForSelectedTypes && selectedTypes.Any()) {
 			nextLabelIndex := len(app.Add)
 			for index, label := range app.Add {
 				if index > 0 {
@@ -128,60 +128,16 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 					labelsToAdd += ","
 				}
 			}
-			if app.AddLabelTagForSelectedTypes && (selectedTypes.Poster || selectedTypes.Backdrop || selectedTypes.SeasonPoster || selectedTypes.SpecialSeasonPoster || selectedTypes.Titlecard) {
-				if selectedTypes.Poster {
+			if app.AddLabelTagForSelectedTypes {
+				for _, label := range selectedTypes.Labels() {
 					if labelsToAdd != "" {
 						labelsToAdd += ","
 					}
-					labelsToAdd += "aura-poster"
+					labelsToAdd += label
 					if additionParams != "" {
 						additionParams += "&"
 					}
-					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape("aura-poster"))
-					nextLabelIndex++
-				}
-				if selectedTypes.Backdrop {
-					if labelsToAdd != "" {
-						labelsToAdd += ","
-					}
-					labelsToAdd += "aura-backdrop"
-					if additionParams != "" {
-						additionParams += "&"
-					}
-					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape("aura-backdrop"))
-					nextLabelIndex++
-				}
-				if selectedTypes.SeasonPoster {
-					if labelsToAdd != "" {
-						labelsToAdd += ","
-					}
-					labelsToAdd += "aura-season-poster"
-					if additionParams != "" {
-						additionParams += "&"
-					}
-					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape("aura-season-poster"))
-					nextLabelIndex++
-				}
-				if selectedTypes.SpecialSeasonPoster {
-					if labelsToAdd != "" {
-						labelsToAdd += ","
-					}
-					labelsToAdd += "aura-special-season-poster"
-					if additionParams != "" {
-						additionParams += "&"
-					}
-					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape("aura-special-season-poster"))
-					nextLabelIndex++
-				}
-				if selectedTypes.Titlecard {
-					if labelsToAdd != "" {
-						labelsToAdd += ","
-					}
-					labelsToAdd += "aura-titlecard"
-					if additionParams != "" {
-						additionParams += "&"
-					}
-					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape("aura-titlecard"))
+					additionParams += fmt.Sprintf("label%%5B%d%%5D.tag.tag=%s", nextLabelIndex, url.QueryEscape(label))
 					nextLabelIndex++
 				}
 			}

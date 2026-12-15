@@ -39,6 +39,12 @@ func RedownloadSavedCollection(ctx context.Context, key database.SavedCollection
 	return runSavedCollectionCheck(ctx, key, "Redownloading Saved Collection", models.SourceBulkRedownload, true)
 }
 
+// QueueEditedSavedCollection queues the image types picked in Edit for the collection, with Auto Download on or off.
+// It's how many jobs were queued.
+func QueueEditedSavedCollection(ctx context.Context, key database.SavedCollectionKey) (int, error) {
+	return runSavedCollectionCheck(ctx, key, "Downloading Saved Collection's New Image Types", models.SourceSavedEdit, false)
+}
+
 func runSavedCollectionCheck(ctx context.Context, key database.SavedCollectionKey, title, source string, redownload bool) (int, error) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, title, logging.LevelInfo)
 	defer logAction.Complete()

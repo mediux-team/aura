@@ -2,7 +2,6 @@ package plex
 
 import (
 	"aura/logging"
-	"aura/mediux"
 	"aura/models"
 	"context"
 	"fmt"
@@ -21,19 +20,19 @@ func (p *Plex) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 	defer logAction.Complete()
 
 	// Get the MediUX Image URL
-	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
+	imageURL, skip, Err := plexImageURL(ctx, imageFile)
 	if Err.Message != "" {
 		return Err
+	}
+	if skip != "" {
+		logAction.AppendWarning("message", skip)
+		logAction.SetOutcome("skipped")
+		return logging.LogErrorInfo{}
 	}
 
 	// POST Method is used when not using a local image
 	// POST Method requires the posterType to be plural (posters or arts)
-	var imageType string
-	if imageFile.Type == "collection_backdrop" {
-		imageType = "arts"
-	} else {
-		imageType = "posters"
-	}
+	imageType := plexImageKind(imageFile.Type, true)
 
 	// Construct the URL for the Plex API request
 	u, err := url.Parse(p.Config.URL)

@@ -152,10 +152,11 @@ func TestBestSetSameDownloadsNewestFirst(t *testing.T) {
 // The best set gets the Download Defaults it has, the next set only the ones it's missing
 func TestDownloadFromFavoriteCreatorsFillsMissingTypes(t *testing.T) {
 	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	special := models.ImageFile{ID: "second-special", Type: "season_poster", SeasonNumber: new(int), ItemTMDB_ID: "1"}
+	one := 1
+	seasonBackdrop := models.ImageFile{ID: "second-season-backdrop", Type: "season_backdrop", SeasonNumber: &one, ItemTMDB_ID: "1"}
 	first := withImages(testSet("first", "first", "show", 0, day, "1"), "1", "poster", "season_poster", "titlecard")
 	second := withImages(testSet("second", "second", "show", 0, day, "1"), "1", "poster", "season_poster", "backdrop")
-	second.Images = append(second.Images, special)
+	second.Images = append(second.Images, seasonBackdrop)
 	creatorSets := map[string]models.CreatorSetsResponse{"first": {ShowSets: []models.SetRef{first}}, "second": {ShowSets: []models.SetRef{second}}}
 
 	queued := []models.DBSavedItem{}
@@ -198,7 +199,7 @@ func TestDownloadFromFavoriteCreatorsFillsMissingTypes(t *testing.T) {
 		return types
 	}
 
-	// The second set is only for the backdrop, and its special season poster isn't in the Download Defaults
+	// The second set is only for the backdrop, and its season backdrop isn't in the Download Defaults
 	got := run("poster", "backdrop", "season_poster", "titlecard")
 	want := map[string]models.SelectedTypes{
 		"first":  {Poster: true, SeasonPoster: true, Titlecard: true},
@@ -218,13 +219,13 @@ func TestDownloadFromFavoriteCreatorsFillsMissingTypes(t *testing.T) {
 		}
 	}
 
-	// A type no set has stays with the best set, the second set is only for the special season poster
+	// A type no set has stays with the best set, the second set is only for the season backdrop
 	second.Images = slices.DeleteFunc(second.Images, func(image models.ImageFile) bool { return image.Type == "backdrop" })
 	creatorSets["second"] = models.CreatorSetsResponse{ShowSets: []models.SetRef{second}}
-	got = run("poster", "backdrop", "season_poster", "special_season_poster", "titlecard")
+	got = run("poster", "backdrop", "season_poster", "season_backdrop", "titlecard")
 	want = map[string]models.SelectedTypes{
 		"first":  {Poster: true, Backdrop: true, SeasonPoster: true, Titlecard: true},
-		"second": {SpecialSeasonPoster: true},
+		"second": {SeasonBackdrop: true},
 	}
 	if len(got) != 2 || got["first"] != want["first"] || got["second"] != want["second"] {
 		t.Errorf("sets without a backdrop = %+v, want %+v", got, want)

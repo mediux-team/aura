@@ -47,16 +47,17 @@ function NewSetImage({ set }: { set: HomeNewSet }) {
   if (image.type === "poster" || image.type === "season_poster" || image.type === "collection_poster") {
     return <AssetImage image={image} imageType="mediux" className="w-full" frame={false} />;
   }
-  // A backdrop or titlecard sits in the middle of the frame
+  // A backdrop, thumb, titlecard, logo or square art sits in the middle of the frame
+  const aspect = image.type.endsWith("logo")
+    ? "logo"
+    : image.type.endsWith("square_art")
+      ? "square"
+      : image.type === "titlecard"
+        ? "titlecard"
+        : "backdrop";
   return (
     <div className="flex aspect-[2/3] w-full items-center">
-      <AssetImage
-        image={image}
-        imageType="mediux"
-        aspect={image.type === "titlecard" ? "titlecard" : "backdrop"}
-        className="w-full"
-        frame={false}
-      />
+      <AssetImage image={image} imageType="mediux" aspect={aspect} className="w-full" frame={false} />
     </div>
   );
 }

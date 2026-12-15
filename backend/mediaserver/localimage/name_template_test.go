@@ -48,9 +48,12 @@ func TestDefaultNameTemplatesKeepTheStandardNames(t *testing.T) {
 	}{
 		{defaults.Poster, models.ImageFile{Type: "poster"}, "/tv/Show/poster.jpg"},
 		{defaults.Backdrop, models.ImageFile{Type: "backdrop"}, "/tv/Show/backdrop.jpg"},
+		{defaults.Logo, models.ImageFile{Type: "logo"}, "/tv/Show/logo.jpg"},
+		{defaults.SquareArt, models.ImageFile{Type: "square_art"}, "/tv/Show/square.jpg"},
+		{defaults.Thumb, models.ImageFile{Type: "thumb"}, "/tv/Show/thumb.jpg"},
 		{defaults.SeasonPoster, models.ImageFile{Type: "season_poster", SeasonNumber: &season}, "/tv/Show/season01-poster.jpg"},
-		{defaults.SpecialSeasonPoster, models.ImageFile{Type: "special_season_poster"}, "/tv/Show/season-specials-poster.jpg"},
-		// The episode's file name is kept as it is, so the title card matches its episode
+		{defaults.SeasonBackdrop, models.ImageFile{Type: "season_backdrop", SeasonNumber: &season}, "/tv/Show/season01-backdrop.jpg"},
+		// The episode's file name is kept as it is, so the titlecard matches its episode
 		{defaults.Titlecard, models.ImageFile{Type: "titlecard", SeasonNumber: &season, EpisodeNumber: &episode}, "/tv/Show/Season 01/Show - S01E05 - Part: One-thumb.jpg"},
 	}
 	for _, tt := range tests {
@@ -61,6 +64,31 @@ func TestDefaultNameTemplatesKeepTheStandardNames(t *testing.T) {
 		vars := nameTemplateVars(show, tt.image, "", episodePath)
 		if got := templatedPath(tt.template, folder, "", vars, ".jpg"); got != tt.want {
 			t.Errorf("%s = %q, want %q", tt.image.Type, got, tt.want)
+		}
+	}
+}
+
+// Each type uses its own name, and season 0 uses the Specials names
+func TestNameTemplate(t *testing.T) {
+	saved := config.Current.Images.SaveImagesLocally.NameTemplates
+	t.Cleanup(func() { config.Current.Images.SaveImagesLocally.NameTemplates = saved })
+	config.Current.Images.SaveImagesLocally.NameTemplates = config.Config_ImageNameTemplates{SpecialSeasonBackdrop: "specials-art"}
+
+	zero, one := 0, 1
+	tests := []struct {
+		image              models.ImageFile
+		template, standard string
+	}{
+		{models.ImageFile{Type: "thumb"}, "thumb", "thumb"},
+		{models.ImageFile{Type: "season_poster", SeasonNumber: &one}, "season{{SeasonNumber}}-poster", "season{{SeasonNumber}}-poster"},
+		{models.ImageFile{Type: "season_poster", SeasonNumber: &zero}, "season-specials-poster", "season-specials-poster"},
+		{models.ImageFile{Type: "season_backdrop", SeasonNumber: &one}, "season{{SeasonNumber}}-backdrop", "season{{SeasonNumber}}-backdrop"},
+		// A Specials name of its own is used, with the standard one to fall back on
+		{models.ImageFile{Type: "season_backdrop", SeasonNumber: &zero}, "specials-art", "season-specials-backdrop"},
+	}
+	for _, tt := range tests {
+		if template, standard := nameTemplate(tt.image); template != tt.template || standard != tt.standard {
+			t.Errorf("%s season %v = %q, %q, want %q, %q", tt.image.Type, tt.image.SeasonNumber, template, standard, tt.template, tt.standard)
 		}
 	}
 }

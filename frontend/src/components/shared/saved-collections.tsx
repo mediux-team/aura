@@ -18,6 +18,7 @@ import {
   CloudDownload,
   CloudOff,
   Delete,
+  Edit,
   FileText,
   LayoutGrid,
   MoreHorizontal,
@@ -30,6 +31,7 @@ import { toast } from "sonner";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { COLLECTION_IMAGE_ORDER } from "@/components/shared/collection-image-picker";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import {
   ConfirmDestructiveDialog,
@@ -40,6 +42,7 @@ import { FilterSavedCollections } from "@/components/shared/filter-saved-collect
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { SavedCollectionEditModal } from "@/components/shared/saved-collection-edit-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -78,6 +81,8 @@ import type { BackgroundTask } from "@/types/tasks";
 const IMAGE_LABELS: Record<string, string> = {
   collection_poster: "Poster",
   collection_backdrop: "Backdrop",
+  collection_logo: "Logo",
+  collection_square_art: "Square Art",
 };
 
 const sameCollection = (a: SavedCollection, b: SavedCollection) =>
@@ -360,6 +365,7 @@ export function SavedCollections() {
               setAutoDownload={setAutoDownload}
               runAction={(action) => void runBulkAction(action, [collection])}
               remove={remove}
+              reload={() => void load()}
               selected={bulkEditMode ? selected.has(keyOf(collection)) : undefined}
               onSelect={bulkEditMode ? () => toggleSelected(collection) : undefined}
             />
@@ -444,6 +450,7 @@ function SavedCollectionCard({
   setAutoDownload,
   runAction,
   remove,
+  reload,
   selected,
   onSelect,
 }: {
@@ -451,10 +458,12 @@ function SavedCollectionCard({
   setAutoDownload: (collection: SavedCollection, on: boolean) => Promise<void>;
   runAction: (action: "recheck" | "redownload" | "upgrade") => void;
   remove: (collection: SavedCollection) => Promise<void>;
+  reload: () => void;
   selected?: boolean;
   onSelect?: () => void; // Set in Bulk Edit
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const { setCollectionItem } = useCollectionStore();
   const server = collection.collection;
 
@@ -471,22 +480,24 @@ function SavedCollectionCard({
     />
   );
 
-  // Each set once, with the images it gave
-  const sets = collection.images.reduce<{ setID: string; creator: string; title: string; types: string[] }[]>(
-    (list, image) => {
-      const found = list.find((set) => set.setID === image.set_id);
-      if (found) found.types.push(IMAGE_LABELS[image.image_type]);
-      else
-        list.push({
-          setID: image.set_id,
-          creator: image.set_creator,
-          title: image.set_title,
-          types: [IMAGE_LABELS[image.image_type]],
-        });
-      return list;
-    },
-    []
+  // In the order the Download window shows them
+  const images = [...collection.images].sort(
+    (a, b) => COLLECTION_IMAGE_ORDER.indexOf(a.image_type) - COLLECTION_IMAGE_ORDER.indexOf(b.image_type)
   );
+
+  // Each set once, with the images it gave
+  const sets = images.reduce<{ setID: string; creator: string; title: string; types: string[] }[]>((list, image) => {
+    const found = list.find((set) => set.setID === image.set_id);
+    if (found) found.types.push(IMAGE_LABELS[image.image_type]);
+    else
+      list.push({
+        setID: image.set_id,
+        creator: image.set_creator,
+        title: image.set_title,
+        types: [IMAGE_LABELS[image.image_type]],
+      });
+    return list;
+  }, []);
 
   return (
     <ItemCard
@@ -513,6 +524,10 @@ function SavedCollectionCard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem className="cursor-pointer" onClick={() => setIsEditOpen(true)}>
+              <Edit className="ml-2" />
+              Edit
+            </DropdownMenuItem>
             <DropdownMenuItem
               className="cursor-pointer"
               onClick={() => void setAutoDownload(collection, !collection.auto_download)}
@@ -561,8 +576,18 @@ function SavedCollectionCard({
         title: `${set.title} (${set.types.join(", ")})`,
       }))}
       info={[`Downloaded ${formatDateAndTime(collection.last_downloaded)}`]}
-      types={collection.images.map((image) => IMAGE_LABELS[image.image_type])}
+      types={images.map((image) => IMAGE_LABELS[image.image_type])}
     >
+      <SavedCollectionEditModal
+        collection={collection}
+        open={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        onSaved={reload}
+        onDelete={() => {
+          setIsEditOpen(false);
+          setIsDeleteOpen(true);
+        }}
+      />
       <ConfirmDestructiveDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}

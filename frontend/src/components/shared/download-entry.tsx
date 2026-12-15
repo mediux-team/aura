@@ -1,6 +1,6 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { downloadSource, sourceLabel } from "@/helper/format-download-source";
-import { formatImageTypeLabels } from "@/helper/format-image-type";
+import { formatImageTypeLabel, formatImageTypeLabels } from "@/helper/format-image-type";
 import { setPageHref } from "@/helper/set-page-href";
 import { RemoveDownloadHistoryEntry } from "@/services/downloads/history-remove";
 import { RetryDownloadHistoryEntry } from "@/services/downloads/history-retry";
@@ -56,8 +56,16 @@ const countSelectedImages = (posterSets: DBPosterSetDetail[]) =>
             return selected.poster;
           case "backdrop":
             return selected.backdrop;
+          case "logo":
+            return !!selected.logo;
+          case "square_art":
+            return !!selected.square_art;
+          case "thumb":
+            return !!selected.thumb;
           case "season_poster":
-            return image.season_number === 0 ? selected.special_season_poster : selected.season_poster;
+            return selected.season_poster;
+          case "season_backdrop":
+            return !!selected.season_backdrop;
           case "titlecard":
             return selected.titlecard;
           default:
@@ -232,7 +240,7 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
     .filter(Boolean)
     .map(String);
 
-  // What added it, and on the Failed tab how it went
+  // What added it, whether its images are only saved,, and on the Failed tab how it went
   const source = isQueue ? downloadSource(props.job.item.source) : props.entry.source;
   const chips: ItemCardChip[] = [
     ...(!isQueue
@@ -294,11 +302,7 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
   if (isQueue) {
     imageTypes = selectedTypesList(
       posterSets.map((set) => set.selected_types),
-      collectionImages
-        ? collectionImages.images.map((img) =>
-            img.type === "collection_backdrop" ? "Collection Backdrop" : "Collection Poster"
-          )
-        : []
+      collectionImages ? collectionImages.images.map((img) => formatImageTypeLabel({ image_type: img.type })) : []
     );
     info.push(`${imageCount} ${imageCount === 1 ? "image" : "images"} to download`);
     if (collectionImages && !collectionOnly) info.push(`Collection: ${collectionImages.collection.title}`);

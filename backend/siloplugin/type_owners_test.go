@@ -61,3 +61,19 @@ func TestRankImagesByType(t *testing.T) {
 		t.Errorf("backdrop ranks = %d, %d", images[1].SetRank, images[3].SetRank)
 	}
 }
+
+// A logo comes from the logo list, square art no set has goes to the best favorite's set
+func TestTypeOwnersForTheLogo(t *testing.T) {
+	set := func(id, creator string) models.SetRef {
+		return models.SetRef{PosterSet: models.PosterSet{
+			BaseSetInfo: models.BaseSetInfo{ID: id, Creator: creator, Type: "movie"},
+			Images:      []models.ImageFile{{ID: id + "-poster", Type: "poster"}, {ID: id + "-logo", Type: "logo"}},
+		}}
+	}
+	sets := []models.SetRef{set("first-set", "first"), set("second-set", "second")}
+	order := models.FavoriteOrder{Main: []string{"first", "second"}, ByType: map[string][]string{"logo": {"second"}}}
+	owners := typeOwners(models.MediaItem{Type: "movie"}, sets, nil, order, models.SelectedTypes{Poster: true, Logo: true, SquareArt: true})
+	if owners["poster"] != "first-set" || owners["logo"] != "second-set" || owners["square_art"] != "first-set" {
+		t.Errorf("owners = %v", owners)
+	}
+}

@@ -452,12 +452,10 @@ func shouldReApplyImage(item PlexRefreshedItem, image models.ImageFile) bool {
 	}
 
 	switch item.ItemType {
-	case "movie":
-		return image.Type == "poster" || image.Type == "backdrop"
-	case "show":
-		return image.Type == "poster" || image.Type == "backdrop"
+	case "movie", "show":
+		return models.IsTitleImage(image.Type) && models.MediaServerTakesImage("Plex", image.Type)
 	case "season":
-		if image.Type != "season_poster" {
+		if image.Type != "season_poster" && image.Type != "season_backdrop" {
 			return false
 		}
 		seasonNumber, ok := getSeasonNumberForRefreshedItem(item)
@@ -501,7 +499,7 @@ func queuedParts(ctx context.Context, item models.MediaItem) map[string]bool {
 	return parts
 }
 
-// imagePart is the poster, backdrop, season poster or titlecard an image is for
+// imagePart is the poster, backdrop, logo, square art, season poster or titlecard an image is for
 func imagePart(image models.ImageFile) string {
 	season, episode := -1, -1
 	if image.SeasonNumber != nil {

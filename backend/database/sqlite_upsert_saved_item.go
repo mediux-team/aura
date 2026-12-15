@@ -82,25 +82,13 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 
 	// Enforce uniqueness of SelectedTypes across sets for this item:
 	// "last one wins" based on incoming slice order.
-	typeOwnerSetID := map[string]string{} // key: poster/backdrop/season_poster/special_season_poster/titlecard -> set_id
+	typeOwnerSetID := map[string]string{} // key: one of models.ItemImageTypes -> set_id
 	for _, ps := range newItem.PosterSets {
 		if ps.ToDelete {
 			continue
 		}
-		if ps.SelectedTypes.Poster {
-			typeOwnerSetID["poster"] = ps.ID
-		}
-		if ps.SelectedTypes.Backdrop {
-			typeOwnerSetID["backdrop"] = ps.ID
-		}
-		if ps.SelectedTypes.SeasonPoster {
-			typeOwnerSetID["season_poster"] = ps.ID
-		}
-		if ps.SelectedTypes.SpecialSeasonPoster {
-			typeOwnerSetID["special_season_poster"] = ps.ID
-		}
-		if ps.SelectedTypes.Titlecard {
-			typeOwnerSetID["titlecard"] = ps.ID
+		for _, imageType := range ps.SelectedTypes.Names() {
+			typeOwnerSetID[imageType] = ps.ID
 		}
 	}
 
@@ -487,18 +475,22 @@ func upsertSavedItemEntry(ctx context.Context, tx *sql.Tx, mediaItem models.Medi
 	q := `
 INSERT INTO SavedItems (
   tmdb_id, library_title, edition, poster_set_id,
-  poster_selected, backdrop_selected, season_poster_selected, special_season_poster_selected, titlecard_selected,
-	autodownload, auto_add_new_collection_items, no_auto_upgrade, last_downloaded
+  poster_selected, backdrop_selected, season_poster_selected, season_backdrop_selected, titlecard_selected,
+  logo_selected, square_art_selected, thumb_selected,
+  autodownload, auto_add_new_collection_items, no_auto_upgrade, last_downloaded
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(tmdb_id, library_title, edition, poster_set_id) DO UPDATE SET
   poster_selected               = excluded.poster_selected,
   backdrop_selected             = excluded.backdrop_selected,
   season_poster_selected        = excluded.season_poster_selected,
-  special_season_poster_selected= excluded.special_season_poster_selected,
+  season_backdrop_selected      = excluded.season_backdrop_selected,
   titlecard_selected            = excluded.titlecard_selected,
+  logo_selected                 = excluded.logo_selected,
+  square_art_selected           = excluded.square_art_selected,
+  thumb_selected                = excluded.thumb_selected,
   autodownload                  = excluded.autodownload,
-	auto_add_new_collection_items = excluded.auto_add_new_collection_items,
+  auto_add_new_collection_items = excluded.auto_add_new_collection_items,
   no_auto_upgrade               = excluded.no_auto_upgrade,
   last_downloaded               = excluded.last_downloaded;
 `
@@ -510,8 +502,11 @@ ON CONFLICT(tmdb_id, library_title, edition, poster_set_id) DO UPDATE SET
 		boolToInt(ps.SelectedTypes.Poster),
 		boolToInt(ps.SelectedTypes.Backdrop),
 		boolToInt(ps.SelectedTypes.SeasonPoster),
-		boolToInt(ps.SelectedTypes.SpecialSeasonPoster),
+		boolToInt(ps.SelectedTypes.SeasonBackdrop),
 		boolToInt(ps.SelectedTypes.Titlecard),
+		boolToInt(ps.SelectedTypes.Logo),
+		boolToInt(ps.SelectedTypes.SquareArt),
+		boolToInt(ps.SelectedTypes.Thumb),
 		boolToInt(ps.AutoDownload),
 		boolToInt(ps.AutoAddNewCollectionItems),
 		boolToInt(ps.NoAutoUpgrade),
@@ -571,8 +566,11 @@ func clearSelectedTypesOnOtherSets(ctx context.Context, tx *sql.Tx, tmdbID, libr
 		{"poster", "poster_selected"},
 		{"backdrop", "backdrop_selected"},
 		{"season_poster", "season_poster_selected"},
-		{"special_season_poster", "special_season_poster_selected"},
+		{"season_backdrop", "season_backdrop_selected"},
 		{"titlecard", "titlecard_selected"},
+		{"logo", "logo_selected"},
+		{"square_art", "square_art_selected"},
+		{"thumb", "thumb_selected"},
 	}
 
 	for _, c := range cols {
@@ -693,8 +691,11 @@ WHERE tmdb_id = ? AND library_title = ? AND edition = ?
   AND poster_selected = 0
   AND backdrop_selected = 0
   AND season_poster_selected = 0
-  AND special_season_poster_selected = 0
-  AND titlecard_selected = 0;
+  AND season_backdrop_selected = 0
+  AND titlecard_selected = 0
+  AND logo_selected = 0
+  AND square_art_selected = 0
+  AND thumb_selected = 0;
 `
 	res, err := tx.ExecContext(ctx, q, tmdbID, libraryTitle, edition)
 	if err != nil {

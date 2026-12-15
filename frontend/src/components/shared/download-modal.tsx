@@ -190,20 +190,28 @@ const getErrorsByItem = (state: DownloadProgress) =>
     }))
     .filter((x) => x.errors.length > 0);
 
+// Only Plex has square art
+const SQUARE_ART_HELP =
+  "Square art is applied on Plex only. Other media servers save it next to your media when Save Images Locally is on.";
+const COLLECTION_SQUARE_ART_HELP = "Square art is applied on Plex only. Other media servers skip it.";
+// Only Jellyfin and Emby have a thumb
+const THUMB_HELP =
+  "Thumbs are applied on Jellyfin and Emby only. Plex and Silo save them next to your media when Save Images Locally is on.";
+
 // queuedImageCount is how many of the set's images a Download Queue job downloads for the item, like the queue counts them
 const queuedImageCount = (images: ImageFile[], types: string[], mediaItem: MediaItem) =>
   images.filter((img) => {
     const seasons = mediaItem.series?.seasons ?? [];
     switch (img.type) {
       case "poster":
-        return types.includes("poster");
       case "backdrop":
-        return types.includes("backdrop");
+      case "logo":
+      case "square_art":
+      case "thumb":
+        return types.includes(img.type);
       case "season_poster":
-        return (
-          types.includes(img.season_number === 0 ? "special_season_poster" : "season_poster") &&
-          seasons.some((season) => season.season_number === img.season_number)
-        );
+      case "season_backdrop":
+        return types.includes(img.type) && seasons.some((season) => season.season_number === img.season_number);
       case "titlecard":
         return (
           types.includes("titlecard") &&
@@ -219,7 +227,7 @@ const queuedImageCount = (images: ImageFile[], types: string[], mediaItem: Media
   }).length;
 
 // availableImageCount is how many of the set's images of the type can be downloaded for the item now.
-// Season posters and titlecards need the item's season or episode, when its seasons are loaded.
+// Season images and titlecards need the item's season or episode, when its seasons are loaded. Specials are season 0.
 const availableImageCount = (images: ImageFile[], type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, mediaItem: MediaItem) => {
   const seasons = mediaItem.series?.seasons;
   const hasSeason = (n?: number) => !seasons || seasons.some((season) => season.season_number === n);
@@ -233,16 +241,13 @@ const availableImageCount = (images: ImageFile[], type: TYPE_DOWNLOAD_IMAGE_TYPE
     switch (type) {
       case "poster":
       case "backdrop":
+      case "logo":
+      case "square_art":
+      case "thumb":
         return img.type === type;
       case "season_poster":
-        return img.type === "season_poster" && img.season_number !== 0 && hasSeason(img.season_number);
-      case "special_season_poster":
-        // Only when the item's seasons are loaded and have the special season
-        return (
-          img.type === "season_poster" &&
-          img.season_number === 0 &&
-          !!seasons?.some((season) => season.season_number === 0)
-        );
+      case "season_backdrop":
+        return img.type === type && hasSeason(img.season_number);
       case "titlecard":
         return img.type === "titlecard" && hasEpisode(img.season_number, img.episode_number);
       default:
@@ -269,7 +274,9 @@ const formSchema = z
         addToDBOnly: z.boolean().optional(),
       })
     ),
-    collectionTypes: z.array(z.enum(["collection_poster", "collection_backdrop"])).optional(),
+    collectionTypes: z
+      .array(z.enum(DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.map((opt) => opt.value) as [string, ...string[]]))
+      .optional(),
   })
   .refine(
     (data) =>
@@ -511,8 +518,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     downloadSize: 0,
     poster: 0,
     backdrop: 0,
+    logo: 0,
+    square_art: 0,
+    thumb: 0,
     season_poster: 0,
-    special_season_poster: 0,
+    season_backdrop: 0,
     titlecard: 0,
   });
 
@@ -622,21 +632,15 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // The image types the set has images for that can be downloaded for the item now
   const computeAssetTypes = (item: FormItemDisplay): TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] => {
     if (!item.Set) return [];
-    const types: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] = [
-      "poster",
-      "backdrop",
-      "season_poster",
-      "special_season_poster",
-      "titlecard",
-    ];
+    const types = DOWNLOAD_IMAGE_TYPE_OPTIONS.map((option) => option.value);
     return types.filter((type) => availableImageCount(item.Set.images, type, item.MediaItem) > 0);
   };
 
   const getPossibleFutureAssetTypes = (item: FormItemDisplay): TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] => {
     const supportedTypes: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] =
       item.Set.type === "show"
-        ? ["poster", "backdrop", "season_poster", "special_season_poster", "titlecard"]
-        : ["poster", "backdrop"];
+        ? DOWNLOAD_IMAGE_TYPE_OPTIONS.map((option) => option.value)
+        : ["poster", "backdrop", "logo", "square_art", "thumb"];
 
     const existingTypes = new Set(computeAssetTypes(item));
     return supportedTypes.filter((type) => !existingTypes.has(type));
@@ -748,11 +752,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const calculateSizes = () => {
       let totalFiles = 0;
       let totalSize = 0;
-      let numOfPosters = 0;
-      let numOfBackdrops = 0;
-      let numOfSeasonPosters = 0;
-      let numOfSpecialSeasonPosters = 0;
-      let numOfTitleCards = 0;
+      const titleImages = { poster: 0, backdrop: 0, logo: 0, square_art: 0, thumb: 0 };
+      const seasonImages = { season_poster: 0, season_backdrop: 0 };
+      let numOfTitlecards = 0;
 
       // Iterate through each selected item
       Object.entries(watchSelectedOptions).forEach(([itemKey, selection]) => {
@@ -764,64 +766,29 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         // Count files and sum sizes for each selected type
         selection.types.forEach((type) => {
           switch (type) {
-            case "poster": {
-              const posterImage = formItem.Set.images.find((img) => img.type === "poster" && img.file_size);
-              if (posterImage && posterImage.file_size) {
-                totalSize += posterImage.file_size;
+            case "poster":
+            case "backdrop":
+            case "logo":
+            case "square_art":
+            case "thumb": {
+              const image = formItem.Set.images.find((img) => img.type === type && img.file_size);
+              if (image && image.file_size) {
+                totalSize += image.file_size;
                 totalFiles += 1;
-                numOfPosters += 1;
-              }
-              break;
-            }
-            case "backdrop": {
-              const backdropImage = formItem.Set.images.find((img) => img.type === "backdrop" && img.file_size);
-              if (backdropImage && backdropImage.file_size) {
-                totalSize += backdropImage.file_size;
-                totalFiles += 1;
-                numOfBackdrops += 1;
+                titleImages[type] += 1;
               }
               break;
             }
             case "season_poster":
+            case "season_backdrop":
+              // Specials are season 0
               formItem.Set.images.forEach((sp) => {
-                if (sp.type === "season_poster" && sp.season_number !== 0 && sp.file_size) {
-                  if (formItem.MediaItem.series && formItem.MediaItem.series.seasons) {
-                    // Check if season exists in MediaItem
-                    const seasonExists = formItem.MediaItem.series.seasons.some(
-                      (season) => season.season_number === sp.season_number
-                    );
-                    if (seasonExists) {
-                      totalSize += sp.file_size;
-                      totalFiles += 1;
-                      numOfSeasonPosters += 1;
-                    }
-                  } else {
-                    totalSize += sp.file_size;
-                    totalFiles += 1;
-                    numOfSeasonPosters += 1;
-                  }
-                }
-              });
-              break;
-            case "special_season_poster":
-              formItem.Set.images.forEach((sp) => {
-                if (sp.type === "season_poster" && sp.season_number === 0 && sp.file_size) {
-                  if (formItem.MediaItem.series && formItem.MediaItem.series.seasons) {
-                    // Check if special season exists in MediaItem
-                    const specialSeasonExists = formItem.MediaItem.series.seasons.some(
-                      (season) => season.season_number === 0
-                    );
-                    if (specialSeasonExists) {
-                      totalSize += sp.file_size;
-                      totalFiles += 1;
-                      numOfSpecialSeasonPosters += 1;
-                    }
-                  } else {
-                    totalSize += sp.file_size;
-                    totalFiles += 1;
-                    numOfSpecialSeasonPosters += 1;
-                  }
-                }
+                if (sp.type !== type || !sp.file_size) return;
+                const seasons = formItem.MediaItem.series?.seasons;
+                if (seasons && !seasons.some((season) => season.season_number === sp.season_number)) return;
+                totalSize += sp.file_size;
+                totalFiles += 1;
+                seasonImages[type] += 1;
               });
               break;
             case "titlecard":
@@ -837,12 +804,12 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     if (episodeExists) {
                       totalSize += tc.file_size;
                       totalFiles += 1;
-                      numOfTitleCards += 1;
+                      numOfTitlecards += 1;
                     }
                   } else {
                     totalSize += tc.file_size;
                     totalFiles += 1;
-                    numOfTitleCards += 1;
+                    numOfTitlecards += 1;
                   }
                 }
               });
@@ -854,11 +821,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       setSelectedSizes({
         fileCount: totalFiles,
         downloadSize: totalSize,
-        poster: numOfPosters,
-        backdrop: numOfBackdrops,
-        season_poster: numOfSeasonPosters,
-        special_season_poster: numOfSpecialSeasonPosters,
-        titlecard: numOfTitleCards,
+        ...titleImages,
+        ...seasonImages,
+        titlecard: numOfTitlecards,
       });
     };
 
@@ -1163,6 +1128,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         type="button"
         aria-pressed={isChecked}
         disabled={isDisabled}
+        title={assetType === "square_art" ? SQUARE_ART_HELP : assetType === "thumb" ? THUMB_HELP : undefined}
         className={cn(typeChipClass(isChecked, isDisabled), isLoading && "animate-pulse")}
         onClick={() => {
           const checked = !isChecked;
@@ -1313,6 +1279,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       key={type}
                       type="button"
                       aria-pressed={checked}
+                      title={type === "collection_square_art" ? COLLECTION_SQUARE_ART_HELP : undefined}
                       className={cn(typeChipClass(checked, false), status === "in-progress" && "animate-pulse")}
                       onClick={() =>
                         field.onChange(
@@ -1627,8 +1594,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             selected_types: {
               poster: options.types?.includes("poster") || false,
               backdrop: options.types?.includes("backdrop") || false,
+              logo: options.types?.includes("logo") || false,
+              square_art: options.types?.includes("square_art") || false,
+              thumb: options.types?.includes("thumb") || false,
               season_poster: options.types?.includes("season_poster") || false,
-              special_season_poster: options.types?.includes("special_season_poster") || false,
+              season_backdrop: options.types?.includes("season_backdrop") || false,
               titlecard: options.types?.includes("titlecard") || false,
             },
             auto_download: options.autodownload || false,
@@ -2245,8 +2215,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                             downloadSize: 0,
                             poster: 0,
                             backdrop: 0,
+                            logo: 0,
+                            square_art: 0,
+                            thumb: 0,
                             season_poster: 0,
-                            special_season_poster: 0,
+                            season_backdrop: 0,
                             titlecard: 0,
                           });
                           resetProgress();

@@ -32,19 +32,23 @@ type apiCreator struct {
 
 // apiTitleArtwork is a show, movie or collection in a Set, with the Set's images for it
 type apiTitleArtwork struct {
-	ID       int               `json:"id"`
-	Title    string            `json:"title"`
-	Year     int               `json:"year"`
-	Poster   *apiImage         `json:"poster"`
-	Backdrop *apiImage         `json:"backdrop"`
-	Seasons  []apiSeason       `json:"seasons"`
-	Movies   []apiTitleArtwork `json:"movies"`
+	ID        int               `json:"id"`
+	Title     string            `json:"title"`
+	Year      int               `json:"year"`
+	Poster    *apiImage         `json:"poster"`
+	Backdrop  *apiImage         `json:"backdrop"`
+	Logo      *apiImage         `json:"logo"`
+	SquareArt *apiImage         `json:"squareArt"`
+	Thumb     *apiImage         `json:"thumb"`
+	Seasons   []apiSeason       `json:"seasons"`
+	Movies    []apiTitleArtwork `json:"movies"`
 }
 
 type apiSeason struct {
 	ID           int          `json:"id"`
 	SeasonNumber int          `json:"seasonNumber"`
 	Poster       *apiImage    `json:"poster"`
+	Backdrop     *apiImage    `json:"backdrop"`
 	Episodes     []apiEpisode `json:"episodes"`
 }
 
@@ -134,17 +138,30 @@ func imageFile(ctx context.Context, image *apiImage, imageType string, tmdbID in
 	}
 }
 
-// showImages are a show's poster, backdrop, season posters and titlecards
-func showImages(ctx context.Context, show apiTitleArtwork) []models.ImageFile {
+// titleImages are a show or movie's own poster, backdrop, logo and square art
+func titleImages(ctx context.Context, title apiTitleArtwork) []models.ImageFile {
 	images := []models.ImageFile{}
-	if img := imageFile(ctx, show.Poster, "poster", show.ID); img != nil {
-		images = append(images, *img)
+	for _, slot := range []struct {
+		image     *apiImage
+		imageType string
+	}{{title.Poster, "poster"}, {title.Backdrop, "backdrop"}, {title.Logo, "logo"}, {title.SquareArt, "square_art"}, {title.Thumb, "thumb"}} {
+		if img := imageFile(ctx, slot.image, slot.imageType, title.ID); img != nil {
+			images = append(images, *img)
+		}
 	}
-	if img := imageFile(ctx, show.Backdrop, "backdrop", show.ID); img != nil {
-		images = append(images, *img)
-	}
+	return images
+}
+
+// showImages are a show's poster, backdrop, logo, square art, season posters and titlecards
+func showImages(ctx context.Context, show apiTitleArtwork) []models.ImageFile {
+	images := titleImages(ctx, show)
 	for _, season := range show.Seasons {
 		if img := imageFile(ctx, season.Poster, "season_poster", show.ID); img != nil {
+			seasonNumber := season.SeasonNumber
+			img.SeasonNumber = &seasonNumber
+			images = append(images, *img)
+		}
+		if img := imageFile(ctx, season.Backdrop, "season_backdrop", show.ID); img != nil {
 			seasonNumber := season.SeasonNumber
 			img.SeasonNumber = &seasonNumber
 			images = append(images, *img)
@@ -164,14 +181,7 @@ func showImages(ctx context.Context, show apiTitleArtwork) []models.ImageFile {
 	return images
 }
 
-// movieImages are a movie's poster and backdrop
+// movieImages are a movie's poster, backdrop, logo, square art and thumb
 func movieImages(ctx context.Context, movie apiTitleArtwork) []models.ImageFile {
-	images := []models.ImageFile{}
-	if img := imageFile(ctx, movie.Poster, "poster", movie.ID); img != nil {
-		images = append(images, *img)
-	}
-	if img := imageFile(ctx, movie.Backdrop, "backdrop", movie.ID); img != nil {
-		images = append(images, *img)
-	}
-	return images
+	return titleImages(ctx, movie)
 }

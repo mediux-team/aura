@@ -18,16 +18,26 @@ import type { AppConfigImageNameTemplates, AppConfigImages } from "@/types/confi
 const NAME_TEMPLATE_FIELDS: { key: keyof AppConfigImageNameTemplates; label: string }[] = [
   { key: "poster", label: "Poster" },
   { key: "backdrop", label: "Backdrop" },
+  { key: "logo", label: "Logo" },
+  { key: "square_art", label: "Square Art" },
+  { key: "thumb", label: "Thumb" },
   { key: "season_poster", label: "Season Poster" },
-  { key: "special_season_poster", label: "Specials Season Poster" },
-  { key: "titlecard", label: "Title Card" },
+  { key: "season_backdrop", label: "Season Backdrop" },
+  { key: "special_season_poster", label: "Specials Poster (Season 0)" },
+  { key: "special_season_backdrop", label: "Specials Backdrop (Season 0)" },
+  { key: "titlecard", label: "Titlecard" },
 ];
 
 const EMPTY_NAME_TEMPLATES: AppConfigImageNameTemplates = {
   poster: "",
   backdrop: "",
+  logo: "",
+  square_art: "",
+  thumb: "",
   season_poster: "",
+  season_backdrop: "",
   special_season_poster: "",
+  special_season_backdrop: "",
   titlecard: "",
 };
 

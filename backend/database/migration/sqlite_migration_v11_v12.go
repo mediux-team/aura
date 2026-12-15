@@ -6,7 +6,7 @@ import (
 	"context"
 )
 
-// migrate_11_to_12 removes the season poster and title card types from saved movie and collection sets, they only have posters and backdrops
+// migrate_11_to_12 removes the season poster and titlecard types from saved movie and collection sets, they only have posters and backdrops
 func migrate_11_to_12(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v11 to v12", logging.LevelInfo)
 	defer logAction.Complete()

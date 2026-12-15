@@ -1,7 +1,7 @@
 /**
  * Image utility functions for handling aspect ratios and sizing
  */
-export type AspectRatio = "poster" | "backdrop" | "titlecard" | "album" | "logo";
+export type AspectRatio = "poster" | "backdrop" | "thumb" | "titlecard" | "album" | "logo" | "square";
 
 /**
  * Returns the appropriate Tailwind class for a given aspect ratio
@@ -11,10 +11,12 @@ export function getAspectRatioClass(aspect: AspectRatio): string {
     case "poster":
       return "aspect-[2/3]";
     case "backdrop":
+    case "thumb":
     case "titlecard":
     case "logo":
       return "aspect-video";
     case "album":
+    case "square":
       return "aspect-square";
     default:
       return "aspect-[2/3]";
@@ -40,5 +42,7 @@ export function resizedSrcSet(src: string, widths: number[] = RESIZED_WIDTHS): s
  * Returns the appropriate sizes attribute for image elements
  */
 export function getImageSizes(type: string): string {
-  return ["backdrop", "titlecard"].includes(type.toLowerCase()) ? "(max-width: 640px) 50vw, 300px" : "300px";
+  return ["backdrop", "thumb", "titlecard", "logo"].includes(type.toLowerCase())
+    ? "(max-width: 640px) 50vw, 300px"
+    : "300px";
 }

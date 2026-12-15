@@ -85,7 +85,7 @@ func ImageLabel(title string, year int, library string, imageFile models.ImageFi
 // ImageName is an image's type for people, like "Poster" or "S01E02 Titlecard"
 func ImageName(imageFile models.ImageFile) string {
 	switch imageFile.Type {
-	case "poster", "backdrop", "season_poster", "special_season_poster", "titlecard":
+	case "poster", "backdrop", "logo", "square_art", "thumb", "season_poster", "season_backdrop", "titlecard":
 		return GetFileDownloadName("", imageFile)
 	case "":
 		return "Image"

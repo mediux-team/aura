@@ -32,7 +32,7 @@ var configMigrations = []configMigration{
 		Migrate:     moveMediaServerToMediaServers,
 	},
 	{
-		Description: "Replace Images.SaveImagesLocally.EpisodeNamingConvention with the title card file name",
+		Description: "Replace Images.SaveImagesLocally.EpisodeNamingConvention with the titlecard file name",
 		Migrate:     moveEpisodeNamingConventionToTitlecardName,
 	},
 	{
@@ -73,6 +73,10 @@ var configMigrations = []configMigration{
 	{
 		Description: "Refresh the MediUX creators daily instead of every 12 hours, as MediUX asks",
 		Migrate:     replaceConfigValue("Jobs.RefreshMediuxCreators.Cron", `"0 */12 * * *"`, `"0 23 * * *"`),
+	},
+	{
+		Description: "Make the special season poster a season poster, in the download defaults and favorite creators by type",
+		Migrate:     moveSpecialsToSeasonPosters,
 	},
 }
 
@@ -162,7 +166,7 @@ INSERT OR REPLACE INTO Config (key, value, updated_at) VALUES
 	return nil
 }
 
-// moveEpisodeNamingConventionToTitlecardName keeps the static episode naming as the title card file name, match is the standard name
+// moveEpisodeNamingConventionToTitlecardName keeps the static episode naming as the titlecard file name, match is the standard name
 func moveEpisodeNamingConventionToTitlecardName(ctx context.Context, tx *sql.Tx) error {
 	var value string
 	err := tx.QueryRowContext(ctx, `SELECT value FROM Config WHERE key = 'Images.SaveImagesLocally.EpisodeNamingConvention';`).Scan(&value)
@@ -178,7 +182,7 @@ func moveEpisodeNamingConventionToTitlecardName(ctx context.Context, tx *sql.Tx)
 		name, _ := json.Marshal("S{{SeasonNumber}}E{{EpisodeNumber}}")
 		if _, err := tx.ExecContext(ctx, `
 INSERT OR REPLACE INTO Config (key, value, updated_at) VALUES ('Images.SaveImagesLocally.NameTemplates.Titlecard', ?, CURRENT_TIMESTAMP);`, string(name)); err != nil {
-			return fmt.Errorf("failed to set the title card file name: %w", err)
+			return fmt.Errorf("failed to set the titlecard file name: %w", err)
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM Config WHERE key = 'Images.SaveImagesLocally.EpisodeNamingConvention';`); err != nil {
@@ -323,4 +327,77 @@ UPDATE Config SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'UserPre
 		return fmt.Errorf("failed to save UserPreferences.PageViews: %w", err)
 	}
 	return nil
+}
+
+// moveSpecialsToSeasonPosters makes special_season_poster the season_poster, as specials are season 0 of the season posters.
+// A specials favorite creator list becomes the season poster list when that has none.
+func moveSpecialsToSeasonPosters(ctx context.Context, tx *sql.Tx) error {
+	// update reads a stored value into value, lets change edit it, then saves it when change made a change
+	update := func(key string, value any, change func() bool) error {
+		var stored string
+		err := tx.QueryRowContext(ctx, `SELECT value FROM Config WHERE key = ?;`, key).Scan(&stored)
+		if err == sql.ErrNoRows {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("failed to get %s: %w", key, err)
+		}
+		if err := json.Unmarshal([]byte(stored), value); err != nil || !change() {
+			return nil
+		}
+		updated, err := json.Marshal(value)
+		if err != nil {
+			return fmt.Errorf("failed to build %s: %w", key, err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE Config SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?;`, string(updated), key); err != nil {
+			return fmt.Errorf("failed to save %s: %w", key, err)
+		}
+		return nil
+	}
+	// seasonPosters swaps special_season_poster for season_poster, without adding it twice
+	seasonPosters := func(types []string) ([]string, bool) {
+		i := slices.Index(types, "special_season_poster")
+		if i == -1 {
+			return types, false
+		}
+		types = slices.Delete(types, i, i+1)
+		if !slices.Contains(types, "season_poster") {
+			types = slices.Insert(types, i, "season_poster")
+		}
+		return types, true
+	}
+
+	var defaults []string
+	if err := update("UserPreferences.DownloadDefaults", &defaults, func() (changed bool) {
+		defaults, changed = seasonPosters(defaults)
+		return changed
+	}); err != nil {
+		return err
+	}
+
+	var libraryDefaults map[string][]string
+	if err := update("UserPreferences.LibraryDownloadDefaults", &libraryDefaults, func() (changed bool) {
+		for library, types := range libraryDefaults {
+			if updated, ok := seasonPosters(types); ok {
+				libraryDefaults[library] = updated
+				changed = true
+			}
+		}
+		return changed
+	}); err != nil {
+		return err
+	}
+
+	var byType map[string][]string
+	return update("UserPreferences.FavoriteCreatorsByType", &byType, func() bool {
+		specials, ok := byType["special_season_poster"]
+		if !ok {
+			return false
+		}
+		if len(byType["season_poster"]) == 0 && len(specials) > 0 {
+			byType["season_poster"] = specials
+		}
+		delete(byType, "special_season_poster")
+		return true
+	})
 }

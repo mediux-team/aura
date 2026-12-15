@@ -1,5 +1,14 @@
 ## [1.1.0] - 2026-12-12
 
+### Added
+
+- Added support for the following images types: Logo, Square Art, Thumb and Season Backdrop.
+- Added ability to Edit a Saved Collection
+
+### Updated
+
+- Removed "Special Season Poster" from the Download Defaults and Download Modal, as it is now included in the "Season Poster" type. You can still rename these specially under Save Images Locally.
+
 ### Fixed
 
 - Finding collections in "Collections to Create" no longer slows down toward the end, as movies without MediUX sets no longer have to be looked up again on every scan.
@@ -213,7 +222,7 @@
 
 ### Added
 
-- Tap a season poster or title card in View Current Images on the Media Item page to view it nearly full size.
+- Tap a season poster or titlecard in View Current Images on the Media Item page to view it nearly full size.
 - Added a Retry All button next on the Download Queue's Failed tab. Each item's failed sets are retried together in one job. [#158](https://github.com/mediux-team/aura/issues/158)
 
 ### Fixed
@@ -265,7 +274,7 @@
 - Fixed issue where a retry while MediUX asked aura to slow down downloaded nothing and stopped retrying. Retries now wait until MediUX allows them.
 - Fixed issue where rating an item on the Media Item page didn't show the new rating until the page was reloaded.
 - Fixed issue where the Media Item Missing notification was sent again every time the Check for Media Item Changes job ran, and its link to MediUX didn't work.
-- Fixed issue where the Download Modal counted Season Posters and Title Cards for seasons and episodes the Media Item doesn't have. The count is now only what can be downloaded, and a type with none to download is under Possible Future Types.
+- Fixed issue where the Download Modal counted Season Posters and Titlecards for seasons and episodes the Media Item doesn't have. The count is now only what can be downloaded, and a type with none to download is under Possible Future Types.
 - Fixed issue where a Silo rating showed doubled on the Media Item page, like 12 instead of 6. Silo ratings can now have half stars.
 - Fixed issue where Auto Download downloaded Silo episode titlecards again when TMDB or TVDB changed the episode's runtime. A Silo episode now only counts as changed when its file does.
 

@@ -193,8 +193,8 @@ export function FavoriteCreatorsCard() {
                 </p>
                 <p>
                   Pick an image type to give it its own list, like one creator for posters and another for titlecards.
-                  Only the creators in its list are used for that type, then the creators you follow. Collection posters
-                  and backdrops use the Poster and Backdrop lists.
+                  Only the creators in its list are used for that type, then the creators you follow. A collection's
+                  images use the list of the same type, like the Poster list for its poster.
                 </p>
               </HelpTip>
             </div>

@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -423,19 +424,12 @@ func sortImagesSliceByType(images []models.ImageFile) {
 		a := images[i]
 		b := images[j]
 
+		// In the order of models.ItemImageTypes, other types last
 		typeRank := func(t string) int {
-			switch t {
-			case "poster":
-				return 0
-			case "backdrop":
-				return 1
-			case "season_poster":
-				return 2
-			case "titlecard":
-				return 3
-			default:
-				return 4
+			if i := slices.Index(models.ItemImageTypes, t); i != -1 {
+				return i
 			}
+			return len(models.ItemImageTypes)
 		}
 
 		ar, br := typeRank(a.Type), typeRank(b.Type)
@@ -450,8 +444,8 @@ func sortImagesSliceByType(images []models.ImageFile) {
 			return *img.SeasonNumber
 		}
 
-		// For season posters/titlecards, sort by season number
-		if a.Type == "season_poster" || a.Type == "titlecard" {
+		// For season images and titlecards, sort by season number
+		if a.Type == "season_poster" || a.Type == "season_backdrop" || a.Type == "titlecard" {
 			as, bs := seasonNum(a), seasonNum(b)
 			if as != bs {
 				return as < bs

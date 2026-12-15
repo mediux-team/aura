@@ -26,9 +26,14 @@ func applyImageToMediaItemViaMediuxURL(ctx context.Context, msConfig config.Conf
 	Err = logging.LogErrorInfo{}
 
 	// Construct the MediUX Image URL
-	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
+	imageURL, skip, Err := plexImageURL(ctx, imageFile)
 	if Err.Message != "" {
 		return Err
+	}
+	if skip != "" {
+		logAction.AppendWarning("message", skip)
+		logAction.SetOutcome("skipped")
+		return logging.LogErrorInfo{}
 	}
 
 	// Refresh the Plex Item
@@ -62,19 +67,11 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 	if strings.HasPrefix(imageKey, "metadata://") {
 		// Local asset, use PUT method
 		requestMethod = "PUT"
-		if imageType == "backdrop" {
-			imageType = "art"
-		} else {
-			imageType = "poster"
-		}
+		imageType = plexImageKind(imageType, false)
 	} else if strings.HasPrefix(imageKey, "http://") || strings.HasPrefix(imageKey, "https://") {
 		// Remote asset, use POST method
 		requestMethod = "POST"
-		if imageType == "backdrop" {
-			imageType = "arts"
-		} else {
-			imageType = "posters"
-		}
+		imageType = plexImageKind(imageType, true)
 	} else {
 		logAction.SetError("Invalid image key format", "Image key must start with 'metadata://' or 'http(s)://'", map[string]any{"imageKey": imageKey})
 		return *logAction.Error
@@ -107,4 +104,48 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 	}
 
 	return logging.LogErrorInfo{}
+}
+
+// plexImageKind is Plex's name for the image type, plural for a URL and singular for a local asset
+func plexImageKind(imageType string, plural bool) string {
+	kind := "poster"
+	switch imageType {
+	case "backdrop", "season_backdrop", "collection_backdrop":
+		kind = "art"
+	case "logo", "collection_logo":
+		kind = "clearLogo"
+	case "square_art", "collection_square_art":
+		kind = "squareArt"
+	}
+	if plural {
+		return kind + "s"
+	}
+	return kind
+}
+
+// plexImageURL is the MediUX URL Plex gets the image from, skip says why Plex can't use the image.
+// Plex can't use WebP, so WebP square art uses MediUX's JPG copy. Logos keep their own file for the transparency.
+func plexImageURL(ctx context.Context, image models.ImageFile) (imageURL, skip string, Err logging.LogErrorInfo) {
+	switch image.Type {
+	case "logo", "collection_logo":
+		extension, Err := mediux.ImageExtension(ctx, image)
+		if Err.Message != "" {
+			return "", "", Err
+		}
+		if extension == "webp" {
+			return "", "Plex can't use a WebP logo, and its JPG copy has no transparency", logging.LogErrorInfo{}
+		}
+		imageURL, Err = mediux.FullQualityImageURL(ctx, image)
+		return imageURL, "", Err
+	case "square_art", "collection_square_art":
+		extension, Err := mediux.ImageExtension(ctx, image)
+		if Err.Message != "" {
+			return "", "", Err
+		}
+		if extension == "webp" {
+			return mediux.JPGImageURL(image), "", logging.LogErrorInfo{}
+		}
+	}
+	imageURL, Err = mediux.ImageURL(ctx, image, mediux.ImageQualityOriginal)
+	return imageURL, "", Err
 }

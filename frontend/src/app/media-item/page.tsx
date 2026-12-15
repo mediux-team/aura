@@ -478,20 +478,7 @@ const MediaItemPage = () => {
     // If showOnlyDownloadDefaults is true, check sets to see if they have at least one of the download default types
     if (showOnlyDownloadDefaults && downloadDefaultsTypes && downloadDefaultsTypes.length > 0) {
       filtered = filtered.filter((set) => {
-        for (const imageType of downloadDefaultsTypes) {
-          if (imageType === "poster" && set.images.some((img) => img.type === "poster")) return true;
-          if (imageType === "backdrop" && set.images.some((img) => img.type === "backdrop")) return true;
-          if (imageType === "season_poster" && set.images.some((img) => img.type === "season_poster")) return true;
-          if (imageType === "season_poster" && set.images.some((img) => img.type === "season_poster")) return true;
-          if (
-            imageType === "special_season_poster" &&
-            set.images.some((img) => img.type === "season_poster") &&
-            set.images.some((img) => img.type === "season_poster" && img.season_number === 0)
-          )
-            return true;
-          if (imageType === "titlecard" && set.images.some((img) => img.type === "titlecard")) return true;
-        }
-        return false;
+        return downloadDefaultsTypes.some((imageType) => set.images.some((img) => img.type === imageType));
       });
     }
 
@@ -623,7 +610,7 @@ const MediaItemPage = () => {
       highlightedSetID === setID && "ring-2 ring-[var(--primary-dynamic)] ring-offset-4 ring-offset-background"
     );
 
-  const handleShowSetsWithTitleCardsOnly = () => {
+  const handleShowSetsWithTitlecardsOnly = () => {
     setShowOnlyTitlecardSets(!showOnlyTitlecardSets);
   };
 
@@ -647,7 +634,7 @@ const MediaItemPage = () => {
     setMediaItem(item);
   };
 
-  const hasTitleCards =
+  const hasTitlecards =
     mediaItem?.type === "show" &&
     (posterSets ?? []).some((set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard"));
 
@@ -719,7 +706,7 @@ const MediaItemPage = () => {
   }
 
   // A movie with only movie sets shows them in a grid
-  const tileSets = (posterSets ?? []).length > 0 && (posterSets ?? []).every(isMovieSet);
+  const tileSets = (posterSets ?? []).some(isMovieSet);
 
   // The collections you have for the movie's TMDB collection that don't have the movie
   const collectionSet = posterSets?.find((set) => set.collection_missing_movies && set.collection_options);
@@ -934,9 +921,9 @@ const MediaItemPage = () => {
                       hiddenCount={hiddenCount}
                       showHiddenCreators={showHiddenCreators}
                       handleShowHiddenCreators={handleShowHiddenCreators}
-                      hasTitleCards={hasTitleCards}
+                      hasTitlecards={hasTitlecards}
                       showOnlyTitlecardSets={showOnlyTitlecardSets}
-                      handleShowSetsWithTitleCardsOnly={handleShowSetsWithTitleCardsOnly}
+                      handleShowSetsWithTitlecardsOnly={handleShowSetsWithTitlecardsOnly}
                       filterByLanguage={filterByLanguage}
                       setFilterByLanguage={setFilterByLanguage}
                     />
@@ -959,7 +946,7 @@ const MediaItemPage = () => {
                     </Button>
                   )}
                   {mediaItem?.type === "show" && (
-                    <Button className="mt-4" variant="secondary" onClick={handleShowSetsWithTitleCardsOnly}>
+                    <Button className="mt-4" variant="secondary" onClick={handleShowSetsWithTitlecardsOnly}>
                       Show Non-Titlecard Sets
                     </Button>
                   )}
@@ -981,11 +968,19 @@ const MediaItemPage = () => {
                 </div>
               )}
 
-              {/* Movie sets share rows by the view density when there are no collection sets, otherwise one per row */}
+              {/* Movie sets share rows by the view density, collection sets take a whole row */}
               {tileSets ? (
                 <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
                   {(filteredPosterSets ?? []).map((set) => (
-                    <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
+                    <div
+                      key={set.id}
+                      id={`set-${set.id}`}
+                      // A set with a logo or square art takes two columns
+                      className={cn(
+                        setAnchorClass(set.id),
+                        isMovieSet(set) ? "sm:has-[[data-wide]]:col-span-2" : "col-span-full"
+                      )}
+                    >
                       <MediaCarousel
                         showDownloadCount={showDownloadCounts}
                         set={set}
@@ -995,7 +990,7 @@ const MediaItemPage = () => {
                         dimNotFound={true}
                         otherLibraryMediaItems={otherLibraryMediaItems}
                         card
-                        tile
+                        tile={isMovieSet(set)}
                       />
                     </div>
                   ))}

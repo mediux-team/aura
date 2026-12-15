@@ -18,6 +18,14 @@ func (e *EJ) DownloadApplyImageToMediaItem(ctx context.Context, item *models.Med
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
+	// Jellyfin and Emby have no square art, so it's only saved
+	saveLocally := config.Current.Images.SaveImagesLocally.Enabled && e.Config.IsMain()
+	taken := models.MediaServerTakesImage(e.Config.Type, imageFile.Type)
+	if !taken && !saveLocally {
+		logAction.SetOutcome(utils.NotTakenOutcome(e.Config.Type, imageFile, false))
+		return logging.LogErrorInfo{}
+	}
+
 	// Get the Image from MediUX
 	// mediux.GetImage will handle checking the temp folder and caching based on config
 	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
@@ -27,11 +35,15 @@ func (e *EJ) DownloadApplyImageToMediaItem(ctx context.Context, item *models.Med
 
 	// If SaveImageLocally is enabled, save the image next to the content as well
 	// Only the main media server saves images locally
-	if config.Current.Images.SaveImagesLocally.Enabled && e.Config.IsMain() {
+	if saveLocally {
 		Err = localimage.SaveImageLocally(ctx, item, imageFile, imageData, imageType, e.GetMediaItemDetails)
 		if Err.Message != "" {
 			return Err
 		}
+	}
+	if !taken {
+		logAction.SetOutcome(utils.NotTakenOutcome(e.Config.Type, imageFile, true))
+		return logging.LogErrorInfo{}
 	}
 
 	// Apply the Image to the Media Item

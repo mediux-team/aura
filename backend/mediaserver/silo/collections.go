@@ -6,6 +6,7 @@ import (
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
+	"aura/utils"
 	"aura/utils/httpx"
 	"bytes"
 	"context"
@@ -236,6 +237,12 @@ func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 		cases.Title(language.English).String(imageFile.Type), collectionItem.Title, collectionItem.LibraryTitle, collectionItem.RatingKey,
 	), logging.LevelDebug)
 	defer logAction.Complete()
+
+	// Silo collections only have a poster and backdrop
+	if !models.MediaServerTakesImage(s.Config.Type, imageFile.Type) {
+		logAction.SetOutcome(utils.NotTakenOutcome(s.Config.Type, imageFile, false))
+		return logging.LogErrorInfo{}
+	}
 
 	// Silo downloads the image from MediUX
 	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)

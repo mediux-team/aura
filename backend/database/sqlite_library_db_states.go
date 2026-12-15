@@ -77,8 +77,11 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			si.poster_selected,
 			si.backdrop_selected,
 			si.season_poster_selected,
-			si.special_season_poster_selected,
+			si.season_backdrop_selected,
 			si.titlecard_selected,
+			si.logo_selected,
+			si.square_art_selected,
+			si.thumb_selected,
 			CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
 		FROM SavedItems si
 		JOIN PosterSets ps ON ps.id = si.poster_set_id
@@ -91,17 +94,20 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 	for setRows.Next() {
 		var tmdbID, edition string
 		var set models.DBSavedSet
-		var poster, backdrop, seasonPoster, specialSeasonPoster, titlecard int
+		var poster, backdrop, seasonPoster, seasonBackdrop, titlecard, logo, squareArt, thumb int
 		var downloaded sql.NullInt64
-		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.Creator, &poster, &backdrop, &seasonPoster, &specialSeasonPoster, &titlecard, &downloaded); err != nil {
+		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.Creator, &poster, &backdrop, &seasonPoster, &seasonBackdrop, &titlecard, &logo, &squareArt, &thumb, &downloaded); err != nil {
 			return fail("Failed to read a saved set", err)
 		}
 		set.SelectedTypes = models.SelectedTypes{
-			Poster:              poster == 1,
-			Backdrop:            backdrop == 1,
-			SeasonPoster:        seasonPoster == 1,
-			SpecialSeasonPoster: specialSeasonPoster == 1,
-			Titlecard:           titlecard == 1,
+			Poster:         poster == 1,
+			Backdrop:       backdrop == 1,
+			SeasonPoster:   seasonPoster == 1,
+			SeasonBackdrop: seasonBackdrop == 1,
+			Titlecard:      titlecard == 1,
+			Logo:           logo == 1,
+			SquareArt:      squareArt == 1,
+			Thumb:          thumb == 1,
 		}
 		set.LastDownloaded = unixTime(downloaded)
 		key := dbStateKey(tmdbID, edition)

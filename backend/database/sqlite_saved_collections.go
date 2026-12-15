@@ -5,6 +5,8 @@ import (
 	"aura/logging"
 	"context"
 	"database/sql"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -15,13 +17,13 @@ type SavedCollection struct {
 	LibraryTitle      string    `json:"library_title"`
 	CollectionTMDB_ID string    `json:"collection_tmdb_id"` // The TMDB collection, empty until it's looked up on MediUX
 	CollectionTitle   string    `json:"collection_title"`
-	ImageType         string    `json:"image_type"` // collection_poster or collection_backdrop
+	ImageType         string    `json:"image_type"` // collection_poster, collection_backdrop, collection_logo or collection_square_art
 	SetID             string    `json:"set_id"`
 	SetTitle          string    `json:"set_title"`
 	SetCreator        string    `json:"set_creator"`
 	ImageID           string    `json:"image_id"`
 	AutoDownload      bool      `json:"auto_download"`
-	LastDownloaded    time.Time `json:"last_downloaded"`
+	LastDownloaded    time.Time `json:"last_downloaded"`   // Zero until an image picked in Edit is downloaded
 	ServerRatingKey   string    `json:"server_rating_key"` // The media server collection the image was last applied to
 }
 
@@ -32,7 +34,7 @@ CREATE TABLE IF NOT EXISTS SavedCollections (
     library_title TEXT NOT NULL,
     collection_tmdb_id TEXT NOT NULL DEFAULT '',
     collection_title TEXT NOT NULL,
-    image_type TEXT NOT NULL CHECK (image_type IN ('collection_poster','collection_backdrop')),
+    image_type TEXT NOT NULL CHECK (image_type IN ('collection_poster','collection_backdrop','collection_logo','collection_square_art')),
     set_id TEXT NOT NULL,
     set_title TEXT NOT NULL DEFAULT '',
     set_creator TEXT NOT NULL DEFAULT '',
@@ -258,4 +260,109 @@ func SavedCollectionImageTypes(ctx context.Context) (map[string][]string, loggin
 		types[c.SetID] = append(types[c.SetID], c.ImageType)
 	}
 	return types, logging.LogErrorInfo{}
+}
+
+// RebuildSavedCollectionsTable remakes the table with the latest image types, keeping its rows
+func RebuildSavedCollectionsTable(ctx context.Context, conn *sql.DB) logging.LogErrorInfo {
+	fail := func(err error) logging.LogErrorInfo {
+		return logging.LogErrorInfo{Message: "Failed to update the Saved Collections table", Detail: map[string]any{"error": err.Error()}}
+	}
+	table, _, _ := strings.Cut(savedCollectionsTableSQL, "CREATE INDEX")
+	table = strings.Replace(table, "CREATE TABLE IF NOT EXISTS SavedCollections (", "CREATE TABLE SavedCollections_new (", 1)
+	columns := `id, library_title, collection_tmdb_id, collection_title, image_type, set_id, set_title, set_creator, image_id,
+	auto_download, last_downloaded, server_rating_key`
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fail(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	for _, query := range []string{
+		"DROP TABLE IF EXISTS SavedCollections_new;",
+		table,
+		"INSERT INTO SavedCollections_new (" + columns + ") SELECT " + columns + " FROM SavedCollections;",
+		"DROP TABLE SavedCollections;",
+		"ALTER TABLE SavedCollections_new RENAME TO SavedCollections;",
+		savedCollectionsTableSQL,
+	} {
+		if _, err := tx.ExecContext(ctx, query); err != nil {
+			return fail(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fail(err)
+	}
+	return logging.LogErrorInfo{}
+}
+
+// SavedCollectionPick is a collection image type picked in Edit, and the set it comes from
+type SavedCollectionPick struct {
+	ImageType  string `json:"image_type"`
+	SetID      string `json:"set_id"`
+	SetTitle   string `json:"set_title"`
+	SetCreator string `json:"set_creator"`
+}
+
+// SetSavedCollectionTypes keeps only the picked image types of a saved collection. A type that's new, or from another set,
+// is saved as not downloaded yet, for Auto Download to get. It's the types that were added.
+func SetSavedCollectionTypes(ctx context.Context, key SavedCollectionKey, picks []SavedCollectionPick) (added []string, Err logging.LogErrorInfo) {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	fail := func(err error) ([]string, logging.LogErrorInfo) {
+		return nil, logging.LogErrorInfo{Message: "Failed to change the saved collection's image types", Detail: map[string]any{"error": err.Error(), "collection": key.CollectionTitle}}
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fail(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	args := sameCollectionArgs(key.LibraryTitle, key.CollectionTMDB_ID, key.CollectionTitle)
+	rows, err := tx.QueryContext(ctx, `SELECT `+savedCollectionColumns+` FROM SavedCollections WHERE `+sameCollection+`;`, args...)
+	if err != nil {
+		return fail(err)
+	}
+	saved := []SavedCollection{}
+	for rows.Next() {
+		var c SavedCollection
+		if err := rows.Scan(&c.ID, &c.LibraryTitle, &c.CollectionTMDB_ID, &c.CollectionTitle, &c.ImageType, &c.SetID, &c.SetTitle, &c.SetCreator,
+			&c.ImageID, &c.AutoDownload, &c.LastDownloaded, &c.ServerRatingKey); err != nil {
+			rows.Close()
+			return fail(err)
+		}
+		saved = append(saved, c)
+	}
+	rows.Close()
+	if len(saved) == 0 {
+		return nil, logging.LogErrorInfo{Message: "The saved collection wasn't found", Detail: map[string]any{"collection": key.CollectionTitle}}
+	}
+
+	for _, c := range saved {
+		if slices.ContainsFunc(picks, func(p SavedCollectionPick) bool { return p.ImageType == c.ImageType && p.SetID == c.SetID }) {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM SavedCollections WHERE id = ?;`, c.ID); err != nil {
+			return fail(err)
+		}
+	}
+	first := saved[0]
+	for _, p := range picks {
+		if slices.ContainsFunc(saved, func(c SavedCollection) bool { return p.ImageType == c.ImageType && p.SetID == c.SetID }) {
+			continue
+		}
+		_, err := tx.ExecContext(ctx, `
+INSERT INTO SavedCollections (library_title, collection_tmdb_id, collection_title, image_type, set_id, set_title, set_creator, image_id, auto_download, last_downloaded, server_rating_key)
+VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?);`,
+			first.LibraryTitle, first.CollectionTMDB_ID, first.CollectionTitle, p.ImageType, p.SetID, p.SetTitle, p.SetCreator, first.AutoDownload,
+			time.Time{}, first.ServerRatingKey)
+		if err != nil {
+			return fail(err)
+		}
+		added = append(added, p.ImageType)
+	}
+	if err := tx.Commit(); err != nil {
+		return fail(err)
+	}
+	return added, logging.LogErrorInfo{}
 }

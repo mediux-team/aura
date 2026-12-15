@@ -278,7 +278,7 @@ type v0_1_PosterSet struct {
 	Backdrop          *v0_1_PosterFile  `json:"Backdrop,omitempty"`
 	OtherBackdrops    []v0_1_PosterFile `json:"OtherBackdrops,omitempty"` // User for movie collections
 	SeasonPosters     []v0_1_PosterFile `json:"SeasonPosters,omitempty"`
-	TitleCards        []v0_1_PosterFile `json:"TitleCards,omitempty"`
+	Titlecards        []v0_1_PosterFile `json:"TitleCards,omitempty"`
 	Status            string            `json:"Status,omitempty"`
 	TMDB_PosterPath   string            `json:"TMDB_PosterPath,omitempty"`
 	TMDB_BackdropPath string            `json:"TMDB_BackdropPath,omitempty"`
@@ -797,9 +797,9 @@ func v0_1_ConvertOldSavedItems(ctx context.Context, conn *sql.DB) logging.LogErr
 					}
 				}
 			}
-			if mediaItem.Type == "" && len(posterSet.TitleCards) > 0 {
-				for _, titleCard := range posterSet.TitleCards {
-					if titleCard.Show != nil {
+			if mediaItem.Type == "" && len(posterSet.Titlecards) > 0 {
+				for _, titlecard := range posterSet.Titlecards {
+					if titlecard.Show != nil {
 						mediaItem.Type = "show"
 						break
 					}
@@ -884,14 +884,14 @@ func v0_1_ConvertOldSavedItems(ctx context.Context, conn *sql.DB) logging.LogErr
 				}
 			}
 			if mediaItem.TMDB_ID == "" || mediaItem.LibraryTitle == "" {
-				for _, titleCard := range posterSet.TitleCards {
-					if titleCard.Show != nil {
-						if mediaItem.LibraryTitle == "" && titleCard.Show.MediaItem.LibraryTitle != "" {
-							mediaItem.LibraryTitle = titleCard.Show.MediaItem.LibraryTitle
+				for _, titlecard := range posterSet.Titlecards {
+					if titlecard.Show != nil {
+						if mediaItem.LibraryTitle == "" && titlecard.Show.MediaItem.LibraryTitle != "" {
+							mediaItem.LibraryTitle = titlecard.Show.MediaItem.LibraryTitle
 							partialFound = 1
 						}
-						if mediaItem.TMDB_ID == "" && titleCard.Show.ID != "" {
-							mediaItem.TMDB_ID = titleCard.Show.ID
+						if mediaItem.TMDB_ID == "" && titlecard.Show.ID != "" {
+							mediaItem.TMDB_ID = titlecard.Show.ID
 							partialFound = 1
 						}
 					}

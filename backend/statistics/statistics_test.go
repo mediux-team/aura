@@ -23,8 +23,8 @@ func show(tmdbID string, seasons, episodes int, sets ...models.DBSavedSet) model
 
 func TestLibraryCountsAndCoverage(t *testing.T) {
 	day := time.Date(2026, 10, 20, 12, 0, 0, 0, time.Local)
-	posterSet := models.DBSavedSet{ID: "a", SelectedTypes: models.SelectedTypes{Poster: true}}
-	titlecards := models.DBSavedSet{ID: "b", SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}}
+	posterSet := models.DBSavedSet{ID: "a", SelectedTypes: models.SelectedTypes{Poster: true, Logo: true}}
+	titlecards := models.DBSavedSet{ID: "b", SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true, SquareArt: true}}
 	libraries := []libraryItems{
 		{Title: "Movies", Type: "movie", Items: []models.MediaItem{movie("1", day.AddDate(0, 0, -3), posterSet), movie("2", day)}},
 		{Title: "TV Shows", Type: "show", Items: []models.MediaItem{show("10", 3, 30, titlecards), show("11", 1, 8)}},
@@ -49,6 +49,10 @@ func TestLibraryCountsAndCoverage(t *testing.T) {
 	}
 	if types["poster"] != (TypeCoverage{Type: "poster", Items: 2, Total: 4}) || types["titlecard"] != (TypeCoverage{Type: "titlecard", Items: 1, Total: 2}) {
 		t.Errorf("image types = %+v", coverage.ImageTypes)
+	}
+	// Movies and shows can both have a logo and square art
+	if types["logo"] != (TypeCoverage{Type: "logo", Items: 1, Total: 4}) || types["square_art"] != (TypeCoverage{Type: "square_art", Items: 1, Total: 4}) {
+		t.Errorf("logo and square art = %+v %+v", types["logo"], types["square_art"])
 	}
 }
 
