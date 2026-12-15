@@ -45,6 +45,7 @@ export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCar
     key: set.id,
     creator: set.creator,
     setID: set.id,
+    alignIDRight: true,
     title: set.title,
     types: selectedTypesList([set.selected_types]),
     href: setPageHref({
@@ -498,7 +499,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
               >
                 {/* The set */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className={cn("flex min-w-0 flex-col gap-1", editSet.to_delete && "opacity-50")}>
+                  <div className={cn("flex min-w-0 flex-1 flex-col gap-1", editSet.to_delete && "opacity-50")}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={mediuxSetURL(mediuxSiteLink, editSet.type, editSet.id)}
@@ -515,6 +516,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                         key: editSet.id,
                         creator: editSet.creator,
                         setID: editSet.id,
+                        alignIDRight: true,
                         title: editSet.title,
                         href: setPageHref({
                           id: editSet.id,

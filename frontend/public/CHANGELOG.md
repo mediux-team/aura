@@ -14,6 +14,7 @@
 - Sets now show the exact date and time they were created and updated, instead of how long ago.
 - Saved Items now show the selected image types under each set, so you can see at a glance what each set downloads.
 - The Saved Sets table now shows the selected image types under each set, like the Card View, with a thin separator between rows.
+- Set IDs on the Saved Items page are now right aligned for a cleaner look.
 
 ### Fixed
 

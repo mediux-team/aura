@@ -572,6 +572,7 @@ function SavedCollectionCard({
         key: set.setID,
         creator: set.creator,
         setID: set.setID,
+        alignIDRight: true,
         title: set.title,
         types: set.types,
       }))}
