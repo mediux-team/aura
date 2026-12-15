@@ -24,6 +24,7 @@ type DownloadToken struct {
 	EpisodeNumber *int      `json:"en,omitempty"`
 	Creator       string    `json:"c"`
 	Refresh       bool      `json:"r,omitempty"` // From a refresh, only a favorite creator's set is queued
+	Standalone    bool      `json:"a,omitempty"` // A standalone image, saved for its own spot instead of a set
 }
 
 // Set in tests

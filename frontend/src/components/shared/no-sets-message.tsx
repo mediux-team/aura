@@ -22,7 +22,7 @@ export function NoSetsMessage({
   const site = useMediuxSiteLink();
   const setup = useOnboardingStore((state) => state.status?.current_setup);
 
-  // Ignored until a set is made, it's checked by the Check Items for New Sets job
+  // Ignored until a set is made, it's checked by the Check Items for New Sets/Images job
   const waitingForSet = ignoredMode === "until-set-available" || ignoredMode === "until-new-set-available";
   const checking = setup?.jobs?.handle_temp_ignored_items?.enabled !== false;
   const notifications = setup?.notifications;
@@ -45,7 +45,7 @@ export function NoSetsMessage({
       {waitingForSet && (
         <Lead className="mt-2 text-sm text-muted-foreground">
           {!checking
-            ? "It's ignored until a set is available, but Check Items for New Sets is turned off in Settings, so aura won't see when one is made."
+            ? "It's ignored until a set is available, but Check Items for New Sets/Images is turned off in Settings, so aura won't see when one is made."
             : notified
               ? "When one is made, aura stops ignoring it and sends you a notification."
               : "When one is made, aura stops ignoring it."}

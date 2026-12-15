@@ -108,10 +108,31 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(db.Items) == 0 {
+	// The show's saved standalone images with Auto Download on
+	assets := []models.SavedAsset{}
+	savedAssets, Err := database.ListSavedAssets(ctx, database.SavedAssetsFilter{TMDB_ID: dbFilter.ItemTMDB_ID, LibraryTitle: libraryTitle})
+	if Err.Message != "" {
+		logAction.AppendWarning("standalone_images", "Failed to get the saved standalone images: "+Err.Message)
+	}
+	for _, asset := range savedAssets {
+		if asset.AutoDownload && !asset.Removed {
+			assets = append(assets, asset)
+		}
+	}
+
+	if len(db.Items) == 0 && len(assets) == 0 {
 		logAction.AppendResult("items_found", 0)
 		w.WriteHeader(http.StatusOK)
 		return
+	} else if len(db.Items) == 0 {
+		// Only standalone images are saved for the show
+		item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(libraryTitle, dbFilter.ItemTMDB_ID, assets[0].Edition)
+		if !found || item == nil {
+			logAction.AppendResult("items_found", 0)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		db.Items = []models.DBSavedItem{{MediaItem: *item}}
 	} else if len(db.Items) > 1 {
 		logAction.SetError("Multiple DB items found", "Multiple items matched the TMDB ID and Library Title. This should not happen.", map[string]any{
 			"items_found":   len(db.Items),
@@ -134,7 +155,7 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validate the DB Item Poster Sets to ensure it has the necessary info to proceed
-	if len(dbItem.PosterSets) == 0 {
+	if len(dbItem.PosterSets) == 0 && len(assets) == 0 {
 		logAction.SetError("DB item is missing poster sets", "The DB item must have at least one poster set to proceed", map[string]any{
 			"db_item": dbItem,
 		})
@@ -158,6 +179,11 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		if posterSet.SelectedTypes.Titlecard {
 			titlecardsSelected = true
 		}
+	}
+
+	for _, asset := range assets {
+		seasonImagesSelected = seasonImagesSelected || asset.Type == "season_poster" || asset.Type == "season_backdrop"
+		titlecardsSelected = titlecardsSelected || asset.Type == "titlecard"
 	}
 
 	if !seasonImagesSelected && !titlecardsSelected {
@@ -186,14 +212,14 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		bgAction := bgLd.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", eventTypeStr, utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelInfo)
 		bgCtx = logging.WithCurrentAction(bgCtx, bgAction)
 
-		processSonarrDownloadEvent(bgCtx, payload, dbItem)
+		processSonarrDownloadEvent(bgCtx, payload, dbItem, assets)
 		bgAction.Complete()
 		bgLd.Log()
 	}(dbItem, payload)
 
 }
 
-func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgradePayload, dbItem models.DBSavedItem) {
+func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgradePayload, dbItem models.DBSavedItem, savedAssets []models.SavedAsset) {
 	// Initial wait to give media server time to ingest new files.
 	initialSleep := 10 * time.Second
 	_, sleepAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Sleeping for %v to give time for media server to update", initialSleep), logging.LevelTrace)
@@ -312,12 +338,30 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 		updates = append(updates, update)
 	}
 
-	if len(updates) == 0 {
+	assets := sonarrAssets(ctx, payload, dbItem.MediaItem, savedAssets, reasonTitle, reason)
+	if len(updates) == 0 && len(assets) == 0 {
 		return
 	}
-	if Err := downloadqueue.AddToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Source: models.SourceSonarrWebhook}); Err.Message != "" {
+	if Err := downloadqueue.AddToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Assets: assets, Source: models.SourceSonarrWebhook}); Err.Message != "" {
 		logging.Event(ctx, logging.LevelError, "Failed to add the Sonarr images to the Download Queue", map[string]any{"item": utils.MediaItemInfo(*mediaItem), "error": Err.Message})
 	}
+}
+
+// sonarrAssets are the saved standalone images for the episodes in the Sonarr payload, picked like a set's images
+func sonarrAssets(ctx context.Context, payload SonarrWebHookOnUpgradePayload, savedItem models.MediaItem, saved []models.SavedAsset, reasonTitle, reason string) []models.QueuedAsset {
+	images := make([]models.ImageFile, 0, len(saved))
+	byID := map[string]models.SavedAsset{}
+	for _, asset := range saved {
+		images = append(images, asset.ImageFile)
+		byID[asset.ID] = asset
+	}
+	allSeasonTypes := models.DBPosterSetDetail{SelectedTypes: models.SelectedTypes{SeasonPoster: true, SeasonBackdrop: true, Titlecard: true}}
+	assets := []models.QueuedAsset{}
+	for _, image := range sonarrImages(ctx, payload, savedItem, allSeasonTypes, images) {
+		asset := byID[image.ID]
+		assets = append(assets, models.QueuedAsset{StandaloneAsset: asset.StandaloneAsset, AutoDownload: asset.AutoDownload, ReasonTitle: reasonTitle, Reason: reason})
+	}
+	return assets
 }
 
 // sonarrImages are the set's images for the episodes in the Sonarr payload:

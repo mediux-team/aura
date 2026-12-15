@@ -10,6 +10,13 @@ import (
 	"aura/utils"
 	"context"
 	"slices"
+	"strings"
+)
+
+// Set in tests
+var (
+	getIgnoredStandalone = mediux.GetStandaloneAssets
+	reIgnoreItem         = database.IgnoreMediaItem
 )
 
 func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
@@ -32,11 +39,11 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 			stopped++
 		}
 	}
-	logAction.SetOutcomef("%d ignored items checked, %d have sets now", len(tempIgnoredItems), stopped)
+	logAction.SetOutcomef("%d ignored items checked, %d have sets or standalone images now", len(tempIgnoredItems), stopped)
 	return logging.LogErrorInfo{}
 }
 
-// checkTempIgnoredItem stops ignoring the item when it has sets, or new sets, and says so. It's written as an item run.
+// checkTempIgnoredItem stops ignoring the item when it has sets or standalone images, or new ones, and says so. It's written as an item run.
 func checkTempIgnoredItem(ctx context.Context, mediaItem models.MediaItem) (stopped bool) {
 	ctx, ld := logging.ItemRun(ctx, utils.MediaItemInfo(mediaItem))
 	defer ld.Log()
@@ -59,15 +66,27 @@ func checkTempIgnoredItem(ctx context.Context, mediaItem models.MediaItem) (stop
 	}
 	numOfSets := len(sets)
 
-	var newSets []models.SetRef
-	switch {
-	case numOfSets > 0 && mediaItem.IgnoredMode == "until-set-available":
-		newSets = sets
-	case numOfSets > len(mediaItem.IgnoredSets) && mediaItem.IgnoredMode == "until-new-set-available":
-		// The sets it didn't have when it was ignored
-		newSets = slices.DeleteFunc(slices.Clone(sets), func(set models.SetRef) bool { return slices.Contains(mediaItem.IgnoredSets, set.ID) })
-	default:
-		step.SetOutcomef("still ignored, %d sets, %d when it was ignored", numOfSets, len(mediaItem.IgnoredSets))
+	// Standalone images count like sets
+	standalone, assetsErr := getIgnoredStandalone(ctx, mediaItem.Type, mediaItem.TMDB_ID, nil)
+	if assetsErr.Message != "" {
+		step.AppendWarning("standalone_images", assetsErr.Message)
+		standalone = nil
+	}
+
+	newSets, newStandalone := whatEndsIgnore(mediaItem, sets, standalone)
+	if len(newSets) == 0 && len(newStandalone) == 0 {
+		// Items ignored before 1.1.0 start counting new standalone images from the ones they have now
+		if mediaItem.IgnoredMode == "until-new-set-available" && !mediaItem.IgnoredStandaloneRecorded && assetsErr.Message == "" {
+			ids := []string{}
+			for _, asset := range standalone {
+				ids = append(ids, asset.ID)
+			}
+			saved := database.WithIgnoredStandalone(strings.Join(mediaItem.IgnoredSets, ","), ids)
+			if Err := reIgnoreItem(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, mediaItem.IgnoredMode, saved); Err.Message != "" {
+				step.AppendWarning("standalone_images", "Failed to record the standalone images: "+Err.Message)
+			}
+		}
+		step.SetOutcomef("still ignored, %d sets and %d standalone images, %d sets when it was ignored", numOfSets, len(standalone), len(mediaItem.IgnoredSets))
 		return false
 	}
 
@@ -76,15 +95,35 @@ func checkTempIgnoredItem(ctx context.Context, mediaItem models.MediaItem) (stop
 		return false
 	}
 	step.Level = logging.LevelInfo
-	step.SetOutcomef("not ignored anymore, %d sets now, %d when it was ignored", numOfSets, len(mediaItem.IgnoredSets))
+	step.SetOutcomef("not ignored anymore, %d sets and %d standalone images now, %d sets when it was ignored", numOfSets, len(standalone), len(mediaItem.IgnoredSets))
 	untilNew := mediaItem.IgnoredMode == "until-new-set-available"
 	followUp := logging.FollowUp(ctx)
-	logging.Go("Temp Ignored Item Notification", func() { sendNotification(followUp, mediaItem, newSets, untilNew) })
+	logging.Go("Temp Ignored Item Notification", func() { sendNotification(followUp, mediaItem, newSets, newStandalone, untilNew) })
 	return true
 }
 
-// sendNotification says the ignored item has sets now. sets is every set, or only the new ones when newSets is true.
-func sendNotification(ctx context.Context, mediaItem models.MediaItem, sets []models.SetRef, newSets bool) {
+// whatEndsIgnore is the sets and standalone images that end the item's ignore, none when it stays ignored.
+// Until a new set, they're the ones the item didn't have when it was ignored.
+func whatEndsIgnore(item models.MediaItem, sets []models.SetRef, standalone []models.StandaloneAsset) ([]models.SetRef, []models.StandaloneAsset) {
+	switch item.IgnoredMode {
+	case "until-set-available":
+		return sets, standalone
+	case "until-new-set-available":
+		newSets := slices.DeleteFunc(slices.Clone(sets), func(set models.SetRef) bool { return slices.Contains(item.IgnoredSets, set.ID) })
+		// Items ignored before 1.1.0 don't know their standalone images yet
+		if !item.IgnoredStandaloneRecorded {
+			return newSets, nil
+		}
+		newStandalone := slices.DeleteFunc(slices.Clone(standalone), func(asset models.StandaloneAsset) bool {
+			return slices.Contains(item.IgnoredStandalone, asset.ID)
+		})
+		return newSets, newStandalone
+	}
+	return nil, nil
+}
+
+// sendNotification says the ignored item has sets or standalone images now. They're every one, or only the new ones when newSets is true.
+func sendNotification(ctx context.Context, mediaItem models.MediaItem, sets []models.SetRef, standalone []models.StandaloneAsset, newSets bool) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
 		return
@@ -101,7 +140,7 @@ func sendNotification(ctx context.Context, mediaItem models.MediaItem, sets []mo
 		return
 	}
 
-	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, sets, newSets)
+	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, sets, standalone, newSets)
 	msg := NewSetsMessage(mediaItem, sets)
 	msg.Title = utils.RenderTemplate(template.Title, vars)
 	msg.Body = utils.RenderTemplate(template.Message, vars)

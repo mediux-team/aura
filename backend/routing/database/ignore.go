@@ -1,8 +1,10 @@
 package routes_db
 
 import (
+	"aura/cache"
 	"aura/database"
 	"aura/logging"
+	"aura/mediux"
 	"aura/utils/httpx"
 	"net/http"
 )
@@ -17,7 +19,7 @@ type ignoreItemResponse struct {
 
 // IgnoreItem godoc
 // @Summary      Ignore Item In Database
-// @Description  Mark a Media Item as ignored in the database, preventing it from being processed by other parts of the application. The ignore can be temporary or permanent based on the mode parameter.
+// @Description  Mark a Media Item as ignored in the database, preventing it from being processed by other parts of the application. The ignore can be temporary or permanent based on the mode parameter. Standalone images count like sets for the temporary modes, aura records the item's current ones itself.
 // @Tags         Database
 // @Accept       json
 // @Produce      json
@@ -60,8 +62,28 @@ func IgnoreItemInDB(w http.ResponseWriter, r *http.Request) {
 		})
 		httpx.SendResponse(w, ld, response)
 		return
-	} else if mode == "until-new-set-available" && currentSets == "" {
-		logAction.SetError("Missing current_sets parameter for temporary ignore mode", "current_sets is required when mode is 'until-new-set-available'", map[string]any{
+	}
+
+	// The item's standalone images, which count like sets for the temporary modes
+	saved := currentSets
+	standalone := 0
+	if mode != "always" {
+		if item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(libraryTitle, tmdbID, edition); found && item != nil {
+			if assets, Err := mediux.GetStandaloneAssets(ctx, item.Type, tmdbID, nil); Err.Message == "" {
+				ids := []string{}
+				for _, asset := range assets {
+					ids = append(ids, asset.ID)
+				}
+				standalone = len(ids)
+				saved = database.WithIgnoredStandalone(currentSets, ids)
+			} else {
+				logAction.AppendWarning("standalone_images", "Failed to get the item's standalone images: "+Err.Message)
+			}
+		}
+	}
+
+	if mode == "until-new-set-available" && currentSets == "" && standalone == 0 {
+		logAction.SetError("Missing current_sets parameter for temporary ignore mode", "current_sets is required when mode is 'until-new-set-available' and the item has no standalone images", map[string]any{
 			"mode":         mode,
 			"current_sets": currentSets,
 		})
@@ -69,7 +91,7 @@ func IgnoreItemInDB(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	Err := database.IgnoreMediaItem(ctx, tmdbID, libraryTitle, edition, mode, currentSets)
+	Err := database.IgnoreMediaItem(ctx, tmdbID, libraryTitle, edition, mode, saved)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return

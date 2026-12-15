@@ -2,6 +2,7 @@ package siloplugin
 
 import (
 	"aura/cache"
+	"aura/database"
 	autodownload "aura/download/auto"
 	"aura/logging"
 	"aura/mediaserver"
@@ -44,9 +45,9 @@ type Image struct {
 	EpisodeNumber *int      `json:"episode_number,omitempty"`
 	Language      string    `json:"language"` // Language name from MediUX, empty for textless
 	Modified      time.Time `json:"modified"`
-	SetID         string    `json:"set_id"`
-	SetTitle      string    `json:"set_title"`
-	SetType       string    `json:"set_type"`
+	SetID         string    `json:"set_id"`    // Empty for a standalone image
+	SetTitle      string    `json:"set_title"` // "Standalone image" for a standalone image
+	SetType       string    `json:"set_type"`  // standalone for a standalone image
 	Creator       string    `json:"creator"`
 	SetRank       int       `json:"set_rank"`         // 1 is the best set for the item
 	Saved         bool      `json:"saved"`            // From a saved set, with its type selected
@@ -82,6 +83,14 @@ var (
 	originalURL = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
 		return mediux.ImageURL(ctx, image, mediux.ImageQualityOriginal)
 	}
+	getStandaloneAssets = mediux.GetStandaloneAssets
+	listSavedAssets     = database.ListSavedAssets
+)
+
+// The set title and type Silo shows for a standalone image
+const (
+	standaloneTitle = "Standalone image"
+	standaloneType  = "standalone"
 )
 
 // NormalizeItemType turns Silo's series into aura's show
@@ -213,12 +222,19 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		owners = typeOwners(item, sets, claimed, order, wanted)
 	}
 
+	// The spots the item's saved standalone images own, in every library
+	savedSpots := savedAssetSpots(ctx, items)
+
 	images := []Image{}
 	for rank, set := range sets {
 		for _, image := range set.Images {
 			selected, saved := selectedBySet[set.ID]
 			saved = saved && selected.Has(image.Type)
 			if refresh && owners[image.Type] != set.ID {
+				continue
+			}
+			// On a refresh a saved standalone image keeps its spot
+			if _, owned := savedSpots[models.ImageSpot(image)]; refresh && owned {
 				continue
 			}
 			pluginImage, Err := siloImage(ctx, item, image, Image{SetID: set.ID, SetTitle: set.Title, SetType: set.Type, Creator: set.Creator, SetRank: rank + 1, Saved: saved}, refresh)
@@ -234,6 +250,39 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		}
 	}
 
+	// Standalone images come after the sets. A refresh only has the saved ones, from aura's database.
+	standalone := []models.StandaloneAsset{}
+	if refresh {
+		for _, saved := range savedSpots {
+			standalone = append(standalone, saved.StandaloneAsset)
+		}
+		slices.SortFunc(standalone, func(a, b models.StandaloneAsset) int {
+			return strings.Compare(models.ImageSpot(a.ImageFile), models.ImageSpot(b.ImageFile))
+		})
+	} else {
+		found, Err := getStandaloneAssets(ctx, item.Type, item.TMDB_ID, itemSeasons(items))
+		if Err.Message != "" {
+			logAction.AppendWarning("standalone_images", Err.Message)
+		}
+		standalone = found
+	}
+	for _, asset := range standalone {
+		if !models.MediaServerTakesImage("Silo", asset.Type) {
+			continue
+		}
+		asset.ItemTMDB_ID = item.TMDB_ID
+		saved := savedSpots[models.ImageSpot(asset.ImageFile)].ID == asset.ID
+		pluginImage, Err := siloImage(ctx, item, asset.ImageFile, Image{SetTitle: standaloneTitle, SetType: standaloneType, Creator: asset.Creator, SetRank: len(sets) + 1, Saved: saved}, refresh)
+		if Err.Message != "" {
+			if Err.Message == errSigning {
+				logAction.SetErrorFromInfo(Err)
+				return nil, Err
+			}
+			logAction.AppendWarning(asset.ID, Err.Message)
+			continue
+		}
+		images = append(images, pluginImage)
+	}
 	rankImagesByType(item, sets, images, order)
 	logAction.AppendResult("sets", len(sets))
 	logAction.AppendResult("images", len(images))
@@ -267,6 +316,7 @@ func siloImage(ctx context.Context, item models.MediaItem, image models.ImageFil
 		EpisodeNumber: image.EpisodeNumber,
 		Creator:       info.Creator,
 		Refresh:       refresh,
+		Standalone:    info.SetType == standaloneType,
 	})
 	if err != nil {
 		return Image{}, logging.LogErrorInfo{Message: errSigning, Help: err.Error()}
@@ -284,6 +334,43 @@ func siloImage(ctx context.Context, item models.MediaItem, image models.ImageFil
 	info.OriginalURL = original
 	info.DownloadPath = "/api/plugin/silo/download/" + signed
 	return info, logging.LogErrorInfo{}
+}
+
+// savedAssetSpots is the saved standalone images of the item in every library, by spot. Ones MediUX removed are left out.
+func savedAssetSpots(ctx context.Context, items []models.MediaItem) map[string]models.SavedAsset {
+	spots := map[string]models.SavedAsset{}
+	for _, item := range items {
+		edition := item.Edition
+		saved, Err := listSavedAssets(ctx, database.SavedAssetsFilter{TMDB_ID: item.TMDB_ID, LibraryTitle: item.LibraryTitle, Edition: &edition})
+		if Err.Message != "" {
+			continue
+		}
+		for _, asset := range saved {
+			spot := models.ImageSpot(asset.ImageFile)
+			if _, taken := spots[spot]; asset.Removed || taken {
+				continue
+			}
+			spots[spot] = asset
+		}
+	}
+	return spots
+}
+
+// itemSeasons is the seasons the item has in any library, nil when they aren't known
+func itemSeasons(items []models.MediaItem) map[int]bool {
+	var seasons map[int]bool
+	for _, item := range items {
+		if item.Series == nil || len(item.Series.Seasons) == 0 {
+			continue
+		}
+		if seasons == nil {
+			seasons = map[int]bool{}
+		}
+		for _, season := range item.Series.Seasons {
+			seasons[season.SeasonNumber] = true
+		}
+	}
+	return seasons
 }
 
 // rankImagesByType orders the images of a type with its own favorite creator list by that list.
@@ -305,9 +392,16 @@ func rankImagesByType(item models.MediaItem, sets []models.SetRef, images []Imag
 				kindImages = append(kindImages, image)
 			}
 		}
-		slices.SortStableFunc(kindImages, func(a, b Image) int { return rankOf[a.SetID] - rankOf[b.SetID] })
+		// Standalone images stay after the sets
+		rank := func(image Image) int {
+			if image.SetType == standaloneType {
+				return len(sets) + 1
+			}
+			return rankOf[image.SetID]
+		}
+		slices.SortStableFunc(kindImages, func(a, b Image) int { return rank(a) - rank(b) })
 		for i, place := range places {
-			kindImages[i].SetRank = rankOf[kindImages[i].SetID]
+			kindImages[i].SetRank = rank(kindImages[i])
 			images[place] = kindImages[i]
 		}
 	}

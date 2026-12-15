@@ -2,6 +2,7 @@ import type { CollectionItem } from "@/app/collections/page";
 
 import type { MediaItem, SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { BaseSetInfo, CollectionItemImageFile, ImageFile, SetSummary } from "@/types/media-and-posters/sets";
+import type { QueuedAsset } from "@/types/media-and-posters/standalone";
 import type { TYPE_DB_SET_TYPE_OPTIONS } from "@/types/ui-options";
 
 // What is used to save a record into the database
@@ -20,6 +21,8 @@ export interface DBSavedItem {
     collection_id?: string; // The TMDB collection
   };
   retry?: { number: number; manual: boolean }; // Set when the job retries a failed download, source is still what added it
+  assets?: QueuedAsset[]; // Standalone images, each for its own spot
+  keep_assets?: boolean; // The sets skip the spots that have a saved standalone image
 }
 
 export interface DBPosterSetDetail extends PosterSet {

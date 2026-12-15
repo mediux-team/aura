@@ -272,6 +272,12 @@ func (s *SQliteDB) DeleteMediaItemAndIgnoredStatus(ctx context.Context, tmdbID, 
 		return *logAction.Error
 	}
 
+	// The item's saved standalone images
+	if _, err = tx.ExecContext(ctx, `DELETE FROM SavedAssets WHERE tmdb_id = ? AND library_title = ? AND edition = ?`, tmdbID, libraryTitle, edition); err != nil {
+		logAction.SetError("Failed to delete from SavedAssets", "", map[string]any{"error": err.Error()})
+		return *logAction.Error
+	}
+
 	// Delete from MediaItems (cascades to related tables)
 	_, err = tx.ExecContext(ctx, `
         DELETE FROM MediaItems WHERE tmdb_id = ? AND library_title = ? AND edition = ?

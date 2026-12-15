@@ -43,12 +43,13 @@ func (s *SQliteDB) GetTempIgnoredItems(ctx context.Context) (items []models.Medi
 
 		// Get the Media Item from the cache
 		cachedItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(libraryTitle, tmdbID, edition)
+		// Not on the media server, Check for Media Item Changes clears its ignore, or removes it with its saved sets
 		if !found {
-			logging.Event(ctx, logging.LevelWarn, "Temp ignored item not found in cache", map[string]any{"tmdb_id": tmdbID, "library_title": libraryTitle})
+			logging.Event(ctx, logging.LevelDebug, "Temp ignored item isn't on the media server, skipped", map[string]any{"tmdb_id": tmdbID, "library_title": libraryTitle})
 			continue
 		}
 		cachedItem.IgnoredMode = mode
-		cachedItem.IgnoredSets = strings.Split(currentSets, ",")
+		cachedItem.IgnoredSets, cachedItem.IgnoredStandalone, cachedItem.IgnoredStandaloneRecorded = splitIgnored(currentSets)
 		items = append(items, *cachedItem)
 	}
 	if err := rows.Err(); err != nil {
@@ -59,6 +60,42 @@ func (s *SQliteDB) GetTempIgnoredItems(ctx context.Context) (items []models.Medi
 	}
 
 	return items, Err
+}
+
+// standalonePrefix marks a standalone image ID in an ignored item's current_sets, after its set IDs
+const standalonePrefix = "standalone:"
+
+// WithIgnoredStandalone adds the item's standalone image IDs to its set IDs, for an ignore until a new set.
+// The prefix is saved even without any, so it's known they were recorded.
+func WithIgnoredStandalone(currentSets string, standaloneIDs []string) string {
+	parts := []string{}
+	if currentSets != "" {
+		parts = append(parts, currentSets)
+	}
+	parts = append(parts, standalonePrefix)
+	for _, id := range standaloneIDs {
+		parts = append(parts, standalonePrefix+id)
+	}
+	return strings.Join(parts, ",")
+}
+
+// splitIgnored is an ignored item's set IDs and standalone image IDs. recorded is false for items ignored before 1.1.0.
+func splitIgnored(currentSets string) (sets, standalone []string, recorded bool) {
+	sets = []string{}
+	standalone = []string{}
+	for part := range strings.SplitSeq(currentSets, ",") {
+		id, isStandalone := strings.CutPrefix(part, standalonePrefix)
+		switch {
+		case isStandalone:
+			recorded = true
+			if id != "" {
+				standalone = append(standalone, id)
+			}
+		case part != "":
+			sets = append(sets, part)
+		}
+	}
+	return sets, standalone, recorded
 }
 
 func (s *SQliteDB) IgnoreMediaItem(ctx context.Context, tmdbID, libraryTitle, edition, mode, currentSets string) (Err logging.LogErrorInfo) {

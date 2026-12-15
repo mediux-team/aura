@@ -73,6 +73,7 @@ type MediaItemDetailsProps = {
   ignoredMode?: string;
   onIgnoreChange?: (ignored: boolean, mode: string) => void; // The ignore status was changed here
   currentSetsAvailable?: string[];
+  hasStandaloneImages?: boolean; // Standalone images count like sets for the temporary ignores
   newCollection?: NewCollection; // The collection a collection set can create, when the media server doesn't have it
   onCollectionCreated?: (collection: CollectionItem) => void;
   collectionsToAddTo?: CollectionToAddTo[]; // The collections you have for the movie's TMDB collection that don't have it
@@ -92,6 +93,7 @@ export function MediaItemDetails({
   ignoredMode,
   onIgnoreChange,
   currentSetsAvailable = [],
+  hasStandaloneImages = false,
   newCollection,
   onCollectionCreated,
   collectionsToAddTo = [],
@@ -241,9 +243,9 @@ export function MediaItemDetails({
     if (ignoreMode === "always") {
       toastMessage = `Will always ignore '${title}'`;
     } else if (ignoreMode === "until-set-available") {
-      toastMessage = `Will ignore '${title}' until a set is available`;
+      toastMessage = `Will ignore '${title}' until a set or standalone image is available`;
     } else if (ignoreMode === "until-new-set-available") {
-      toastMessage = `Will ignore '${title}' until a new set is available`;
+      toastMessage = `Will ignore '${title}' until a new set or standalone image is available`;
     }
     toast.success(toastMessage);
   };
@@ -621,7 +623,7 @@ export function MediaItemDetails({
                         Always Ignore
                       </DropdownMenuItem>
 
-                      {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && (
+                      {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && !hasStandaloneImages && (
                         <DropdownMenuItem
                           className="cursor-pointer text-orange-500 focus:text-orange-800"
                           onSelect={() => {
@@ -633,7 +635,7 @@ export function MediaItemDetails({
                         </DropdownMenuItem>
                       )}
 
-                      {currentSetsAvailable.length > 0 && (
+                      {(currentSetsAvailable.length > 0 || hasStandaloneImages) && (
                         <DropdownMenuItem
                           className="cursor-pointer text-yellow-500 focus:text-yellow-800"
                           onSelect={() => {

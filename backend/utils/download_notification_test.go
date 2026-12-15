@@ -176,14 +176,32 @@ func TestTemplateVarsNewSetsAvailableForIgnoredItems(t *testing.T) {
 		seven = append(seven, set(fmt.Sprintf("creator%d", i)))
 	}
 
-	vars := TemplateVars_NewSetsAvailableForIgnoredItems(item, one, false)
+	vars := TemplateVars_NewSetsAvailableForIgnoredItems(item, one, nil, false)
 	if vars["ReasonTitle"] != "Sets Now Available" || vars["Reason"] != "Dune now has 1 set on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nSet:\n- Dune Set by r3draid3r04" {
 		t.Errorf("until a set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
-	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, seven, true)
+	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, seven, nil, true)
 	if vars["ReasonTitle"] != "New Sets Available" || !strings.HasPrefix(vars["Reason"], "Dune has 7 new sets on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Sets:\n- Dune Set by creator0") ||
 		!strings.HasSuffix(vars["Reason"], "- Dune Set by creator4\n- and 2 more") {
 		t.Errorf("until a new set = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+
+	// Standalone images, on their own and with a set
+	season := 2
+	standalone := []models.StandaloneAsset{
+		{ImageFile: models.ImageFile{ID: "a", Type: "poster"}, Creator: "xmoosex"},
+		{ImageFile: models.ImageFile{ID: "b", Type: "season_poster", SeasonNumber: &season}, Creator: "xmoosex"},
+		{ImageFile: models.ImageFile{ID: "c", Type: "backdrop"}, Creator: "solea"},
+	}
+	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, nil, standalone, false)
+	if vars["ReasonTitle"] != "Standalone Images Now Available" || vars["StandaloneCount"] != "3" ||
+		vars["Reason"] != "Dune now has 3 standalone images on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nStandalone Images:\n- Poster and Season 02 Poster by xmoosex\n- Backdrop by solea" {
+		t.Errorf("standalone only = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, one, standalone[2:], true)
+	if vars["ReasonTitle"] != "New Sets and Standalone Images Available" ||
+		vars["Reason"] != "Dune has 1 new set and 1 new standalone image on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Set:\n- Dune Set by r3draid3r04\n\nNew Standalone Image:\n- Backdrop by solea" {
+		t.Errorf("both = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
 

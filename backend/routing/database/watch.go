@@ -17,7 +17,7 @@ type watchItemResponse struct {
 
 // WatchItemInDB godoc
 // @Summary      Notify on New Sets
-// @Description  Notify about an item's new sets on MediUX. The sets it has now aren't new, and the Check Items for New Sets job notifies about each new set once.
+// @Description  Notify about an item's new sets on MediUX. The sets it has now aren't new, and the Check Items for New Sets/Images job notifies about each new set once.
 // @Tags         Database
 // @Accept       json
 // @Produce      json

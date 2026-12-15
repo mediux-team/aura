@@ -3,7 +3,8 @@
 ### Added
 
 - Added support for the following images types: Logo, Square Art, Thumb and Season Backdrop.
-- Added ability to Edit a Saved Collection
+- Added ability to Edit a Saved Collection.
+- Added support for standalone images (not part of a set) to be downloaded and saved. They show up on the Media Item page after the Sets and in Saved Items > Standalone.
 
 ### Updated
 

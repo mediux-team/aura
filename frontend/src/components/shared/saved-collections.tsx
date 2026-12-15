@@ -88,7 +88,7 @@ const IMAGE_LABELS: Record<string, string> = {
 const sameCollection = (a: SavedCollection, b: SavedCollection) =>
   a.library_title === b.library_title && a.collection_title === b.collection_title;
 
-// The Bulk Edit actions, grouped like the Saved Sets tab ones
+// The Bulk Edit actions, grouped like the Sets tab ones
 const BULK_ACTION_GROUPS: { group: string; actions: { value: CollectionsBulkAction | "delete"; label: string }[] }[] = [
   {
     group: "Autodownload",

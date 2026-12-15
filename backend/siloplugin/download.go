@@ -9,6 +9,7 @@ import (
 	"aura/models"
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 )
 
@@ -48,8 +49,70 @@ func QueueInBackground(token DownloadToken, options QueueOptions) {
 		logAction := ld.AddAction(fmt.Sprintf("Queue Set %s for %s %s", token.SetID, token.ItemType, token.TMDB_ID), logging.LevelInfo)
 		ctx = logging.WithCurrentAction(ctx, logAction)
 		defer ld.Log()
+		if token.Standalone {
+			QueueAssetForDownload(ctx, token, options)
+			return
+		}
 		QueueSetForDownload(ctx, token, options)
 	}()
+}
+
+// QueueAssetForDownload saves a standalone image you picked in Silo for its spot, through the Download Queue, for each library item.
+// On a refresh Silo only gets the saved standalone images, so there's nothing to save.
+func QueueAssetForDownload(ctx context.Context, token DownloadToken, options QueueOptions) (queued int) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo Plugin: Queueing the Standalone Image", logging.LevelDebug)
+	defer logAction.Complete()
+	if token.Refresh {
+		logAction.AppendResult("skipped", "the standalone image is already saved")
+		return 0
+	}
+
+	queueMu.Lock()
+	defer queueMu.Unlock()
+
+	items := libraryItems(token.TMDB_ID, NormalizeItemType(token.ItemType))
+	if len(items) == 0 {
+		logAction.AppendResult("skipped", "the item isn't in aura's libraries")
+		return 0
+	}
+
+	// The image's latest details, with its episode's title, from the item's standalone images
+	var seasons map[int]bool
+	if token.SeasonNumber != nil {
+		seasons = map[int]bool{*token.SeasonNumber: true}
+	}
+	found, Err := getStandaloneAssets(ctx, items[0].Type, token.TMDB_ID, seasons)
+	if Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return 0
+	}
+	index := slices.IndexFunc(found, func(asset models.StandaloneAsset) bool { return asset.ID == token.ImageID })
+	if index < 0 {
+		logAction.SetError(fmt.Sprintf("Image %s isn't one of the item's standalone images on MediUX", token.ImageID), "", nil)
+		return 0
+	}
+	asset := found[index]
+	asset.ItemTMDB_ID = token.TMDB_ID
+
+	for _, item := range items {
+		key := itemKey(item)
+		if item.IgnoredInDB {
+			logAction.AppendResult(key, "ignored")
+			continue
+		}
+		Err := addToQueue(ctx, models.DBSavedItem{
+			MediaItem: item,
+			Assets:    []models.QueuedAsset{{StandaloneAsset: asset, AutoDownload: options.AutoDownload}},
+			Source:    models.SourceSiloPlugin,
+		})
+		if Err.Message != "" {
+			logAction.AppendWarning(key, Err.Message)
+			continue
+		}
+		queued++
+		logAction.AppendResult(key, fmt.Sprintf("queued the standalone image by %s", asset.Creator))
+	}
+	return queued
 }
 
 // QueueSetForDownload saves the used image's type from the token's set, through the Download Queue, for each library item.

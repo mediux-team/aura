@@ -19,6 +19,7 @@ var (
 type plexRefreshBatch struct {
 	item      models.MediaItem
 	sets      []models.DBPosterSetDetail
+	assets    []models.QueuedAsset
 	refreshes int
 	started   time.Time
 	timer     *time.Timer
@@ -32,8 +33,8 @@ var plexRefreshBatches = struct {
 // Set in tests, false queues each item's refreshes only when flushPlexRefreshBatches is called
 var plexRefreshBatchTimers = true
 
-// batchPlexRefresh adds a refresh's saved images to the item's batch
-func batchPlexRefresh(item models.MediaItem, updates []models.DBPosterSetDetail) {
+// batchPlexRefresh adds a refresh's saved images, and saved standalone images, to the item's batch
+func batchPlexRefresh(item models.MediaItem, updates []models.DBPosterSetDetail, assets ...models.QueuedAsset) {
 	key := item.TMDB_ID + "|" + item.LibraryTitle + "|" + item.Edition
 	plexRefreshBatches.Lock()
 	defer plexRefreshBatches.Unlock()
@@ -55,6 +56,12 @@ func batchPlexRefresh(item models.MediaItem, updates []models.DBPosterSetDetail)
 			if !slices.ContainsFunc(batch.sets[i].OnlyImages, func(queued models.QueuedImage) bool { return queued.ID == image.ID }) {
 				batch.sets[i].OnlyImages = append(batch.sets[i].OnlyImages, image)
 			}
+		}
+	}
+
+	for _, asset := range assets {
+		if !slices.ContainsFunc(batch.assets, func(queued models.QueuedAsset) bool { return queued.ID == asset.ID }) {
+			batch.assets = append(batch.assets, asset)
 		}
 	}
 
@@ -86,14 +93,14 @@ func queuePlexRefreshBatch(key string, batch *plexRefreshBatch) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()
 
-	images := 0
+	images := len(batch.assets)
 	for _, set := range batch.sets {
 		images += len(set.OnlyImages)
 	}
 	logAction.AppendResult("refreshes", batch.refreshes)
 	logAction.AppendResult("sets_queued", len(batch.sets))
 	logAction.AppendResult("images_queued", images)
-	if Err := addToQueue(ctx, models.DBSavedItem{MediaItem: batch.item, PosterSets: batch.sets, Source: models.SourcePlexRefresh}); Err.Message != "" {
+	if Err := addToQueue(ctx, models.DBSavedItem{MediaItem: batch.item, PosterSets: batch.sets, Assets: batch.assets, Source: models.SourcePlexRefresh}); Err.Message != "" {
 		logAction.SetError("Failed to add the saved images to the Download Queue", Err.Message, nil)
 		return
 	}

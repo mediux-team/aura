@@ -187,6 +187,18 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Bulk Edit Saved Collections",
 		Section: "DATABASE",
 	},
+	"GET:/api/db/assets": {
+		Label:   "Get Saved Standalone Images",
+		Section: "DATABASE",
+	},
+	"PATCH:/api/db/assets": {
+		Label:   "Update Saved Standalone Images",
+		Section: "DATABASE",
+	},
+	"POST:/api/db/assets/delete": {
+		Label:   "Delete Saved Standalone Images",
+		Section: "DATABASE",
+	},
 	"PATCH:/api/db/collections/types": {
 		Label:   "Change Saved Collection Image Types",
 		Section: "DATABASE",
@@ -491,6 +503,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 	"GET:/api/mediux/sets/item": {
 		Label:   "Get Mediux Item Sets",
+		Section: "MEDIUX",
+	},
+	"GET:/api/mediux/standalone/item": {
+		Label:   "Get Mediux Item Standalone Images",
 		Section: "MEDIUX",
 	},
 	"GET:/api/mediux/sets/creator": {

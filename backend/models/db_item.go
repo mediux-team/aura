@@ -17,6 +17,10 @@ type DBSavedItem struct {
 	CollectionImages *QueuedCollectionImages `json:"collection_images,omitempty"`
 	// Set when the job retries a failed download, Source is still what added the download
 	Retry *RetryInfo `json:"retry,omitempty"`
+	// Standalone images, each saved for its own spot
+	Assets []QueuedAsset `json:"assets,omitempty"`
+	// A download from the Download Window keeps the saved standalone images in the spots its sets download, instead of replacing them
+	KeepAssets bool `json:"keep_assets,omitempty"`
 }
 
 // RetryInfo is which retry of a failed download a job is
@@ -49,9 +53,9 @@ func (item DBSavedItem) HasCollectionImages() bool {
 	return item.CollectionImages != nil && len(item.CollectionImages.Images) > 0
 }
 
-// IsCollectionOnly reports whether the item only has collection images to apply, and no sets
+// IsCollectionOnly reports whether the item only has collection images to apply, and no sets or standalone images
 func (item DBSavedItem) IsCollectionOnly() bool {
-	return len(item.PosterSets) == 0 && item.HasCollectionImages()
+	return len(item.PosterSets) == 0 && len(item.Assets) == 0 && item.HasCollectionImages()
 }
 
 // QueueEntry returns the TMDB ID, library, edition and title the Download Queue lists the item by.
@@ -129,6 +133,8 @@ type QueuedImage struct {
 	ReasonTitle string   `json:"reason_title,omitempty"`
 	Reason      string   `json:"reason,omitempty"`
 	Changes     []string `json:"changes,omitempty"` // What changed on the media server, like "file path", for the notification
+	// The set's image changed on MediUX, so a saved standalone image in its spot is kept instead of applied again
+	SetChange bool `json:"set_change,omitempty"`
 }
 
 // Downloads reports whether a Download Queue job downloads the image, which is every image unless OnlyImages lists some

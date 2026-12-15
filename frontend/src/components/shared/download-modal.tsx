@@ -1,11 +1,13 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
+import { formatImageTypeLabels } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { upsertSavedSets } from "@/helper/media-item-update-saved-sets";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { AddNewItemToDB } from "@/services/database/add";
 import type { DownloadResult } from "@/services/database/add";
+import { GetSavedAssets } from "@/services/database/saved-assets";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { type DownloadWindowResult, SubmitDownloadWindow } from "@/services/downloads/window-submit";
@@ -72,6 +74,7 @@ import type {
   NewCollection,
   SetSummary,
 } from "@/types/media-and-posters/sets";
+import { type SavedAsset, imageSpot } from "@/types/media-and-posters/standalone";
 import {
   DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
   DOWNLOAD_IMAGE_TYPE_OPTIONS,
@@ -471,6 +474,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // The saved items are kept from when the window opened, so they don't vanish as they download.
   const canHideSaved = baseSetInfo.type === "boxset";
   const [hideSaved, setHideSaved] = useState(false);
+  // The saved standalone images, and the items that keep theirs instead of the set's images
+  const [savedAssets, setSavedAssets] = useState<SavedAsset[]>([]);
+  const [keepAssets, setKeepAssets] = useState<Record<string, boolean>>({});
   const [savedAtOpen, setSavedAtOpen] = useState<Set<string>>(new Set());
   const savedFromCreator = (item: FormItemDisplay) =>
     !!item.MediaItem.db_saved_sets?.some(
@@ -1327,6 +1333,23 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       else downloadedElsewhere.push({ set, labels: [label] });
     }
 
+    // The saved standalone images in spots this set's selected types replace
+    const itemKey = getItemFormKey(item.MediaItem);
+    const selectedTypes: string[] = watchSelectedOptions?.[itemKey]?.types ?? [];
+    const setSpots = new Set(
+      item.Set.images
+        .filter((img) => img.item_tmdb_id === item.MediaItem.tmdb_id && selectedTypes.includes(img.type))
+        .map(imageSpot)
+    );
+    const standaloneInSpots = savedAssets.filter(
+      (asset) =>
+        !asset.removed &&
+        asset.tmdb_id === item.MediaItem.tmdb_id &&
+        asset.library_title === item.MediaItem.library_title &&
+        asset.edition === (item.MediaItem.edition ?? "") &&
+        setSpots.has(imageSpot(asset))
+    );
+
     // Calculate whether the item is already in the database
     const isInDatabase =
       (item.MediaItem && item.MediaItem.db_saved_sets && item.MediaItem.db_saved_sets.length > 0) || false;
@@ -1534,6 +1557,35 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 </div>
               )}
 
+              {/* Saved standalone images this set would replace */}
+              {standaloneInSpots.length > 0 && !field.value?.addToDBOnly && (
+                <div className="flex flex-col gap-2 rounded-lg border border-amber-300/40 bg-amber-300/5 p-3">
+                  <p className="flex items-start gap-1.5 text-xs text-amber-300">
+                    <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      Standalone {makePlural(standaloneInSpots.length, "image")} saved for{" "}
+                      {formatImageTypeLabels(
+                        standaloneInSpots.map((asset) => ({
+                          image_type: asset.type,
+                          season_number: asset.season_number,
+                          episode_number: asset.episode_number,
+                        }))
+                      ).join(", ")}
+                      . This set replaces {standaloneInSpots.length === 1 ? "it" : "them"} unless you keep{" "}
+                      {standaloneInSpots.length === 1 ? "it" : "them"}.
+                    </span>
+                  </p>
+                  <SettingSwitch
+                    label="Keep Standalone Images"
+                    description="Keep the standalone images in their spots, this set downloads the rest"
+                    compact={compact}
+                    checked={keepAssets[itemKey] ?? false}
+                    disabled={optionsDisabled}
+                    onCheckedChange={(checked) => setKeepAssets((prev) => ({ ...prev, [itemKey]: checked }))}
+                  />
+                </div>
+              )}
+
               {/* Settings */}
               <div className="flex flex-col gap-3 border-t border-border pt-4">
                 <SettingSwitch
@@ -1608,6 +1660,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             to_delete: false,
           },
         ],
+        keep_assets: keepAssets[getItemFormKey(item.MediaItem)] || undefined,
       },
     };
   };
@@ -1875,6 +1928,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
           setPickedCollectionKey(null);
           setHideSaved(hideSavedDefault);
+          setKeepAssets({});
+          const onlyItem = allFormItems.length === 1 ? allFormItems[0].MediaItem : undefined;
+          void GetSavedAssets(onlyItem).then((resp) => setSavedAssets(resp.data?.assets ?? []));
           setSavedAtOpen(new Set(allFormItems.filter(savedFromCreator).map((item) => getItemFormKey(item.MediaItem))));
           setHideHigherRanked(hideHigherRankedDefault);
           setHigherRankedAtOpen(

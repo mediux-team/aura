@@ -34,6 +34,7 @@ import { NoSetsMessage } from "@/components/shared/no-sets-message";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
+import { StandaloneImages } from "@/components/shared/standalone-images";
 import { Button } from "@/components/ui/button";
 
 import { cn } from "@/lib/cn";
@@ -73,6 +74,7 @@ const MediaItemPage = () => {
 
   // Main Media Item States
   const [mediaItem, setMediaItem] = useState<MediaItem | null>(null);
+  const [standaloneCount, setStandaloneCount] = useState(0);
   const [otherLibraryMediaItems, setOtherLibraryMediaItems] = useState<MediaItem[]>([]);
   const existsInOtherSections = otherLibraryMediaItems[0] ?? null;
 
@@ -743,6 +745,7 @@ const MediaItemPage = () => {
               setIgnoredMode(mode);
             }}
             currentSetsAvailable={posterSets?.map((set) => set.id) || []}
+            hasStandaloneImages={standaloneCount > 0}
             newCollection={posterSets?.find((set) => set.new_collection)?.new_collection}
             onCollectionCreated={(collection) =>
               // The collection sets now apply their images to it
@@ -1014,6 +1017,11 @@ const MediaItemPage = () => {
                 </div>
               )}
             </>
+          )}
+
+          {/* Images that aren't in a set, after the sets */}
+          {!isLoading && !hasError && !withoutTMDB && mediaItem.tmdb_id && (
+            <StandaloneImages mediaItem={mediaItem} onLoaded={setStandaloneCount} />
           )}
         </div>
       </div>

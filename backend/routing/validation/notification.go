@@ -538,11 +538,20 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 				ID: fmt.Sprintf("%d", 7917+i), Title: "Game of Thrones (2011) Set", Type: "show", Creator: creator,
 			}}})
 		}
+		// Then standalone images, on their own and with sets
+		season := 2
+		sampleStandalone := []models.StandaloneAsset{
+			{ImageFile: models.ImageFile{ID: "s1", Type: "poster"}, Creator: "willtong93"},
+			{ImageFile: models.ImageFile{ID: "s2", Type: "season_poster", SeasonNumber: &season}, Creator: "willtong93"},
+			{ImageFile: models.ImageFile{ID: "s3", Type: "backdrop"}, Creator: "solea"},
+		}
 		for _, newSets := range []bool{false, true} {
 			for _, sets := range [][]models.SetRef{sampleSets[:1], sampleSets} {
 				msg := mediaserver.NewSetsMessage(item, sets)
-				add(msg, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, sets, newSets), "", samplePosterID)
+				add(msg, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, sets, nil, newSets), "", samplePosterID)
 			}
+			add(mediaserver.NewSetsMessage(item, nil), utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, nil, sampleStandalone, newSets), "", samplePosterID)
+			add(mediaserver.NewSetsMessage(item, sampleSets[:1]), utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, sampleSets[:1], sampleStandalone[:1], newSets), "", samplePosterID)
 		}
 	case config.TemplateTypeNewSetsAvailableForSavedItems:
 		// 1 new set and more than are listed, with one saved set, then two

@@ -27,7 +27,7 @@ export const SAVED_COLLECTION_TYPE_OPTIONS = [
   { value: "collection_square_art", label: "Square Art" },
 ];
 
-// FilterSavedCollections is the Sort & Filter panel of the Saved Collections tab
+// FilterSavedCollections is the Sort & Filter panel of the Collections tab
 export function FilterSavedCollections({ libraries, creators }: { libraries: string[]; creators: string[] }) {
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
   const {

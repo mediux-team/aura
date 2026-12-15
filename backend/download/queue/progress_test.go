@@ -8,6 +8,11 @@ import (
 	"testing"
 )
 
+// countJobImages counts the images a job downloads when the item has no saved standalone images
+func countJobImages(queueItem models.DBSavedItem) int {
+	return len(jobImages(queueItem, planSetImages(queueItem, nil), queueItem.Assets))
+}
+
 func TestCountJobImages(t *testing.T) {
 	season := func(n int) *int { return &n }
 	item := models.DBSavedItem{
@@ -41,6 +46,12 @@ func TestCountJobImages(t *testing.T) {
 	}
 	if got := countJobImages(models.DBSavedItem{CollectionImages: item.CollectionImages}); got != 2 {
 		t.Errorf("countJobImages with only collection images = %d, want 2", got)
+	}
+
+	// A standalone image for season 1's poster takes the set's spot
+	item.Assets = []models.QueuedAsset{{StandaloneAsset: models.StandaloneAsset{ImageFile: models.ImageFile{ID: "a", Type: "season_poster", SeasonNumber: season(1)}}}}
+	if got := countJobImages(item); got != 4 {
+		t.Errorf("countJobImages with a standalone image = %d, want 4", got)
 	}
 }
 

@@ -65,6 +65,7 @@ type ImageFileWithReason struct {
 	ReasonTitle string
 	Reason      string
 	Changes     []string // What changed on the media server, like "file path"
+	SetChange   bool     // The set's image changed on MediUX
 }
 
 func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
@@ -93,6 +94,8 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 
 	// The saved collections' own images
 	CheckSavedCollections(ctx, nil, models.SourceAutoDownload)
+	// The saved standalone images
+	CheckSavedAssets(ctx, models.SourceAutoDownload)
 	return logging.LogErrorInfo{}
 }
 
@@ -368,6 +371,7 @@ func queuedUpdate(dbSet models.DBPosterSetDetail, latest models.PosterSet, image
 			ReasonTitle: image.ReasonTitle,
 			Reason:      image.Reason,
 			Changes:     image.Changes,
+			SetChange:   image.SetChange,
 		})
 	}
 	return update
@@ -532,6 +536,7 @@ func checkImageDates(
 			ImageFile:   image,
 			ReasonTitle: "New Image in Set",
 			Reason:      check.Reason,
+			SetChange:   true,
 		})
 		return
 	}
@@ -553,6 +558,7 @@ func checkImageDates(
 			ImageFile:   image,
 			ReasonTitle: "Image Updated",
 			Reason:      check.Reason,
+			SetChange:   true,
 		})
 		return
 	} else if image.Modified.After(dbSet.LastDownloaded) {
@@ -567,6 +573,7 @@ func checkImageDates(
 			ImageFile:   image,
 			ReasonTitle: "Image Updated Since Last Download",
 			Reason:      check.Reason,
+			SetChange:   true,
 		})
 		return
 	}

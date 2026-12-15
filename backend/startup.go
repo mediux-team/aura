@@ -290,7 +290,7 @@ func startJobs() {
 		"Check for Media Item Changes":        jobs.StartCheckForMediaItemChangesJob,
 		"Check for New Media Items":           jobs.StartCheckForNewMediaItemsJob,
 		"Upgrade Saved Sets":                  jobs.StartUpgradeSavedSetsJob,
-		"Check Items for New Sets":            jobs.StartHandleTempIgnoredItemsJob,
+		"Check Items for New Sets/Images":     jobs.StartHandleTempIgnoredItemsJob,
 		"Backup Database":                     jobs.StartBackupDatabaseJob,
 		"Check MediUX for Updated Sets":       jobs.StartCheckMediuxForUpdatedSetsJob,
 	} {

@@ -122,22 +122,53 @@ func TemplateVars_Autodownload(mediaItem models.MediaItem, setItem models.DBPost
 
 // TemplateVars_NewSetsAvailableForIgnoredItems is the variables of an ignored item that has sets now.
 // sets is every set, or only the new ones when newSets is true.
-func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, sets []models.SetRef, newSets bool) map[string]string {
-	count := countText(len(sets), "set", "sets")
-	title := "Sets Now Available"
-	reason := fmt.Sprintf("%s now has %s on MediUX. You ignored it until a set was available, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
-	listTitle := "Sets"
+func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, sets []models.SetRef, standalone []models.StandaloneAsset, newSets bool) map[string]string {
+	newWord := ""
 	if newSets {
-		count = countText(len(sets), "new set", "new sets")
-		title = "New Sets Available"
-		reason = fmt.Sprintf("%s has %s on MediUX since you ignored it, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
-		listTitle = "New Sets"
+		newWord = "new "
 	}
-	if len(sets) == 1 {
-		listTitle = strings.TrimSuffix(listTitle, "s")
+	// Sets, standalone images, or both
+	counts := []string{}
+	if len(sets) > 0 || len(standalone) == 0 {
+		counts = append(counts, countText(len(sets), newWord+"set", newWord+"sets"))
+	}
+	if len(standalone) > 0 {
+		counts = append(counts, countText(len(standalone), newWord+"standalone image", newWord+"standalone images"))
+	}
+	count := strings.Join(counts, " and ")
+	what := "Sets"
+	switch {
+	case len(sets) == 0 && len(standalone) > 0:
+		what = "Standalone Images"
+	case len(standalone) > 0:
+		what = "Sets and Standalone Images"
+	}
+
+	title := what + " Now Available"
+	reason := fmt.Sprintf("%s now has %s on MediUX. You ignored it until a set was available, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
+	if newSets {
+		title = "New " + what + " Available"
+		reason = fmt.Sprintf("%s has %s on MediUX since you ignored it, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
 	}
 	if len(sets) > 0 {
+		listTitle := "Sets"
+		if newSets {
+			listTitle = "New Sets"
+		}
+		if len(sets) == 1 {
+			listTitle = strings.TrimSuffix(listTitle, "s")
+		}
 		reason += "\n\n" + listTitle + ":\n" + bulletList(setList(sets, ignoredItemSetsListed))
+	}
+	if len(standalone) > 0 {
+		listTitle := "Standalone Images"
+		if newSets {
+			listTitle = "New Standalone Images"
+		}
+		if len(standalone) == 1 {
+			listTitle = strings.TrimSuffix(listTitle, "s")
+		}
+		reason += "\n\n" + listTitle + ":\n" + bulletList(standaloneList(standalone, ignoredItemSetsListed))
 	}
 	return MergeTemplateVars(
 		BaseTemplateVars(),
@@ -149,6 +180,7 @@ func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, se
 			"MediaItemRatingKey":    mediaItem.RatingKey,
 			"MediaItemType":         mediaItem.Type,
 			"SetCount":              fmt.Sprintf("%d", len(sets)),
+			"StandaloneCount":       fmt.Sprintf("%d", len(standalone)),
 			"SetCountText":          count,
 			"ReasonTitle":           title,
 			"Reason":                reason,
@@ -158,6 +190,26 @@ func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, se
 
 // ignoredItemSetsListed is how many sets an ignored item's notification lists
 const ignoredItemSetsListed = 5
+
+// standaloneList is "Poster and Backdrop by creator" for each creator's standalone images, up to limit creators, then "and 3 more"
+func standaloneList(standalone []models.StandaloneAsset, limit int) []string {
+	creators := []string{}
+	names := map[string][]string{}
+	for _, asset := range standalone {
+		if _, found := names[asset.Creator]; !found {
+			creators = append(creators, asset.Creator)
+		}
+		names[asset.Creator] = append(names[asset.Creator], GetFileDownloadName("", asset.ImageFile))
+	}
+	lines := []string{}
+	for _, creator := range creators[:min(len(creators), limit)] {
+		lines = append(lines, fmt.Sprintf("%s by %s", joinNames(names[creator]), creator))
+	}
+	if len(creators) > limit {
+		lines = append(lines, fmt.Sprintf("and %d more", len(creators)-limit))
+	}
+	return lines
+}
 
 // setList is "Title by creator" for each set, up to limit, then "and 3 more"
 func setList(sets []models.SetRef, limit int) []string {

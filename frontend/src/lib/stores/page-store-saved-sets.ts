@@ -13,9 +13,9 @@ import type {
 } from "@/types/ui-options";
 
 interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
-  // The Saved Sets or Saved Collections tab
-  tab: "sets" | "collections";
-  setTab: (tab: "sets" | "collections") => void;
+  // The Sets, Collections or Standalone tab
+  tab: "sets" | "collections" | "standalone";
+  setTab: (tab: "sets" | "collections" | "standalone") => void;
 
   // View Store
   viewOption: TYPE_SAVED_SET_VIEW_TYPE_OPTIONS;

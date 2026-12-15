@@ -9,13 +9,13 @@ import { Aside } from "@astrojs/starlight/components";
 
 ![The Saved Items page](../../../assets/screenshots/saved_sets_page.png)
 
-Every set you download is saved here, on the **Saved Sets** tab. aura uses your saved sets to keep your images up to date: the **Auto Download** and **Check MediUX for Updated Sets** jobs check them for new and updated images, and the **Sonarr webhook** and **Plex websocket listener** use them to apply images again.
+Every set you download is saved here, on the **Sets** tab. aura uses your saved sets to keep your images up to date: the **Auto Download** and **Check MediUX for Updated Sets** jobs check them for new and updated images, and the **Sonarr webhook** and **Plex websocket listener** use them to apply images again.
 
 Each movie or show can have more than one saved set, for example the poster from one set and the titlecards from another.
 
 ## Saved Collections
 
-The **Saved Collections** tab lists the collections whose own **Collection Poster** or **Collection Backdrop** you've downloaded, from a collection set on the [Collections](/aura/how-to-use/collections/), Media Item or Creator pages. Each collection shows its poster from your media server, the sets its images are from, and when it was last downloaded. The Collections page marks these collections **Saved**.
+The **Collections** tab lists the collections whose own poster, backdrop, logo or square art you've downloaded, from a collection set on the [Collections](/aura/how-to-use/collections/), Media Item or Creator pages. Each collection shows its poster from your media server, the sets its images are from, and when it was last downloaded. The Collections page marks these collections **Saved**.
 
 Open a collection's menu to:
 
@@ -38,6 +38,15 @@ Collections downloaded before this tab existed are saved from your download stat
 - **Libraries**, **Image types** (**Poster** or **Backdrop**), **Auto-download**, **On the media server** and **Creators**.
 
 The search bar filters the collections by title.
+
+## Standalone
+
+The **Standalone** tab lists the items you've saved [standalone images](/aura/how-to-use/media-item/#standalone-images) for, with each image's spot and creator, and when they were last downloaded. Open an item's menu to:
+
+- Turn **Auto Download** on or off for its standalone images. When it's on, the **Auto Download** job downloads an image again when the creator updates it on MediUX, or replaces it with a new one for the same spot.
+- **Delete** removes the standalone images from your saved items. They stay on your media server, and your sets can use their spots again.
+
+A warning icon means MediUX no longer has one of the images. The applied image stays on your media server.
 
 ## Views
 

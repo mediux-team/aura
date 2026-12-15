@@ -12,9 +12,9 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyHandleTempIgnoredItems)(&result)
-	ctx, ld := logging.CreateLoggingContext(ctx, "Check Items for New Sets")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Check Items for New Sets/Images")
 	defer ld.Recover()
-	action := ld.AddAction("Check Items for New Sets", logging.LevelInfo)
+	action := ld.AddAction("Check Items for New Sets/Images", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	// Each MediUX path is asked for once per run
 	ctx = mediux.OncePerRun(ctx)
@@ -55,7 +55,7 @@ func StartHandleTempIgnoredItemsJob() error {
 
 func RunHandleTempIgnoredItemsJobNow() {
 	go func() {
-		defer logging.RecoverPanic("Check Items for New Sets Job")
+		defer logging.RecoverPanic("Check Items for New Sets/Images Job")
 		recordManualRun(JobKeyHandleTempIgnoredItems)
 		runHandleTempIgnoredItemsJobBody(withManualRun(context.Background()))
 	}()

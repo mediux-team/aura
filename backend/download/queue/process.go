@@ -182,7 +182,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		return
 	}
 
-	if len(queueItem.PosterSets) == 0 && !queueItem.HasCollectionImages() {
+	if len(queueItem.PosterSets) == 0 && len(queueItem.Assets) == 0 && !queueItem.HasCollectionImages() {
 		reason := "No poster sets found"
 		fileWarnings = append(fileWarnings, reason)
 		recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, models.DBPosterSetDetail{}, reason)
@@ -220,11 +220,19 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		}
 	}
 
-	// Images the job downloads, for the progress
-	progress := newJobProgress(job.ID, queueItem.MediaItem.Title, jobImages(queueItem))
+	// The spots the item's saved standalone images own
+	savedAssets, assetsErr := savedAssetsFor(ctx, queueItem.MediaItem)
+	if assetsErr.Message != "" {
+		fileWarnings = append(fileWarnings, "Couldn't get the item's saved standalone images: "+assetsErr.Message)
+	}
+	plan := planSetImages(queueItem, savedAssets)
+	jobAssets := append(slices.Clone(queueItem.Assets), plan.assets...)
+
+	progress := newJobProgress(job.ID, queueItem.MediaItem.Title, jobImages(queueItem, plan, jobAssets))
 	progress.publish(nil)
 
 	downloadedSets := map[string]bool{}
+	replacedApplied := []models.ImageFile{} // Set images that may replace a saved standalone image
 	failedImages := []models.ImageFile{}
 	posterApplied := false
 	for i, posterSet := range queueItem.PosterSets {
@@ -272,22 +280,13 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			continue
 		}
 
-		images := []models.ImageFile{}
-		for idx, image := range models.SortImagesForApply(posterSet.Images) {
+		// The selected types, for seasons and episodes the item has, in the spots no standalone image keeps
+		images := plan.images[i]
+		for idx, image := range posterSet.Images {
 			if !models.IsKnownImageType(image.Type) {
 				subAction.AppendWarning(fmt.Sprintf("job_%d_image_%d", job.ID, idx), fmt.Sprintf("Image has unrecognized type '%s'", image.Type))
 				fileWarnings = append(fileWarnings, fmt.Sprintf("Image '%s' has unrecognized type '%s'", image.Src, image.Type))
-				continue
 			}
-			// Only the selected types, for seasons and episodes the item has
-			if !models.ImageIsSelected(queueItem.MediaItem, posterSet.SelectedTypes, image) {
-				continue
-			}
-			// Only the images the job updates, when it updates some of the set
-			if !posterSet.Downloads(image) {
-				continue
-			}
-			images = append(images, image)
 		}
 
 		// Each image is saved as it downloads, so a job that stops keeps the images it applied
@@ -341,6 +340,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		// Plex refreshes the item after the upload, which shouldn't apply the images again
 		recordApplied(queueItem.MediaItem, downloaded, time.Now())
 		downloadedSets[posterSet.ID] = len(downloaded) > 0
+		replacedApplied = append(replacedApplied, downloaded...)
 		posterApplied = posterApplied || appliedItemPoster(queueItem.MediaItem, downloaded)
 		if wasStopped {
 			stopped()
@@ -369,6 +369,31 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		fileWarnings = append(fileWarnings, setWarnings...)
 	}
 
+	// Standalone images, by creator
+	appliedAssetTypes := models.SelectedTypes{}
+	for _, assets := range assetGroups(jobAssets) {
+		if stop.Err() != nil {
+			stopped()
+			return
+		}
+		result := applyAssets(ctx, stop, &queueItem, assets, progress, mediuxItemInfo.PosterURL, mediuxItemInfo.BackdropURL)
+		appliedCount += len(result.applied)
+		failedCount += len(result.failed)
+		posterApplied = posterApplied || result.posterApplied
+		for _, image := range result.applied {
+			appliedAssetTypes = appliedAssetTypes.With(image.Type)
+		}
+		if result.stopped {
+			stopped()
+			return
+		}
+		fileErrors = append(fileErrors, result.errors...)
+	}
+	// A set's image picked in the Download Window replaces the standalone image saved for its spot
+	if Err := deleteReplacedAssets(ctx, plan.replaced, replacedApplied); Err.Message != "" {
+		fileWarnings = append(fileWarnings, "Failed to remove the standalone images the sets replaced: "+Err.Message)
+	}
+
 	// The collection's own poster and backdrop, applied to the media server collection and saved
 	if queueItem.HasCollectionImages() {
 		applied, failed, _, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
@@ -381,34 +406,10 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		fileErrors = append(fileErrors, errors...)
 	}
 
-	// Only collection images, there are no sets to save
-	if len(queueItem.PosterSets) == 0 {
+	// Only collection or standalone images, there are no sets to save
+	if len(queueItem.PosterSets) > 0 && !saveSets(ctx, &queueItem, downloadedSets, before, failedImages, &fileErrors, &fileWarnings) {
 		finalize()
 		return
-	}
-
-	// A set keeps its saved date when none of its images downloaded
-	for i, posterSet := range queueItem.PosterSets {
-		queueItem.PosterSets[i].LastDownloaded = setDownloadDate(downloadedSets[posterSet.ID], before.dates[posterSet.ID])
-	}
-	// What a failed image was for stays as it was saved, so the next auto download check tries it again
-	queueItem.MediaItem = keepChangesForFailedImages(queueItem.MediaItem, before.item, failedImages)
-	upsertErr := database.UpsertSavedItem(ctx, queueItem)
-	if upsertErr.Message != "" {
-		fileErrors = append(fileErrors, upsertErr.Message)
-		recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, models.DBPosterSetDetail{}, upsertErr.Message)
-		finalize()
-		return
-	}
-
-	// The sets this replaces are removed now the new sets are saved
-	for _, setID := range queueItem.ReplaceSetIDs {
-		if slices.ContainsFunc(queueItem.PosterSets, func(set models.DBPosterSetDetail) bool { return set.ID == setID }) {
-			continue
-		}
-		if Err := database.DeletePosterSetForMediaItem(ctx, queueItem.MediaItem.TMDB_ID, queueItem.MediaItem.LibraryTitle, queueItem.MediaItem.Edition, setID); Err.Message != "" {
-			fileWarnings = append(fileWarnings, fmt.Sprintf("Failed to remove the replaced set %s: %s", setID, Err.Message))
-		}
 	}
 
 	finalize()
@@ -427,10 +428,39 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		for _, posterSet := range queueItem.PosterSets {
 			selectedTypes = selectedTypes.Or(posterSet.SelectedTypes)
 		}
+		selectedTypes = selectedTypes.Or(appliedAssetTypes)
 
 		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
+}
+
+// saveSets saves the job's sets after downloading, and removes the sets they replace. It reports whether they were saved.
+func saveSets(ctx context.Context, queueItem *models.DBSavedItem, downloadedSets map[string]bool, before savedBefore, failedImages []models.ImageFile, fileErrors, fileWarnings *[]string) bool {
+	// A set keeps its saved date when none of its images downloaded
+	for i, posterSet := range queueItem.PosterSets {
+		queueItem.PosterSets[i].LastDownloaded = setDownloadDate(downloadedSets[posterSet.ID], before.dates[posterSet.ID])
+	}
+	// What a failed image was for stays as it was saved, so the next auto download check tries it again
+	queueItem.MediaItem = keepChangesForFailedImages(queueItem.MediaItem, before.item, failedImages)
+	upsertErr := database.UpsertSavedItem(ctx, *queueItem)
+	if upsertErr.Message != "" {
+		*fileErrors = append(*fileErrors, upsertErr.Message)
+		recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, models.DBPosterSetDetail{}, upsertErr.Message)
+		return false
+	}
+
+	// The sets this replaces are removed now the new sets are saved
+	for _, setID := range queueItem.ReplaceSetIDs {
+		if slices.ContainsFunc(queueItem.PosterSets, func(set models.DBPosterSetDetail) bool { return set.ID == setID }) {
+			continue
+		}
+		if Err := database.DeletePosterSetForMediaItem(ctx, queueItem.MediaItem.TMDB_ID, queueItem.MediaItem.LibraryTitle, queueItem.MediaItem.Edition, setID); Err.Message != "" {
+			*fileWarnings = append(*fileWarnings, fmt.Sprintf("Failed to remove the replaced set %s: %s", setID, Err.Message))
+		}
+	}
+
+	return true
 }
 
 // jobOutcome says what a job did, like "12 images applied, 1 failed"
@@ -588,28 +618,19 @@ func recordDownloadHistoryFailure(ctx context.Context, source string, mediaItem 
 	}, 0)
 }
 
-// jobImages is the images a job downloads, in the order they're downloaded, skipping the same sets and images as processQueueJob
-func jobImages(queueItem models.DBSavedItem) (images []models.ImageFile) {
-	images = []models.ImageFile{}
-	for _, posterSet := range queueItem.PosterSets {
-		if posterSet.ID == "" || posterSet.Type == "" || posterSet.Title == "" {
-			continue
-		}
-		for _, image := range models.SortImagesForApply(posterSet.Images) {
-			if models.IsKnownImageType(image.Type) && models.ImageIsSelected(queueItem.MediaItem, posterSet.SelectedTypes, image) && posterSet.Downloads(image) {
-				images = append(images, image)
-			}
-		}
+// jobImages is the images a job downloads, in the order they're downloaded: the sets', the standalone images, then the collection's
+func jobImages(queueItem models.DBSavedItem, plan setImagesPlan, assets []models.QueuedAsset) []models.ImageFile {
+	images := []models.ImageFile{}
+	for _, setImages := range plan.images {
+		images = append(images, setImages...)
+	}
+	for _, asset := range assets {
+		images = append(images, asset.ImageFile)
 	}
 	if queueItem.HasCollectionImages() {
 		images = append(images, queueItem.CollectionImages.Images...)
 	}
 	return images
-}
-
-// countJobImages counts the images a job downloads
-func countJobImages(queueItem models.DBSavedItem) int {
-	return len(jobImages(queueItem))
 }
 
 // downloadKind is what a job from the source counts as in the statistics

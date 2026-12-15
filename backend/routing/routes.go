@@ -127,6 +127,9 @@ func AddRoutes(r *chi.Mux) {
 			r.Delete("/collections", routes_db.DeleteSavedCollection)
 			r.Post("/collections/delete", routes_db.DeleteSavedCollections)
 			r.Post("/collections/bulk", routes_db.BulkEditSavedCollections)
+			r.Get("/assets", routes_db.GetSavedAssets)
+			r.Patch("/assets", routes_db.UpdateSavedAssets)
+			r.Post("/assets/delete", routes_db.DeleteSavedAssets)
 			r.Post("/force-check", routes_db.AutoDownloadForceCheck)
 			r.Post("/bulk", routes_db.BulkEditSavedSets)
 			r.Get("/creators", routes_db.GetSavedSetCreators)
@@ -240,6 +243,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/creators/follow-hide", routes_mediux.GetFollowedAndHiddenCreators)
 			r.Get("/set", routes_mediux.GetSetByID)
 			r.Get("/sets/item", routes_mediux.GetItemSets)
+			r.Get("/standalone/item", routes_mediux.GetItemStandaloneAssets)
 			r.Get("/sets/creator", routes_mediux.GetCreatorSets)
 		})
 

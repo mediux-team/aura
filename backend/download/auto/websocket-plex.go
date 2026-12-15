@@ -3,6 +3,7 @@ package autodownload
 import (
 	"aura/cache"
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/models"
@@ -373,7 +374,15 @@ func reApplySavedImages(item PlexRefreshedItem) {
 		return
 	}
 
-	if len(savedItems.Items) == 0 {
+	// The saved standalone images for the refreshed part, they win over a set's image for their spot
+	assets := []models.QueuedAsset{}
+	edition := item.MediaItem.Edition
+	savedAssets, Err := listSavedAssets(logCtx, database.SavedAssetsFilter{TMDB_ID: item.MediaItem.TMDB_ID, LibraryTitle: item.MediaItem.LibraryTitle, Edition: &edition})
+	if Err.Message != "" {
+		logAction.AppendWarning("standalone_images", "Failed to get the saved standalone images: "+Err.Message)
+	}
+
+	if len(savedItems.Items) == 0 && len(savedAssets) == 0 {
 		logAction.SetOutcome("no saved sets, nothing to apply again")
 		return
 	}
@@ -419,28 +428,48 @@ func reApplySavedImages(item PlexRefreshedItem) {
 		}
 	}
 
+	for _, saved := range savedAssets {
+		if !saved.AutoDownload || saved.Removed || !shouldReApplyImage(item, saved.ImageFile) {
+			continue
+		}
+		if queued[imagePart(saved.ImageFile)] {
+			skippedQueued++
+			continue
+		}
+		if appliedRecently(item.MediaItem, saved.ID, now) {
+			skippedRecent++
+			continue
+		}
+		assets = append(assets, models.QueuedAsset{
+			StandaloneAsset: saved.StandaloneAsset,
+			AutoDownload:    saved.AutoDownload,
+			ReasonTitle:     "Plex Refresh",
+			Reason:          "Plex refreshed the item's metadata, so the saved standalone image is applied again",
+		})
+	}
+
 	if skippedQueued > 0 {
 		logAction.AppendResult("skipped_waiting_in_the_queue", skippedQueued)
 	}
 	if skippedRecent > 0 {
 		logAction.AppendResult("skipped_applied_in_the_last_hour", skippedRecent)
 	}
-	if len(updates) == 0 && skippedQueued+skippedRecent > 0 {
+	if len(updates) == 0 && len(assets) == 0 && skippedQueued+skippedRecent > 0 {
 		logAction.AppendResult("result", "skipped, the images are waiting in the Download Queue or were applied in the last hour")
 		logAction.Complete()
 		return
 	}
-	if len(updates) == 0 {
+	if len(updates) == 0 && len(assets) == 0 {
 		logAction.AppendResult("result", "no matching images found for refreshed item")
 		logAction.Complete()
 		return
 	}
-	images := 0
+	images := len(assets)
 	for _, update := range updates {
 		images += len(update.OnlyImages)
 	}
 	// The item's other refreshes go in the same Download Queue job
-	batchPlexRefresh(item.MediaItem, updates)
+	batchPlexRefresh(item.MediaItem, updates, assets...)
 	logAction.AppendResult("result", "added the saved images to the item's Download Queue job")
 	logAction.AppendResult("images", images)
 	logAction.Complete()

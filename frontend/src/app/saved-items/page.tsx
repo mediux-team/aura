@@ -41,6 +41,7 @@ import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SavedCollections } from "@/components/shared/saved-collections";
 import SavedSetsCard from "@/components/shared/saved-sets-cards";
 import SavedSetsTableRow from "@/components/shared/saved-sets-table";
+import { SavedStandalone } from "@/components/shared/saved-standalone";
 import { ViewControl } from "@/components/shared/select-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,23 +77,23 @@ import type { BackgroundTask } from "@/types/tasks";
 const savedSetKey = (set: DBSavedItem) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`;
 
 const SavedSetsPage: React.FC = () => {
-  // Saved sets, or the Saved Collections tab, the last one used
+  // The Sets, Collections or Standalone tab, the last one used
   const savedTab = useSavedSetsPageStore((state) => state.tab);
   const setSavedTab = useSavedSetsPageStore((state) => state.setTab);
   const pageHydrated = useSavedSetsPageStore((state) => state.hasHydrated);
   const preferencesHydrated = useUserPreferencesStore((state) => state.hasHydrated);
   // ?tab=sets or ?tab=collections opens that tab, like the Dashboard's links, over the saved one
-  const [linkedTab, setLinkedTab] = useState<"sets" | "collections" | null>(null);
+  const [linkedTab, setLinkedTab] = useState<"sets" | "collections" | "standalone" | null>(null);
   useEffect(() => {
     const linked = new URLSearchParams(window.location.search).get("tab");
-    if (linked === "sets" || linked === "collections") setLinkedTab(linked);
+    if (linked === "sets" || linked === "collections" || linked === "standalone") setLinkedTab(linked);
   }, []);
   // The linked tab is saved once the saved options have loaded, so they don't replace it
   useEffect(() => {
     if (linkedTab && pageHydrated && preferencesHydrated) setSavedTab(linkedTab);
   }, [linkedTab, pageHydrated, preferencesHydrated, setSavedTab]);
   const tab = linkedTab ?? savedTab;
-  const setTab = (value: "sets" | "collections") => {
+  const setTab = (value: "sets" | "collections" | "standalone") => {
     setLinkedTab(null);
     setSavedTab(value);
   };
@@ -509,14 +510,17 @@ const SavedSetsPage: React.FC = () => {
       <SegmentedControl
         ariaLabel="Saved"
         options={[
-          { value: "sets", label: "Saved Sets" },
-          { value: "collections", label: "Saved Collections" },
+          { value: "sets", label: "Sets" },
+          { value: "collections", label: "Collections" },
+          { value: "standalone", label: "Standalone" },
         ]}
         value={tab}
         onChange={setTab}
-        className="mb-4 w-80 max-sm:w-full"
+        className="mb-4 w-[30rem] max-sm:w-full"
       />
-      {tab === "collections" ? (
+      {tab === "standalone" ? (
+        <SavedStandalone />
+      ) : tab === "collections" ? (
         <SavedCollections />
       ) : (
         <>
