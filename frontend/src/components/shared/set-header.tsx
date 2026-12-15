@@ -4,7 +4,7 @@ import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { CalendarDays, Download, ExternalLink, Tag, User } from "lucide-react";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
@@ -114,6 +114,15 @@ export function SetHeader({
   }, [poster, backdropURL, includedItems]);
   useImageTheme(themeImages, poster ? includedItems[poster.item_tmdb_id]?.mediux_info?.accent_color : undefined);
 
+  // The set's logo, shown in place of the title once it loads
+  const logo = useMemo(
+    () => pickImage(posterSets, includedItems, ["collection_logo", "logo"]),
+    [posterSets, includedItems]
+  );
+  const logoURL = logo ? mediuxImageURL(logo, "optimized") : "";
+  const [logoLoadedURL, setLogoLoadedURL] = useState("");
+  const [logoFailedURL, setLogoFailedURL] = useState("");
+
   const counts = setImageCounts(posterSets);
   const title = baseSetInfo.title;
 
@@ -123,11 +132,15 @@ export function SetHeader({
 
       {/* Room for the backdrop when there is one */}
       <div className={backdropURL ? "pt-24 lg:pt-36" : "pt-4 lg:pt-8"}>
+        <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-muted-foreground lg:mb-3">
+          {SET_TYPE_NAMES[baseSetInfo.type] ?? "Set"}
+        </span>
         <div
           className={cn(
             "grid gap-x-4 gap-y-5 lg:gap-x-9",
             poster
-              ? "grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]"
+              ? // On desktop the title takes the poster's spare height, so the buttons line up with its bottom
+                "grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] lg:grid-rows-[1fr_auto]"
               : "grid-cols-1"
           )}
         >
@@ -142,6 +155,8 @@ export function SetHeader({
                   className="w-full rounded-xl shadow-2xl shadow-black/50"
                   includedItems={includedItems}
                   priority
+                  // Its name and date show with the set's images below, not here
+                  captions={false}
                 />
               </SingleItemSet>
             </div>
@@ -149,11 +164,28 @@ export function SetHeader({
 
           {/* Title and details */}
           <div className="flex min-w-0 flex-col gap-2 self-end lg:gap-3">
-            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {SET_TYPE_NAMES[baseSetInfo.type] ?? "Set"}
-            </span>
+            {logoURL && logoFailedURL !== logoURL && (
+              <img
+                key={logoURL}
+                src={logoURL}
+                alt={title}
+                width={800}
+                height={400}
+                loading="eager"
+                className={cn(
+                  "h-auto max-h-24 w-auto max-w-full object-contain object-left drop-shadow-lg sm:max-h-28 lg:max-h-24 lg:max-w-sm",
+                  logoLoadedURL !== logoURL && "hidden"
+                )}
+                onLoad={() => setLogoLoadedURL(logoURL)}
+                onError={() => setLogoFailedURL(logoURL)}
+              />
+            )}
             <H1
-              className={cn("mb-0 leading-tight", title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl")}
+              className={cn(
+                "mb-0 leading-tight",
+                title.length > 28 ? "text-xl sm:text-2xl lg:text-5xl" : "text-2xl sm:text-3xl lg:text-6xl",
+                logoURL && logoLoadedURL === logoURL && "sr-only"
+              )}
             >
               {title}
             </H1>
@@ -178,19 +210,21 @@ export function SetHeader({
                 <AgoDate label="Created" date={baseSetInfo.date_created} />
                 {baseSetInfo.date_updated && baseSetInfo.date_updated !== NO_DATE && (
                   <>
-                    <span aria-hidden="true">·</span>
+                    {/* On a phone, Updated starts its own line */}
+                    <span className="basis-full sm:hidden" aria-hidden="true" />
+                    <span className="hidden sm:inline" aria-hidden="true">
+                      ·
+                    </span>
                     <AgoDate label="Updated" date={baseSetInfo.date_updated} />
                   </>
                 )}
-                {baseSetInfo.download_count > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {formatNumber(baseSetInfo.download_count)} {makePlural(baseSetInfo.download_count, "download")}
-                    </span>
-                  </>
-                )}
               </p>
+              {/* The downloads on their own line */}
+              {baseSetInfo.download_count > 0 && (
+                <span className="sm:basis-full">
+                  {formatNumber(baseSetInfo.download_count)} {makePlural(baseSetInfo.download_count, "download")}
+                </span>
+              )}
             </div>
           </div>
 

@@ -161,8 +161,9 @@ const SetPageContent = () => {
   return (
     <div className="p-4 pb-10 lg:p-6">
       <SetHeader baseSetInfo={shown.baseInfo} posterSets={shown.posterSets} includedItems={includedItems} />
-      {shown.posterSets.map((set) => (
-        <div key={set.id} className="mt-10">
+      {shown.posterSets.map((set, index) => (
+        // Closer to the header than to the set before
+        <div key={set.id} className={index === 0 ? "mt-6" : "mt-10"}>
           <SetImages set={set} includedItems={includedItems} dimNotFound={true} />
         </div>
       ))}

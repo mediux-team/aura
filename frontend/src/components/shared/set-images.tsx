@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
+import { AssetImage, SingleItemSet, isSingleItemSet } from "@/components/shared/asset-image";
 import { getReleaseEpoch, hasEpisode, hasSeason, isInServer } from "@/components/shared/carousel-display";
 import { ChoiceChips } from "@/components/shared/filter-panel";
 import { formatNumber } from "@/components/statistics/format";
@@ -31,9 +31,13 @@ const TYPE_NAMES: [type: string, one: string, many: string][] = [
 // setImageCounts is how many images of each type the sets have, like "10 Season Posters"
 export function setImageCounts(sets: SetRef[]): string[] {
   const images = sets.flatMap((set) => set.images ?? []);
+  // A set for one item has one of most types, so those leave out the 1
+  const single = isSingleItemSet(images);
   return TYPE_NAMES.flatMap(([type, one, many]) => {
     const count = images.filter((image) => image.type === type).length;
-    return count > 0 ? [`${formatNumber(count)} ${count === 1 ? one : many}`] : [];
+    if (count === 0) return [];
+    if (count === 1) return [single ? one : `1 ${one}`];
+    return [`${formatNumber(count)} ${many}`];
   });
 }
 

@@ -32,6 +32,7 @@ interface AssetImageProps {
   includedItems?: { [key: string]: IncludedItem };
   frame?: boolean; // The rounded border around the image, off when the image is in its own frame
   frameClassName?: string; // Classes for the image's frame, like another aspect
+  captions?: boolean; // The image's name and date under it, when they're turned on
 }
 
 /**
@@ -89,12 +90,16 @@ function decodeBlurhashToDataURL(blurhash: string): string | undefined {
 // Whether the set the images are in is for one item, so their names leave out its title
 const SingleItemSetContext = createContext(false);
 
+// isSingleItemSet is whether the images are for only one item, not counting a collection's own images
+export function isSingleItemSet(images: ImageFile[]) {
+  return (
+    new Set(images.filter((image) => !image.type.startsWith("collection")).map((image) => image.item_tmdb_id)).size <= 1
+  );
+}
+
 // SingleItemSet tells the images in it whether their set is for only one item
 export function SingleItemSet({ images, children }: { images: ImageFile[]; children: React.ReactNode }) {
-  const single =
-    new Set(images.filter((image) => !image.type.startsWith("collection")).map((image) => image.item_tmdb_id)).size <=
-    1;
-  return <SingleItemSetContext.Provider value={single}>{children}</SingleItemSetContext.Provider>;
+  return <SingleItemSetContext.Provider value={isSingleItemSet(images)}>{children}</SingleItemSetContext.Provider>;
 }
 
 export function AssetImage({
@@ -108,6 +113,7 @@ export function AssetImage({
   includedItems,
   frame = true,
   frameClassName,
+  captions = true,
 }: AssetImageProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -283,12 +289,12 @@ export function AssetImage({
           onClose={() => setShowViewer(false)}
         />
       )}
-      {imageType === "mediux" && showImageName && isMediuxImage(image) && (
+      {captions && imageType === "mediux" && showImageName && isMediuxImage(image) && (
         <div className="mt-1 w-full text-center text-xs break-words text-white/80">
           {imageName(image, singleItemSet ? "" : itemTitle)}
         </div>
       )}
-      {imageType === "mediux" && showDateModified && (
+      {captions && imageType === "mediux" && showDateModified && (
         <div className="mt-1 text-xs text-white/80 text-center w-full">
           {typeof image === "object" && "modified" in image ? formatDateAndTime(image.modified) : ""}
         </div>
