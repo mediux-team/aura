@@ -136,6 +136,7 @@ SonarrRadarr.Applications[].URL: string
 TMDB.ApiToken: string
 UserPreferences.AutoDownloadNewItems: bool
 UserPreferences.AutoUpgradeSets: bool
+UserPreferences.DateFormat: string
 UserPreferences.DefaultAddToDBOnly: bool
 UserPreferences.DefaultAutoAddNewCollectionItems: bool
 UserPreferences.DefaultAutoUpgrade: bool
@@ -150,3 +151,4 @@ UserPreferences.RotateSearchHints: bool
 UserPreferences.ShowDateModified: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
 UserPreferences.SimultaneousDownloads: int
+UserPreferences.TimeFormat: string

@@ -1,3 +1,4 @@
+import { monthNameLocale } from "@/helper/format-date-last-updates";
 import { Sparkles } from "lucide-react";
 
 import { useMemo } from "react";
@@ -42,7 +43,7 @@ const funLabels = [
 // A changelog date, like Nov 14, 2026
 const formatDate = (date: string | null) =>
   date
-    ? new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    ? new Date(`${date}T00:00:00Z`).toLocaleDateString(monthNameLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",

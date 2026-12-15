@@ -653,6 +653,20 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		UserPreferences.HomePage = HomePages[0]
 	}
 
+	// Older configs don't have them
+	if !slices.Contains(DateFormats, UserPreferences.DateFormat) {
+		if UserPreferences.DateFormat != "" {
+			logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.DateFormat: '%s' is not a valid format, defaulting to %s", UserPreferences.DateFormat, DateFormats[0]))
+		}
+		UserPreferences.DateFormat = DateFormats[0]
+	}
+	if !slices.Contains(TimeFormats, UserPreferences.TimeFormat) {
+		if UserPreferences.TimeFormat != "" {
+			logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.TimeFormat: '%s' is not a valid format, defaulting to %s", UserPreferences.TimeFormat, TimeFormats[0]))
+		}
+		UserPreferences.TimeFormat = TimeFormats[0]
+	}
+
 	// A library's own Download Defaults only have the item image types, as collections aren't in a library
 	for library, types := range UserPreferences.LibraryDownloadDefaults {
 		libraryDefaults := []string{}

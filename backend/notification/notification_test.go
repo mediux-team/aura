@@ -143,11 +143,11 @@ func TestFooter(t *testing.T) {
 
 	// A notification without a library drops it and its separator
 	got := Message{FooterTemplate: &footer}.Footer()
-	if _, err := time.ParseInLocation("aura 1.0.0 | 01/02/2006 03:04 PM", got, time.Local); err != nil {
+	if _, err := time.ParseInLocation("aura 1.0.0 | 2006-01-02 15:04:05", got, time.Local); err != nil {
 		t.Errorf("footer = %q", got)
 	}
 	got = Message{FooterTemplate: &footer, Library: "Movies"}.Footer()
-	if _, err := time.ParseInLocation("aura 1.0.0 • Movies | 01/02/2006 03:04 PM", got, time.Local); err != nil {
+	if _, err := time.ParseInLocation("aura 1.0.0 • Movies | 2006-01-02 15:04:05", got, time.Local); err != nil {
 		t.Errorf("footer = %q", got)
 	}
 

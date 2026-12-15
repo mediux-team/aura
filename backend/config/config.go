@@ -210,6 +210,12 @@ type Config_SaveImagesLocally struct {
 // HomePages are the pages aura can open on, the first is the default
 var HomePages = []string{"dashboard", "media_items", "collections", "saved_sets", "settings", "logs", "jobs"}
 
+// DateFormats are how pages can show dates, the first is the default: the browser's, 12/31/2026, 31/12/2026 or 2026-12-31
+var DateFormats = []string{"auto", "mdy", "dmy", "ymd"}
+
+// TimeFormats are how pages can show times, the first is the default: the browser's, 1:00 PM or 13:00
+var TimeFormats = []string{"auto", "12h", "24h"}
+
 // PageViewPages are the pages whose sort and filter options are saved in the User Preferences
 var PageViewPages = []string{"home", "home_sections", "saved_sets", "saved_collections", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
 
@@ -361,4 +367,6 @@ type Config_UserPreferences struct {
 	SimultaneousDownloads            int                       `json:"simultaneous_downloads" yaml:"SimultaneousDownloads"`                           // How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
 	HomePage                         string                    `json:"home_page" yaml:"HomePage"`                                                     // The page aura opens on, one of HomePages. Defaults to dashboard.
 	RotateSearchHints                bool                      `json:"rotate_search_hints" yaml:"RotateSearchHints"`                                  // Whether the search bar's placeholder cycles through what it searches. Defaults to true.
+	DateFormat                       string                    `json:"date_format" yaml:"DateFormat"`                                                 // How pages show dates, one of DateFormats. auto follows the browser. Defaults to auto.
+	TimeFormat                       string                    `json:"time_format" yaml:"TimeFormat"`                                                 // How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.
 }

@@ -126,6 +126,8 @@ func DefaultUserPreferences() Config_UserPreferences {
 		SimultaneousDownloads:            DefaultSimultaneousDownloads,
 		HomePage:                         HomePages[0],
 		RotateSearchHints:                true,
+		DateFormat:                       DateFormats[0],
+		TimeFormat:                       TimeFormats[0],
 	}
 }
 

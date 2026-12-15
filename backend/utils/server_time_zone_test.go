@@ -23,7 +23,7 @@ func TestFormatDisplayDate(t *testing.T) {
 	t.Cleanup(func() { time.Local = oldLocal })
 	time.Local = time.FixedZone("EST", -5*60*60)
 
-	if got := FormatDisplayDate(time.Date(2026, 11, 11, 18, 0, 7, 0, time.UTC)); got != "11/11/2026 at 1:00:07 PM" {
-		t.Errorf("date = %q, want 11/11/2026 at 1:00:07 PM", got)
+	if got := FormatDisplayDate(time.Date(2026, 11, 11, 18, 0, 7, 0, time.UTC)); got != "2026-11-11 13:00:07" {
+		t.Errorf("date = %q, want 2026-11-11 13:00:07", got)
 	}
 }

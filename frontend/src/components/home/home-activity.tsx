@@ -1,4 +1,4 @@
-import { formatDateAndTime, formatTimeAgo } from "@/helper/format-date-last-updates";
+import { formatDateAndTime, formatTimeAgo, localizeServerDates } from "@/helper/format-date-last-updates";
 import { sourceLabel } from "@/helper/format-download-source";
 import { makePlural } from "@/helper/make_plural";
 import { RunJob } from "@/services/jobs/run";
@@ -37,7 +37,7 @@ const CHECKED_ITEMS_SHOWN = 4;
 // What happened to an item: the reasons of its sets with the item's result, else the item's message
 function checkedItemText(item: AutoDownloadItem) {
   const reasons = (item.sets ?? []).filter((set) => set.result === item.result && set.reason).map((set) => set.reason);
-  return reasons.join(" · ") || item.message;
+  return localizeServerDates(reasons.join(" · ") || item.message);
 }
 
 // One item the last check queued images for, or had a problem with

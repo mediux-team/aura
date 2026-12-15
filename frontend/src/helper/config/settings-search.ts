@@ -389,6 +389,20 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Date Format",
+    description: "How dates are shown, like 12/31/2026, 31/12/2026 or 2026-12-31",
+    keywords: ["date", "format", "day", "month", "year", "locale", "region"],
+    configPath: "date_format",
+  },
+  {
+    sectionId: "user-preferences",
+    label: "Time Format",
+    description: "Show times in 12-hour or 24-hour format",
+    keywords: ["time", "format", "12 hour", "24 hour", "clock", "am", "pm", "locale"],
+    configPath: "time_format",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Rotating Search Hints",
     description: "Cycle what the search bar searches in its placeholder",
     keywords: ["search", "placeholder", "rotating", "animation", "hint", "text"],

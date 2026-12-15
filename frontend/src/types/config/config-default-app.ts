@@ -90,5 +90,7 @@ export const defaultAppConfig = (): AppConfig =>
       page_views: {},
       simultaneous_downloads: 3,
       home_page: "dashboard",
+      date_format: "auto",
+      time_format: "auto",
     },
   }) satisfies AppConfig;

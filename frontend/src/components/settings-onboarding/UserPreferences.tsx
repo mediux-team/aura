@@ -1,3 +1,5 @@
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
+import { pluralImageType } from "@/helper/format-image-type";
 import { Download, Film, Gauge, LayoutGrid, Library, MousePointerClick, Tv } from "lucide-react";
 
 import React from "react";
@@ -14,6 +16,7 @@ import { HOME_PAGE_OPTIONS, isHomePage } from "@/lib/home-page";
 import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
+import type { DateFormat, TimeFormat } from "@/types/config/config";
 import {
   DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
   DOWNLOAD_IMAGE_TYPE_OPTIONS,
@@ -21,15 +24,28 @@ import {
   type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
 } from "@/types/ui-options";
 
-const plural = (label: string) => `${label}s`;
+const plural = pluralImageType;
 
 // The image types a library's items can have, all of them when the type isn't known yet
 const imageTypesFor = (libraryType?: string) =>
   DOWNLOAD_IMAGE_TYPE_OPTIONS.filter(
-    (option) => libraryType !== "movie" || option.value === "poster" || option.value === "backdrop"
+    (option) => libraryType !== "movie" || ["poster", "backdrop", "logo", "square_art", "thumb"].includes(option.value)
   );
 
 const SIMULTANEOUS_DOWNLOAD_OPTIONS = [1, 2, 3, 4, 5];
+
+const DATE_FORMAT_OPTIONS: { value: DateFormat; label: string }[] = [
+  { value: "auto", label: "Automatic" },
+  { value: "mdy", label: "MM/DD/YYYY" },
+  { value: "dmy", label: "DD/MM/YYYY" },
+  { value: "ymd", label: "YYYY-MM-DD" },
+];
+
+const TIME_FORMAT_OPTIONS: { value: TimeFormat; label: string }[] = [
+  { value: "auto", label: "Automatic" },
+  { value: "12h", label: "12-hour" },
+  { value: "24h", label: "24-hour" },
+];
 
 const DENSITY_OPTIONS: { value: DensityStep; label: string }[] = [
   { value: 0, label: "Compact" },
@@ -58,6 +74,10 @@ export function UserPreferencesCard() {
   const setDefaultCollectionAutoDownload = useUserPreferencesStore((state) => state.setDefaultCollectionAutoDownload);
   const homePage = useUserPreferencesStore((state) => state.homePage);
   const setHomePage = useUserPreferencesStore((state) => state.setHomePage);
+  const dateFormat = useUserPreferencesStore((state) => state.dateFormat);
+  const setDateFormat = useUserPreferencesStore((state) => state.setDateFormat);
+  const timeFormat = useUserPreferencesStore((state) => state.timeFormat);
+  const setTimeFormat = useUserPreferencesStore((state) => state.setTimeFormat);
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
@@ -196,6 +216,38 @@ export function UserPreferencesCard() {
               ))}
             </SelectContent>
           </Select>
+        </PreferenceRow>
+        <PreferenceRow
+          label="Date Format"
+          description={`Like ${formatDateAndTime(new Date(), dateFormat, timeFormat)}.`}
+          help="Automatic uses your browser's language settings. Dates are shown in aura's time zone."
+        >
+          <Select value={dateFormat} onValueChange={(value) => setDateFormat(value as DateFormat)}>
+            <SelectTrigger aria-label="Date Format" className="h-9 w-44 cursor-pointer">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DATE_FORMAT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value} className="cursor-pointer">
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PreferenceRow>
+        <PreferenceRow
+          label="Time Format"
+          description="12-hour times like 1:00 PM, or 24-hour like 13:00."
+          help="Automatic uses your browser's language settings."
+          stackOnPhones
+        >
+          <SegmentedControl
+            ariaLabel="Time Format"
+            options={TIME_FORMAT_OPTIONS}
+            value={timeFormat}
+            onChange={setTimeFormat}
+            className="w-80 max-sm:w-full"
+          />
         </PreferenceRow>
         <PreferenceRow label="View Density" description="How crowded the view is." stackOnPhones>
           <SegmentedControl

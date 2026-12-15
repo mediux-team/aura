@@ -1,3 +1,4 @@
+import { monthNameLocale } from "@/helper/format-date-last-updates";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, Search, X } from "lucide-react";
 
@@ -28,7 +29,7 @@ export default ChangelogContent;
 // A changelog date, like Nov 14, 2026
 const formatDate = (date: string | null) =>
   date
-    ? new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    ? new Date(`${date}T00:00:00Z`).toLocaleDateString(monthNameLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",

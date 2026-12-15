@@ -46,8 +46,8 @@ func ItemName(title string, year int) string {
 	return fmt.Sprintf("%s (%d)", title, year)
 }
 
-// footerDateTime is how the footer's {{DateTime}} looks, like 11/28/2026 04:05 AM
-const footerDateTime = "01/02/2006 03:04 PM"
+// footerDateTime is how the footer's {{DateTime}} looks, like 2026-11-28 04:05:09
+const footerDateTime = utils.DisplayDateFormat
 
 // footerSeparator is a • or | between the footer's parts
 var footerSeparator = regexp.MustCompile(`\s*[•|]\s*`)

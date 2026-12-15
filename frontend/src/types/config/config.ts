@@ -225,7 +225,14 @@ export interface AppConfigUserPreferences {
   page_views?: Record<string, PageView>; // Each page's sort and filter options, so they're the same on every device
   simultaneous_downloads?: number; // How many images each download gets at once, and how many queue jobs run at once
   home_page?: string; // The page aura opens on
+  date_format?: DateFormat; // How pages show dates
+  time_format?: TimeFormat; // How pages show times
 }
+
+// How pages show dates: the browser's, 12/31/2026, 31/12/2026 or 2026-12-31
+export type DateFormat = "auto" | "mdy" | "dmy" | "ymd";
+// How pages show times: the browser's, 1:00 PM or 13:00
+export type TimeFormat = "auto" | "12h" | "24h";
 
 // PageView is a page's sort and filter options
 export type PageView = Record<string, unknown>;

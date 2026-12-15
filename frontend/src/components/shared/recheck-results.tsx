@@ -1,3 +1,4 @@
+import { localizeServerDates } from "@/helper/format-date-last-updates";
 import type { AutodownloadResult } from "@/services/database/autodownload-force-check";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { ChevronDown, ImageOff, RefreshCcw, X } from "lucide-react";
@@ -100,13 +101,13 @@ const recheckMessage = (result: AutodownloadResult, status: RecheckStatus): stri
           .join(", ") || result.overall_message
       );
     case "failed":
-      return reasons("error")[0] || result.overall_message;
+      return localizeServerDates(reasons("error")[0] || result.overall_message);
     case "warning":
-      return reasons("warning")[0] || result.overall_message;
+      return localizeServerDates(reasons("warning")[0] || result.overall_message);
     case "no_changes":
       return sets.every((set) => set.reason.startsWith("No changes"))
         ? "Everything is up to date"
-        : sets[0]?.reason || result.overall_message;
+        : localizeServerDates(sets[0]?.reason || result.overall_message);
     default:
       return result.overall_message;
   }
@@ -343,7 +344,9 @@ export function RecheckResults({
                             {set.title || `Set ${set.id}`}
                           </p>
                           <p className="mt-0.5 pl-3.5 text-muted-foreground">{set.creator}</p>
-                          <p className="mt-0.5 whitespace-pre-line break-words pl-3.5">{set.reason}</p>
+                          <p className="mt-0.5 whitespace-pre-line break-words pl-3.5">
+                            {localizeServerDates(set.reason)}
+                          </p>
                         </li>
                       ))}
                     </ul>

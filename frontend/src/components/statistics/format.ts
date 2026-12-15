@@ -1,3 +1,5 @@
+import { monthNameLocale } from "@/helper/format-date-last-updates";
+
 import type { Statistics } from "@/types/statistics";
 
 export type StatisticsPeriod = Statistics["period"];
@@ -19,12 +21,16 @@ export const formatPeriodDate = (date: string, period: StatisticsPeriod, long = 
   const day = new Date(`${date}T00:00:00`);
   if (Number.isNaN(day.getTime())) return date;
   if (period === "month") {
-    return day.toLocaleDateString(undefined, { month: "short", year: long ? "numeric" : "2-digit" });
+    return day.toLocaleDateString(monthNameLocale(), { month: "short", year: long ? "numeric" : "2-digit" });
   }
   if (period === "week" && long) {
-    return `Week of ${day.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+    return `Week of ${day.toLocaleDateString(monthNameLocale(), { month: "short", day: "numeric", year: "numeric" })}`;
   }
-  return day.toLocaleDateString(undefined, { month: "short", day: "numeric", year: long ? "numeric" : undefined });
+  return day.toLocaleDateString(monthNameLocale(), {
+    month: "short",
+    day: "numeric",
+    year: long ? "numeric" : undefined,
+  });
 };
 
 export { sourceLabel } from "@/helper/format-download-source";

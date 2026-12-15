@@ -1,5 +1,7 @@
 import { makePlural } from "@/helper/make_plural";
 
+import type { DateFormat, TimeFormat } from "@/types/config/config";
+
 export const formatLastUpdatedDate = (lastUpdateString: string, dateCreatedString: string) => {
   try {
     if (!lastUpdateString && !dateCreatedString) {
@@ -78,21 +80,71 @@ export const setServerTimeZone = (timeZone: string | undefined) => {
   }
 };
 
-// A date like 11/11/2026 at 1:00:07 PM in the server's time zone, empty when there's no date
-export const formatDateAndTime = (value: string | number | Date | undefined | null) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (isNaN(date.getTime()) || date.getTime() <= 0) return "";
-  const day = date.toLocaleDateString("en-US", { timeZone: serverTimeZone });
-  const time = date.toLocaleTimeString("en-US", {
-    timeZone: serverTimeZone,
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
-  return `${day} at ${time}`;
+// How dates and times are shown, from the User Preferences
+let dateFormat: DateFormat = "auto";
+let timeFormat: TimeFormat = "auto";
+
+// setDateTimeFormats sets how dates and times are shown
+export const setDateTimeFormats = (date: DateFormat | undefined, time: TimeFormat | undefined) => {
+  dateFormat = date ?? "auto";
+  timeFormat = time ?? "auto";
 };
+
+// Whether the browser shows 12-hour times
+const browserUses12Hours = () => {
+  const cycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+  return cycle === "h11" || cycle === "h12";
+};
+const uses12Hours = (time: TimeFormat) => (time === "auto" ? browserUses12Hours() : time === "12h");
+
+// The day of a date, like 12/31/2026, 31/12/2026 or 2026-12-31, in the server's time zone
+const formatDay = (date: Date, format: DateFormat, timeZone = serverTimeZone) => {
+  if (format === "ymd") {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  }
+  const locale = format === "mdy" ? "en-US" : format === "dmy" ? "en-GB" : undefined;
+  return date.toLocaleDateString(locale, { timeZone });
+};
+
+// The time of a date, like 1:00:07 PM or 13:00:07, in the server's time zone
+const formatTime = (date: Date, time: TimeFormat, options: Intl.DateTimeFormatOptions, timeZone = serverTimeZone) =>
+  uses12Hours(time)
+    ? date.toLocaleTimeString("en-US", { timeZone, hour12: true, ...options })
+    : date.toLocaleTimeString("en-GB", { timeZone, hourCycle: "h23", ...options });
+
+// The locale for dates with the month's name, like Dec 31, 2026 or 31 Dec 2026
+export const monthNameLocale = () => (dateFormat === "mdy" ? "en-US" : dateFormat === "dmy" ? "en-GB" : undefined);
+
+// A date like 12/31/2026 at 1:00:07 PM in the server's time zone, empty when there's no date.
+// date and time are the formats to use, the User Preferences' when they aren't given.
+export const formatDateAndTime = (
+  value: string | number | Date | undefined | null,
+  date: DateFormat = dateFormat,
+  time: TimeFormat = timeFormat
+) => {
+  if (!value) return "";
+  const when = new Date(value);
+  if (isNaN(when.getTime()) || when.getTime() <= 0) return "";
+  return `${formatDay(when, date)} at ${formatTime(when, time, { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
+};
+
+// The server's dates in text, like 2026-12-31 13:00:07 in Auto Download reasons
+const SERVER_DATE = /\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\b/g;
+
+// localizeServerDates shows the server's dates in text in your date and time format. They're already in the server's time zone.
+export const localizeServerDates = (text: string) =>
+  text.replace(SERVER_DATE, (_match, year, month, day, hour, minute, second) => {
+    const when = new Date(Date.UTC(+year, +month - 1, +day, +hour, +minute, +second));
+    const time = formatTime(when, timeFormat, { hour: "numeric", minute: "2-digit", second: "2-digit" }, "UTC");
+    return `${formatDay(when, dateFormat, "UTC")} at ${time}`;
+  });
 
 // A short time since the date, like "just now", "5m ago", "3h ago" or "2d ago"
 export const formatTimeAgo = (value: string | number | Date, now = Date.now()) => {
@@ -103,15 +155,23 @@ export const formatTimeAgo = (value: string | number | Date, now = Date.now()) =
   return `${Math.floor(seconds / 86400)}d ago`;
 };
 
-// The day of a date in the server's time zone, like 11/15/2026
+// The day of a date in the server's time zone, to compare days
 const serverDay = (date: Date) => date.toLocaleDateString("en-US", { timeZone: serverTimeZone });
 
-// The hour a date is in, like "Today · 11 PM", "Yesterday · 3 PM" or "11/12/2026 · 9 AM", in the server's time zone
+// The hour a date is in, like "Today · 11 PM", "Yesterday · 15:00" or "12/11/2026 · 9 AM", in the server's time zone
 export const formatHourHeading = (value: string | number | Date, now = new Date()) => {
   const date = new Date(value);
-  const hour = date.toLocaleTimeString("en-US", { timeZone: serverTimeZone, hour: "numeric", hour12: true });
+  const hour = uses12Hours(timeFormat)
+    ? date.toLocaleTimeString("en-US", { timeZone: serverTimeZone, hour: "numeric", hour12: true })
+    : date.toLocaleTimeString("en-GB", {
+        timeZone: serverTimeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      });
   const day = serverDay(date);
   const yesterday = new Date(now.getTime() - 86_400_000);
-  const dayLabel = day === serverDay(now) ? "Today" : day === serverDay(yesterday) ? "Yesterday" : day;
+  const dayLabel =
+    day === serverDay(now) ? "Today" : day === serverDay(yesterday) ? "Yesterday" : formatDay(date, dateFormat);
   return `${dayLabel} · ${hour}`;
 };

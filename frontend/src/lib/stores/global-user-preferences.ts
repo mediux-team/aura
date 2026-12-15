@@ -1,3 +1,4 @@
+import { setDateTimeFormats } from "@/helper/format-date-last-updates";
 import { UpdateAppConfigSection } from "@/services/config/update-section";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -9,12 +10,15 @@ import { log } from "@/lib/logger";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { GlobalStore } from "@/lib/stores/stores";
 
-import type { AppConfigUserPreferences, PageView } from "@/types/config/config";
+import type { AppConfigUserPreferences, DateFormat, PageView, TimeFormat } from "@/types/config/config";
 import {
   DOWNLOAD_DEFAULT_TYPE_OPTIONS,
   type TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS,
   type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
 } from "@/types/ui-options";
+
+const isDateFormat = (value: unknown): value is DateFormat => ["auto", "mdy", "dmy", "ymd"].includes(value as string);
+const isTimeFormat = (value: unknown): value is TimeFormat => ["auto", "12h", "24h"].includes(value as string);
 
 // The same as DefaultSimultaneousDownloads in aura
 export const DEFAULT_SIMULTANEOUS_DOWNLOADS = 3;
@@ -39,6 +43,8 @@ interface UserPreferences {
   pageViews: Record<string, PageView>; // Each page's sort and filter options, by page
   simultaneousDownloads: number; // How many images each download gets at once, and how many queue jobs run at once
   homePage: HomePage; // The page aura opens on
+  dateFormat: DateFormat; // How pages show dates
+  timeFormat: TimeFormat; // How pages show times
 }
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
@@ -80,6 +86,8 @@ interface UserPreferencesStore extends UserPreferences {
   setPageView: (page: PageViewPage, view: PageView) => void;
   setSimultaneousDownloads: (simultaneousDownloads: number) => void;
   setHomePage: (homePage: HomePage) => void;
+  setDateFormat: (dateFormat: DateFormat) => void;
+  setTimeFormat: (timeFormat: TimeFormat) => void;
   // Apply the preferences from the aura config, without saving them again
   applyServerPreferences: (preferences: UserPreferences) => void;
   hasHydrated: boolean;
@@ -104,6 +112,8 @@ const defaultPreferences = (): UserPreferences => ({
   pageViews: {},
   simultaneousDownloads: DEFAULT_SIMULTANEOUS_DOWNLOADS,
   homePage: DEFAULT_HOME_PAGE,
+  dateFormat: "auto",
+  timeFormat: "auto",
 });
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
@@ -123,6 +133,8 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   page_views: preferences.pageViews,
   simultaneous_downloads: preferences.simultaneousDownloads,
   home_page: preferences.homePage,
+  date_format: preferences.dateFormat,
+  time_format: preferences.timeFormat,
 });
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
@@ -142,6 +154,8 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   pageViews: preferences.page_views ?? {},
   simultaneousDownloads: preferences.simultaneous_downloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
   homePage: isHomePage(preferences.home_page) ? preferences.home_page : DEFAULT_HOME_PAGE,
+  dateFormat: isDateFormat(preferences.date_format) ? preferences.date_format : "auto",
+  timeFormat: isTimeFormat(preferences.time_format) ? preferences.time_format : "auto",
 });
 
 const preferencesEqual = (a: UserPreferences, b: UserPreferences) =>
@@ -267,6 +281,14 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ homePage });
         queueServerSave();
       },
+      setDateFormat: (dateFormat: DateFormat) => {
+        set({ dateFormat });
+        queueServerSave();
+      },
+      setTimeFormat: (timeFormat: TimeFormat) => {
+        set({ timeFormat });
+        queueServerSave();
+      },
       applyServerPreferences: (preferences: UserPreferences) => set(preferences),
       saveStatus: "idle",
       saveError: undefined,
@@ -296,6 +318,8 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         pageViews: state.pageViews,
         simultaneousDownloads: state.simultaneousDownloads,
         homePage: state.homePage,
+        dateFormat: state.dateFormat,
+        timeFormat: state.timeFormat,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -335,6 +359,8 @@ const syncFromServer = () => {
     pageViews: store.pageViews ?? {},
     simultaneousDownloads: store.simultaneousDownloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
     homePage: isHomePage(store.homePage) ? store.homePage : DEFAULT_HOME_PAGE,
+    dateFormat: isDateFormat(store.dateFormat) ? store.dateFormat : "auto",
+    timeFormat: isTimeFormat(store.timeFormat) ? store.timeFormat : "auto",
   };
 
   let synced: boolean;
@@ -413,3 +439,7 @@ export const useDownloadDefaults = (libraryTitle?: string) => {
 
   return { types, setTypes, hasOwn };
 };
+
+// Dates and times are shown the way the User Preferences say
+setDateTimeFormats(useUserPreferencesStore.getState().dateFormat, useUserPreferencesStore.getState().timeFormat);
+useUserPreferencesStore.subscribe((state) => setDateTimeFormats(state.dateFormat, state.timeFormat));

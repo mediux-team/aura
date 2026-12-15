@@ -79,8 +79,8 @@ func isAllDigits(s string) bool {
 	return len(s) > 0
 }
 
-// DisplayDateFormat is how dates are shown, the same as the frontend shows them
-const DisplayDateFormat = "1/2/2006 at 3:04:05 PM"
+// DisplayDateFormat is how the server writes dates in text, sortable and easy to search. Pages show them in your date format.
+const DisplayDateFormat = "2006-01-02 15:04:05"
 
 // FormatDisplayDate is a date as it's shown, in the server's time zone
 func FormatDisplayDate(t time.Time) string {
