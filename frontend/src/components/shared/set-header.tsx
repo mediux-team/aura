@@ -2,12 +2,12 @@ import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
-import { CalendarDays, Download, ExternalLink, User } from "lucide-react";
+import { CalendarDays, Download, ExternalLink, Tag, User } from "lucide-react";
 
 import { useMemo } from "react";
 import { Link } from "react-router";
 
-import { AssetImage } from "@/components/shared/asset-image";
+import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
 import { isInServer } from "@/components/shared/carousel-display";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import DownloadModal from "@/components/shared/download-modal";
@@ -79,6 +79,8 @@ export function SetHeader({
     baseSetInfo.id && baseSetInfo.type ? mediuxSetURL(mediuxSiteLink, baseSetInfo.type, baseSetInfo.id) : "";
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
   const setShowDateModified = useUserPreferencesStore((state) => state.setShowDateModified);
+  const showImageName = useUserPreferencesStore((state) => state.showImageName);
+  const setShowImageName = useUserPreferencesStore((state) => state.setShowImageName);
 
   const poster = useMemo(
     () => pickImage(posterSets, includedItems, ["collection_poster", "poster", "season_poster"]),
@@ -116,14 +118,16 @@ export function SetHeader({
           {/* Poster */}
           {poster && (
             <div className="self-end lg:row-span-2">
-              <AssetImage
-                image={poster}
-                imageType="mediux"
-                aspect="poster"
-                className="w-full rounded-xl shadow-2xl shadow-black/50"
-                includedItems={includedItems}
-                priority
-              />
+              <SingleItemSet images={posterSets.flatMap((set) => set.images ?? [])}>
+                <AssetImage
+                  image={poster}
+                  imageType="mediux"
+                  aspect="poster"
+                  className="w-full rounded-xl shadow-2xl shadow-black/50"
+                  includedItems={includedItems}
+                  priority
+                />
+              </SingleItemSet>
             </div>
           )}
 
@@ -213,6 +217,11 @@ export function SetHeader({
                 <CalendarDays className="h-4 w-4" />
                 Show Modified Date
                 <Switch checked={showDateModified} onCheckedChange={setShowDateModified} />
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground max-sm:w-full">
+                <Tag className="h-4 w-4" />
+                Show Image Name
+                <Switch checked={showImageName} onCheckedChange={setShowImageName} />
               </label>
             </div>
           </div>

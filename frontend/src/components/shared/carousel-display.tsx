@@ -1,6 +1,6 @@
 import React from "react";
 
-import { AssetImage } from "@/components/shared/asset-image";
+import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
 import { CarouselItem } from "@/components/ui/carousel";
 
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -100,7 +100,7 @@ export function CarouselDisplay({
         if (!set.images || set.images.length === 0) return null;
 
         return (
-          <React.Fragment key={set.id}>
+          <SingleItemSet key={set.id} images={set.images}>
             {/* The collection's own images, first */}
             {(() => {
               const collectionPosters = shouldShow("collection_poster")
@@ -473,7 +473,7 @@ export function CarouselDisplay({
                     )}
                 </>
               )}
-          </React.Fragment>
+          </SingleItemSet>
         );
       })}
     </>

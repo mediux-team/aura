@@ -115,6 +115,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		DownloadDefaults:                 append([]string{}, DownloadImageTypes...),
 		ShowOnlyDownloadDefaults:         false,
 		ShowDateModified:                 false,
+		ShowImageName:                    false,
 		DefaultAutoAddNewCollectionItems: false,
 		DefaultAutoUpgrade:               true,
 		DefaultCollectionAutoDownload:    true,

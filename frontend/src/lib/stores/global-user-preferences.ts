@@ -31,6 +31,7 @@ interface UserPreferences {
   libraryDownloadDefaults: Record<string, TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[]>; // A library's own Download Defaults, by library title
   showOnlyDownloadDefaults: boolean;
   showDateModified: boolean;
+  showImageName: boolean; // Show each image's name under it
   rotateSearchHints: boolean; // The search bar's placeholder cycles through what it searches
   defaultAutoAddNewCollectionItems: boolean;
   defaultAutoUpgrade: boolean;
@@ -75,6 +76,7 @@ interface UserPreferencesStore extends UserPreferences {
   setLibraryDownloadDefaults: (library: string, types: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] | null) => void;
   setShowOnlyDownloadDefaults: (showOnlyDownloadDefaults: boolean) => void;
   setShowDateModified: (showDateModified: boolean) => void;
+  setShowImageName: (showImageName: boolean) => void;
   setRotateSearchHints: (rotateSearchHints: boolean) => void;
   setDefaultAutoAddNewCollectionItems: (defaultAutoAddNewCollectionItems: boolean) => void;
   setDefaultAutoUpgrade: (defaultAutoUpgrade: boolean) => void;
@@ -104,6 +106,7 @@ const defaultPreferences = (): UserPreferences => ({
   libraryDownloadDefaults: {},
   showOnlyDownloadDefaults: false,
   showDateModified: false,
+  showImageName: false,
   rotateSearchHints: true,
   defaultAutoAddNewCollectionItems: false,
   defaultAutoUpgrade: true,
@@ -127,6 +130,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   library_download_defaults: preferences.libraryDownloadDefaults,
   show_only_download_defaults: preferences.showOnlyDownloadDefaults,
   show_date_modified: preferences.showDateModified,
+  show_image_name: preferences.showImageName,
   rotate_search_hints: preferences.rotateSearchHints,
   default_auto_add_new_collection_items: preferences.defaultAutoAddNewCollectionItems,
   default_auto_upgrade: preferences.defaultAutoUpgrade,
@@ -150,6 +154,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   libraryDownloadDefaults: preferences.library_download_defaults ?? {},
   showOnlyDownloadDefaults: preferences.show_only_download_defaults ?? false,
   showDateModified: preferences.show_date_modified ?? false,
+  showImageName: preferences.show_image_name ?? false,
   rotateSearchHints: preferences.rotate_search_hints ?? true,
   defaultAutoAddNewCollectionItems: preferences.default_auto_add_new_collection_items ?? false,
   defaultAutoUpgrade: preferences.default_auto_upgrade ?? true,
@@ -238,6 +243,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ showDateModified });
         queueServerSave();
       },
+      setShowImageName: (showImageName: boolean) => {
+        set({ showImageName });
+        queueServerSave();
+      },
       setRotateSearchHints: (rotateSearchHints: boolean) => {
         set({ rotateSearchHints });
         queueServerSave();
@@ -324,6 +333,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         libraryDownloadDefaults: state.libraryDownloadDefaults,
         showOnlyDownloadDefaults: state.showOnlyDownloadDefaults,
         showDateModified: state.showDateModified,
+        showImageName: state.showImageName,
         rotateSearchHints: state.rotateSearchHints,
         defaultAutoAddNewCollectionItems: state.defaultAutoAddNewCollectionItems,
         defaultAutoUpgrade: state.defaultAutoUpgrade,
@@ -367,6 +377,7 @@ const syncFromServer = () => {
     libraryDownloadDefaults: store.libraryDownloadDefaults ?? {},
     showOnlyDownloadDefaults: store.showOnlyDownloadDefaults,
     showDateModified: store.showDateModified,
+    showImageName: store.showImageName,
     rotateSearchHints: store.rotateSearchHints ?? true,
     defaultAutoAddNewCollectionItems: store.defaultAutoAddNewCollectionItems,
     defaultAutoUpgrade: store.defaultAutoUpgrade ?? true,

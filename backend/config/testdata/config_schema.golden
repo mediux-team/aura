@@ -155,6 +155,7 @@ UserPreferences.PageViews: map[string]map[string]interface {}
 UserPreferences.RemoveMissingSavedItemsAfterDays: int
 UserPreferences.RotateSearchHints: bool
 UserPreferences.ShowDateModified: bool
+UserPreferences.ShowImageName: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
 UserPreferences.SimultaneousDownloads: int
 UserPreferences.TimeFormat: string

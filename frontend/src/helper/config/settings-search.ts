@@ -392,6 +392,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Show Image Name",
+    description: "Show each image's name under it",
+    keywords: ["name", "title", "image", "label"],
+    configPath: "show_image_name",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Date Format",
     description: "How dates are shown, like 12/31/2026, 31/12/2026 or 2026-12-31",
     keywords: ["date", "format", "day", "month", "year", "locale", "region"],

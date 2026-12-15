@@ -1,3 +1,11 @@
+## [1.1.2] - 2026-12-15
+
+### Added
+
+- Added an option to display Image Name underneath each image.
+
+---
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed

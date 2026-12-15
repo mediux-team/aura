@@ -6,7 +6,7 @@ import { decode, isBlurhashValid } from "blurhash";
 import { Check, Download, Link2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { useMemo, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -86,6 +86,17 @@ function decodeBlurhashToDataURL(blurhash: string): string | undefined {
   }
 }
 
+// Whether the set the images are in is for one item, so their names leave out its title
+const SingleItemSetContext = createContext(false);
+
+// SingleItemSet tells the images in it whether their set is for only one item
+export function SingleItemSet({ images, children }: { images: ImageFile[]; children: React.ReactNode }) {
+  const single =
+    new Set(images.filter((image) => !image.type.startsWith("collection")).map((image) => image.item_tmdb_id)).size <=
+    1;
+  return <SingleItemSetContext.Provider value={single}>{children}</SingleItemSetContext.Provider>;
+}
+
 export function AssetImage({
   image,
   imageType,
@@ -102,6 +113,8 @@ export function AssetImage({
   const [imageError, setImageError] = useState(false);
 
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
+  const showImageName = useUserPreferencesStore((state) => state.showImageName);
+  const singleItemSet = useContext(SingleItemSetContext);
 
   const [showInfo, setShowInfo] = useState(false);
   // Small backdrops, thumbs, titlecards, logos and square art, like on a phone, show the info in a panel under the image
@@ -288,6 +301,11 @@ export function AssetImage({
           </PopoverContent>
         )}
       </Popover>
+      {imageType === "mediux" && showImageName && isMediuxImage(image) && (
+        <div className="mt-1 w-full text-center text-xs break-words text-white/80">
+          {imageName(image, singleItemSet ? "" : itemTitle)}
+        </div>
+      )}
       {imageType === "mediux" && showDateModified && (
         <div className="mt-1 text-xs text-white/80 text-center w-full">
           {typeof image === "object" && "modified" in image ? formatDateAndTime(image.modified) : ""}
@@ -295,6 +313,17 @@ export function AssetImage({
       )}
     </div>
   );
+}
+
+// The title an image is shown with: an episode's own title for a titlecard, else its item's
+function imageTitle(image: ImageFile, itemTitle: string) {
+  return image.type === "titlecard" && image.title ? image.title : itemTitle;
+}
+
+// The image's name, like Alien · Poster, or S1 · E8 Titlecard · The episode's title
+function imageName(image: ImageFile, itemTitle: string) {
+  const episodeTitle = image.type === "titlecard" ? image.title : "";
+  return [itemTitle, imageTypeLabel(image), episodeTitle].filter(Boolean).join(" · ");
 }
 
 // What the image is, like Season 2 Poster
@@ -318,6 +347,14 @@ function imageTypeLabel(image: ImageFile) {
     }
     case "titlecard":
       return `S${image.season_number} · E${image.episode_number} Titlecard`;
+    case "collection_poster":
+      return "Collection Poster";
+    case "collection_backdrop":
+      return "Collection Backdrop";
+    case "collection_logo":
+      return "Collection Logo";
+    case "collection_square_art":
+      return "Collection Square Art";
     default:
       return "Image";
   }
@@ -374,7 +411,7 @@ function ImageInfo({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const title = image.type === "titlecard" && image.title ? image.title : itemTitle;
+  const title = imageTitle(image, itemTitle);
   const modified = image.modified ? formatLastUpdatedDate(image.modified, image.modified) : "";
   // Minor chips are left out on small backdrops and titlecards
   const chips = [

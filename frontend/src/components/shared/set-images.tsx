@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { AssetImage } from "@/components/shared/asset-image";
+import { AssetImage, SingleItemSet } from "@/components/shared/asset-image";
 import { getReleaseEpoch, hasEpisode, hasSeason, isInServer } from "@/components/shared/carousel-display";
 import { ChoiceChips } from "@/components/shared/filter-panel";
 import { formatNumber } from "@/components/statistics/format";
@@ -273,55 +273,57 @@ export function SetImages({
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      {(collectionImages.length > 0 || titleIDs.length > 0) && (
-        <section className="flex flex-col gap-5">
-          {!compact && <h2 className="text-lg font-semibold">{titleIDs.length > 1 ? "Movies" : "Images"}</h2>}
-          {/* Titles with few images sit side by side */}
-          <div className="flex flex-wrap items-start gap-x-6 gap-y-6 max-sm:gap-x-3">
-            {collectionImages.length > 0 && (
-              <TitleBlock heading={<RowHeading title="Collection" />} images={collectionImages}>
-                <TitleImageRow images={collectionImages} includedItems={includedItems} matched={true} dim={false} />
-              </TitleBlock>
-            )}
-            {titleIDs.map((tmdbID) => {
-              const matched = inLibrary(tmdbID);
-              const forTitle = images.filter((image) => image.item_tmdb_id === tmdbID);
-              const shown = titleTypes.map((type) => newest(forTitle, type)).filter(Boolean);
-              return (
-                <TitleBlock
-                  key={tmdbID}
-                  heading={
-                    nameTitles && (
-                      <RowHeading title={itemTitle(includedItems, tmdbID)} missing={dimNotFound && !matched} />
-                    )
-                  }
-                  images={shown}
-                >
-                  <TitleImageRow
-                    images={shown}
-                    includedItems={includedItems}
-                    matched={matched}
-                    dim={dimNotFound && !matched}
-                  />
+    <SingleItemSet images={images}>
+      <div className="flex flex-col gap-8">
+        {(collectionImages.length > 0 || titleIDs.length > 0) && (
+          <section className="flex flex-col gap-5">
+            {!compact && <h2 className="text-lg font-semibold">{titleIDs.length > 1 ? "Movies" : "Images"}</h2>}
+            {/* Titles with few images sit side by side */}
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-6 max-sm:gap-x-3">
+              {collectionImages.length > 0 && (
+                <TitleBlock heading={<RowHeading title="Collection" />} images={collectionImages}>
+                  <TitleImageRow images={collectionImages} includedItems={includedItems} matched={true} dim={false} />
                 </TitleBlock>
-              );
-            })}
-          </div>
-        </section>
-      )}
+              )}
+              {titleIDs.map((tmdbID) => {
+                const matched = inLibrary(tmdbID);
+                const forTitle = images.filter((image) => image.item_tmdb_id === tmdbID);
+                const shown = titleTypes.map((type) => newest(forTitle, type)).filter(Boolean);
+                return (
+                  <TitleBlock
+                    key={tmdbID}
+                    heading={
+                      nameTitles && (
+                        <RowHeading title={itemTitle(includedItems, tmdbID)} missing={dimNotFound && !matched} />
+                      )
+                    }
+                    images={shown}
+                  >
+                    <TitleImageRow
+                      images={shown}
+                      includedItems={includedItems}
+                      matched={matched}
+                      dim={dimNotFound && !matched}
+                    />
+                  </TitleBlock>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-      {showIDs.map((tmdbID) => (
-        <ShowSeasonImages
-          key={tmdbID}
-          tmdbID={tmdbID}
-          images={images.filter((image) => image.item_tmdb_id === tmdbID)}
-          includedItems={includedItems}
-          dimNotFound={dimNotFound}
-          showName={showIDs.length > 1 ? itemTitle(includedItems, tmdbID) : ""}
-        />
-      ))}
-    </div>
+        {showIDs.map((tmdbID) => (
+          <ShowSeasonImages
+            key={tmdbID}
+            tmdbID={tmdbID}
+            images={images.filter((image) => image.item_tmdb_id === tmdbID)}
+            includedItems={includedItems}
+            dimNotFound={dimNotFound}
+            showName={showIDs.length > 1 ? itemTitle(includedItems, tmdbID) : ""}
+          />
+        ))}
+      </div>
+    </SingleItemSet>
   );
 }
 

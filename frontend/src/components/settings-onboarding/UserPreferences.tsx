@@ -71,6 +71,8 @@ export function UserPreferencesCard() {
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
   const setShowDateModified = useUserPreferencesStore((state) => state.setShowDateModified);
+  const showImageName = useUserPreferencesStore((state) => state.showImageName);
+  const setShowImageName = useUserPreferencesStore((state) => state.setShowImageName);
   const rotateSearchHints = useUserPreferencesStore((state) => state.rotateSearchHints);
   const setRotateSearchHints = useUserPreferencesStore((state) => state.setRotateSearchHints);
   const defaultAddToDBOnly = useUserPreferencesStore((state) => state.defaultAddToDBOnly);
@@ -338,6 +340,12 @@ export function UserPreferencesCard() {
           }
           checked={showDateModified}
           onCheckedChange={setShowDateModified}
+        />
+        <PreferenceSwitch
+          label="Show Image Name"
+          description="What each image is, like Alien · Poster, under the image."
+          checked={showImageName}
+          onCheckedChange={setShowImageName}
         />
         <PreferenceSwitch
           label="Rotating Search Hints"

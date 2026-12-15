@@ -138,6 +138,8 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
   const setShowDateModified = useUserPreferencesStore((state) => state.setShowDateModified);
+  const showImageName = useUserPreferencesStore((state) => state.showImageName);
+  const setShowImageName = useUserPreferencesStore((state) => state.setShowImageName);
   const defaultAddToDBOnly = useUserPreferencesStore((state) => state.defaultAddToDBOnly);
   const setDefaultAddToDBOnly = useUserPreferencesStore((state) => state.setDefaultAddToDBOnly);
   const defaultAutoAddNewCollectionItems = useUserPreferencesStore((state) => state.defaultAutoAddNewCollectionItems);
@@ -261,6 +263,12 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
           }
           checked={showDateModified}
           onCheckedChange={setShowDateModified}
+        />
+        <SwitchRow
+          label="Show image name"
+          description="What each image is, like Alien · Poster, under the image."
+          checked={showImageName}
+          onCheckedChange={setShowImageName}
         />
       </FilterSection>
     </FilterPanel>

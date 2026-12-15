@@ -8396,6 +8396,10 @@ const docTemplate = `{
                     "description": "Whether to show the date modified on poster sets.",
                     "type": "boolean"
                 },
+                "show_image_name": {
+                    "description": "Whether to show each image's name under it.",
+                    "type": "boolean"
+                },
                 "show_only_download_defaults": {
                     "description": "Whether to only show the default image types in the Download Modal.",
                     "type": "boolean"
