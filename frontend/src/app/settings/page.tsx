@@ -71,8 +71,9 @@ interface SettingsSection extends ConfigSectionInfo {
 }
 
 const SETTINGS_SECTIONS: SettingsSection[] = [
-  { ...CONFIG_SECTIONS.mediux, group: "Connections" },
+  { ...CONFIG_SECTIONS.userPreferences, group: "Personal" },
   { ...CONFIG_SECTIONS.mediaServer, group: "Connections" },
+  { ...CONFIG_SECTIONS.mediux, group: "Connections" },
   { ...CONFIG_SECTIONS.sonarrRadarr, group: "Connections" },
   { ...CONFIG_SECTIONS.tmdb, group: "Connections" },
   { ...CONFIG_SECTIONS.authentication, group: "General" },
@@ -80,7 +81,6 @@ const SETTINGS_SECTIONS: SettingsSection[] = [
   { ...CONFIG_SECTIONS.labelsAndTags, group: "General" },
   { ...CONFIG_SECTIONS.notifications, group: "General" },
   { ...CONFIG_SECTIONS.logging, group: "General" },
-  { ...CONFIG_SECTIONS.userPreferences, group: "Personal" },
   { ...CONFIG_SECTIONS.backups, group: "System" },
   { ...CONFIG_SECTIONS.advanced, group: "System" },
 ];
