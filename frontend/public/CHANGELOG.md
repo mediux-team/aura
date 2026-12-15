@@ -21,6 +21,7 @@
 
 - Finding collections in "Collections to Create" no longer slows down toward the end, as movies without MediUX sets no longer have to be looked up again on every scan.
 - A creator's avatar shows again after they change it on MediUX [#161](https://github.com/mediux-team/aura/issues/161)
+- Logos are downloaded in Original quality, since MediUX has no optimised JPG version of a logo.
 
 ---
 

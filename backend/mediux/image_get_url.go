@@ -11,7 +11,7 @@ import (
 	"sync"
 )
 
-// ImageURL is where an image is on MediUX, in a quality. Original is the JPG when the Download Quality is optimized.
+// ImageURL is where an image is on MediUX, in a quality. Original is the JPG when the Download Quality is optimized, except for logos.
 func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQuality) (imageURL string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Constructing Image URL for Asset ID '%s'", image.ID), logging.LevelTrace)
 	defer logAction.Complete()
@@ -29,6 +29,10 @@ func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	// With the Download Quality set to optimized, Original is the JPG too
 	if imageQuality != ImageQualityThumb && config.Current.Mediux.DownloadQuality == "optimized" {
 		imageQuality = ImageQualityOptimized
+	}
+	// Logos have no JPG copy on MediUX, so they always use their own file
+	if imageQuality == ImageQualityOptimized && isLogo(image.Type) {
+		imageQuality = ImageQualityOriginal
 	}
 
 	templates := imageTemplatesFor()
@@ -71,12 +75,21 @@ func JPGImageURL(image models.ImageFile) string {
 	return fillImageTemplate(imageTemplatesFor().JPG, "assets", "", image.ID, "")
 }
 
-// NotificationImageURL is an image's JPG, which every notification provider can show
+// NotificationImageURL is an image's JPG, which every notification provider can show. A logo has no JPG, so it's the logo's own file.
 func NotificationImageURL(ctx context.Context, image models.ImageFile) string {
 	if image.ID == "" {
 		return ""
 	}
+	if isLogo(image.Type) {
+		imageURL, _ := FullQualityImageURL(ctx, image)
+		return imageURL
+	}
 	return fillImageTemplate(imageTemplatesFor().JPG, "assets", "", image.ID, "")
+}
+
+// isLogo is whether the image type is a logo, which has no JPG copy on MediUX
+func isLogo(imageType string) bool {
+	return imageType == "logo" || imageType == "collection_logo"
 }
 
 // originalImageURL is the full quality image on MediUX, whatever the Download Quality. Empty without the file type.

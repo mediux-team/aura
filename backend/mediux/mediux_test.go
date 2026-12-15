@@ -62,4 +62,20 @@ func TestImageURL(t *testing.T) {
 	if NotificationImageURL(testContext(), models.ImageFile{}) != "" {
 		t.Error("an image without an ID should have no URL")
 	}
+
+	// Logos have no JPG copy, so they always use their own file
+	for _, logoType := range []string{"logo", "collection_logo"} {
+		logo := models.ImageFile{ID: "logo", Type: logoType, Extension: "png"}
+		for _, quality := range []ImageQuality{ImageQualityOriginal, ImageQualityOptimized} {
+			if url, _ := ImageURL(testContext(), logo, quality); url != ImagesURL+"/assets/original/logo.png" {
+				t.Errorf("%s %s when optimized = %q", logoType, quality, url)
+			}
+		}
+		if url, _ := ImageURL(testContext(), logo, ImageQualityThumb); url != ImagesURL+"/assets/w300/logo.avif" {
+			t.Errorf("%s thumb = %q", logoType, url)
+		}
+		if got := NotificationImageURL(testContext(), logo); got != ImagesURL+"/assets/original/logo.png" {
+			t.Errorf("%s NotificationImageURL = %q", logoType, got)
+		}
+	}
 }
