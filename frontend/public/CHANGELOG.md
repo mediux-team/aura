@@ -1,13 +1,13 @@
-## [1.1.0] - 2026-12-12
+## [1.1.0] - 2026-12-15
 
 ### Added
 
 - Added support for the following images types: Logo, Square Art, Thumb and Season Backdrop.
 - Added ability to Edit a Saved Collection.
 - Added support for standalone images (not part of a set) to be downloaded and saved. They show up on the Media Item page after the Sets and in Saved Items > Standalone.
-- Added option to chanhe the Date and Time format in Settings > User Preferences > Display, with a preview of how it looks.
-- Added a new option to Settings > Downloads, called Apply Images to Media Server. This is if you just want to download the images without applying to your Media Server. Helpful for Kometa users.
-- Added option to removed Missing Saved Sets in User Preferences. [#162](https://github.com/mediux-team/aura/issues/162)
+- Added option to change the Date and Time format in Settings > User Preferences > Display, with a preview of how it looks.
+- Added a new option to Settings > User Preferences > Downloads, called Apply Images to Media Server. This is if you just want to download the images without applying to your Media Server. Helpful for Kometa users.
+- Added option to remove Missing Saved Sets in User Preferences. [#162](https://github.com/mediux-team/aura/issues/162)
 
 ### Updated
 
