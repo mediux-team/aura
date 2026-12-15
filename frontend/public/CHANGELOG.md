@@ -3,6 +3,7 @@
 ### Added
 
 - Added an option to display Image Name underneath each image.
+- The page, cards and menus now follow your theme color instead of always being purple.
 
 ### Updated
 

@@ -66,13 +66,14 @@
 
 :root {
 	/* Dark theme with purple primary */
-	--background: oklch(0.16 0.0202 282.55);
+	/* A dark shade of the primary color, so it follows the theme color */
+	--background: color-mix(in oklab, var(--primary-dynamic) 18%, black);
 	--foreground: oklch(0.98 0.005 270);
 
-	--card: oklch(0.16 0.02 270);
+	--card: var(--background);
 	--card-foreground: oklch(0.98 0.005 270);
 
-	--popover: oklch(0.16 0.02 270);
+	--popover: var(--background);
 	--popover-foreground: oklch(0.98 0.005 270);
 
 	/* Purple primary color */
@@ -85,19 +86,20 @@
 	--dynamic-bottom: oklch(0.16 0.02 270);
 	--dynamic-dark-muted: oklch(0.25 0.02 270);
 
-	--secondary: oklch(0.22 0.02 270);
+	/* Lighter surfaces and borders, tinted with the primary color like the background */
+	--secondary: color-mix(in oklab, var(--primary-dynamic) 10%, oklch(0.172 0 0));
 	--secondary-foreground: oklch(0.98 0.005 270);
 
-	--muted: oklch(0.22 0.02 270);
+	--muted: var(--secondary);
 	--muted-foreground: oklch(0.8 0.01 270);
 
-	--accent: oklch(0.22 0.02 270);
+	--accent: var(--secondary);
 	--accent-foreground: oklch(0.99 0.01 270);
 
 	--destructive: oklch(0.65 0.18 25);
 
-	--border: oklch(0.25 0.02 270);
-	--input: oklch(0.25 0.02 270);
+	--border: color-mix(in oklab, var(--primary-dynamic) 10%, oklch(0.206 0 0));
+	--input: var(--border);
 	--ring: var(--primary-dynamic);
 
 	/* Chart colors that complement purple */
