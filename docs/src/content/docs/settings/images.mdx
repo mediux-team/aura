@@ -60,6 +60,7 @@ Use the **+** button next to a field to add a variable:
 | `{{LibraryTitle}}`      | The library's name on the media server                                          |
 | `{{LibraryID}}`         | The library's ID on the media server                                            |
 | `{{LibraryFolderName}}` | The library's folder on disk, for example `4kmovies` for `/data/media/4kmovies` |
+| `{{FolderName}}`        | The movie's or show's folder on disk, for example `Alien (1979)`                |
 | `{{Edition}}`           | The movie's edition, for example `Director's Cut`                               |
 | `{{SeasonNumber}}`      | The season number, two digits                                                   |
 | `{{EpisodeNumber}}`     | The episode number, two digits                                                  |
@@ -75,7 +76,13 @@ For example, to save posters for Agregarr's base posters, set **Path** to Agrega
 /{{LibraryTitle}}-{{LibraryID}}/{{Title}} ({{Year}}) tmdb-{{TMDBID}}/poster
 ```
 
-`{{LibraryFolderName}}` is kept as it is on disk. When a library has more than one folder, it's the folder the movie or show is in.
+`{{LibraryFolderName}}` and `{{FolderName}}` are kept as they are on disk. When a library has more than one folder, `{{LibraryFolderName}}` is the folder the movie or show is in. For a movie file right in the library folder, `{{FolderName}}` is the file name without its extension.
+
+For Kometa's asset folders, set **Path** to Kometa's assets folder and the poster name to:
+
+```txt
+/{{LibraryTitle}}/{{FolderName}}/poster
+```
 
 ### Collection File Names
 

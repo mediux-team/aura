@@ -124,3 +124,27 @@ func TestLibraryFolderName(t *testing.T) {
 		}
 	}
 }
+
+func TestItemFolderName(t *testing.T) {
+	library := []string{"/data/media/movies", "/data/media/shows/"}
+	for _, tc := range []struct {
+		name, itemType, itemPath, want string
+	}{
+		{"a movie's folder", "movie", "/data/media/movies/Dexter - Resurrection (2025)/Dexter.mkv", "Dexter - Resurrection (2025)"},
+		{"a movie right in the library folder", "movie", "/data/media/movies/Star Wars - The Clone Wars (2008).mkv", "Star Wars - The Clone Wars (2008)"},
+		{"a show's folder", "show", "/data/media/shows/Star Wars - The Clone Wars (2008)", "Star Wars - The Clone Wars (2008)"},
+		{"a show's folder ending in /", "show", "/data/media/shows/Severance/", "Severance"},
+		{"a Windows movie path", "movie", `D:\Movies\Alien (1979)\Alien.mkv`, "Alien (1979)"},
+		{"no path", "movie", "", ""},
+	} {
+		if got := itemFolderName(tc.itemType, tc.itemPath, library); got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+
+	// It's kept as it is on disk, unlike the title
+	vars := map[string]string{"FolderName": "Dexter - Resurrection (2025)", "Title": "Dexter: Resurrection", "LibraryTitle": "Movies"}
+	if got := templatedPath("/{{LibraryTitle}}/media/{{FolderName}}/poster", "/media", "/kometa", vars, ".jpg"); got != "/kometa/Movies/media/Dexter - Resurrection (2025)/poster.jpg" {
+		t.Errorf("Kometa path = %q", got)
+	}
+}

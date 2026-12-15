@@ -193,18 +193,19 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	}
 
 	// The name template names the file, and can add folders
-	libraryID, libraryFolder := "", ""
+	itemPath := ""
+	if item.Movie != nil {
+		itemPath = item.Movie.File.Path
+	} else if item.Series != nil {
+		itemPath = item.Series.Location
+	}
+	libraryID, libraryFolder, libraryPaths := "", "", []string{}
 	if section, ok := cache.LibraryStore.GetSectionByTitle(item.LibraryTitle); ok {
-		itemPath := ""
-		if item.Movie != nil {
-			itemPath = item.Movie.File.Path
-		} else if item.Series != nil {
-			itemPath = item.Series.Location
-		}
-		libraryID, libraryFolder = section.ID, libraryFolderName(section.Paths, itemPath)
+		libraryID, libraryFolder, libraryPaths = section.ID, libraryFolderName(section.Paths, itemPath), section.Paths
 	}
 	vars := nameTemplateVars(*item, imageFile, libraryID, episodePath)
 	vars["LibraryFolderName"] = libraryFolder
+	vars["FolderName"] = itemFolderName(item.Type, itemPath, libraryPaths)
 	template, standard := nameTemplate(imageFile)
 	templated := templatedPath(template, newFilePath, config.Current.Images.SaveImagesLocally.Path, vars, ext)
 	if templated == "" {

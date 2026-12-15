@@ -89,6 +89,25 @@ func libraryFolderName(paths []string, itemPath string) string {
 	return lastPathPart(root)
 }
 
+// itemFolderName is the item's folder on disk, like Dune (2021): a show's folder, or the folder a movie's file is in.
+// A movie file right in a library folder has no folder of its own, so it's the file name without its extension.
+func itemFolderName(itemType, itemPath string, libraryPaths []string) string {
+	if itemType == "show" {
+		return lastPathPart(itemPath)
+	}
+	folder := strings.TrimRight(itemPath, `/\`)
+	if i := strings.LastIndexAny(folder, `/\`); i >= 0 {
+		folder = folder[:i]
+	}
+	for _, libraryPath := range libraryPaths {
+		if strings.TrimRight(libraryPath, `/\`) == folder {
+			name := lastPathPart(itemPath)
+			return strings.TrimSuffix(name, path.Ext(name))
+		}
+	}
+	return lastPathPart(folder)
+}
+
 // lastPathPart is the last part of a path, with / or \ between the parts so Windows paths work too
 func lastPathPart(p string) string {
 	p = strings.TrimRight(p, `/\`)
@@ -104,7 +123,7 @@ func templatedPath(template, folder, root string, vars map[string]string, ext st
 	name := template
 	for key, value := range vars {
 		// Names from disk are kept as they are, so they match their files and folders
-		if key != "EpisodeFileName" && key != "LibraryFolderName" {
+		if key != "EpisodeFileName" && key != "LibraryFolderName" && key != "FolderName" {
 			value = strings.TrimSpace(unsafeNameChars.ReplaceAllString(value, ""))
 		}
 		name = strings.ReplaceAll(name, "{{"+key+"}}", value)

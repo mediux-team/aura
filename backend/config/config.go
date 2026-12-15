@@ -262,7 +262,7 @@ type Config_ImageNameTemplates struct {
 }
 
 var ImageNameTemplateVariables = []string{
-	"{{Title}}", "{{Year}}", "{{TMDBID}}", "{{LibraryTitle}}", "{{LibraryID}}", "{{LibraryFolderName}}", "{{Edition}}",
+	"{{Title}}", "{{Year}}", "{{TMDBID}}", "{{LibraryTitle}}", "{{LibraryID}}", "{{LibraryFolderName}}", "{{FolderName}}", "{{Edition}}",
 	"{{SeasonNumber}}", "{{EpisodeNumber}}", "{{EpisodeFileName}}",
 }
 
