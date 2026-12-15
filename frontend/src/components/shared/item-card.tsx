@@ -1,8 +1,10 @@
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ChevronDown, User } from "lucide-react";
 
 import React, { useState } from "react";
 import { Link } from "react-router";
 
+import { DotList } from "@/components/shared/dot-list";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -34,6 +36,7 @@ export interface ItemCardSet {
   setID: string;
   href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
+  types?: string[]; // The image types selected from the set, under its line. Empty says none are selected.
 }
 
 interface ItemCardProps {
@@ -47,6 +50,7 @@ interface ItemCardProps {
   icons?: ItemCardIcon[]; // On the details line, on the right, each explained on hover
   sets?: ItemCardSet[];
   info?: React.ReactNode[]; // One muted line each
+  downloaded?: string; // When it was last downloaded, under the details line. Empty says never.
   types?: string[]; // The image types, under the info. Empty says no types are selected.
   more?: { label: string; content: React.ReactNode }; // A link that shows more under the card
   onSelect?: () => void; // Set in Bulk Edit, a click anywhere on the card selects it instead of following links
@@ -153,9 +157,21 @@ export function ItemCardIcons({ icons, className }: { icons: ItemCardIcon[]; cla
   );
 }
 
-// ItemCardSetLine is a set's creator and ID
-export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
+// DownloadedDate is when something was last downloaded
+export function DownloadedDate({ date }: { date: string }) {
+  const when = formatDateAndTime(date);
+  if (!when) return <>Never downloaded</>;
   return (
+    <span title={`Downloaded ${when}`} className="inline-flex items-center gap-1">
+      <span className="sr-only">Downloaded</span>
+      {when}
+    </span>
+  );
+}
+
+// ItemCardSetLine is a set's creator and ID, with the types selected from it under them
+export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
+  const line = (
     <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
       <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
         <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} />
@@ -181,6 +197,23 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
       )}
     </div>
   );
+  if (!set.types) return line;
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      {line}
+      {/* Lined up with the creator's name, after the avatar */}
+      {set.types.length > 0 ? (
+        <div className="pl-6">
+          <DotList
+            items={set.types.map((type) => ({ key: type, label: type }))}
+            className="text-xs leading-relaxed text-muted-foreground"
+          />
+        </div>
+      ) : (
+        <p className="pl-6 text-xs leading-relaxed text-red-400">No selected types</p>
+      )}
+    </div>
+  );
 }
 
 // The grid of item cards, the Media Items page grid and a list on a phone
@@ -197,6 +230,7 @@ export function ItemCard({
   icons = [],
   sets = [],
   info = [],
+  downloaded,
   types,
   more,
   onSelect,
@@ -284,10 +318,19 @@ export function ItemCard({
               <ItemCardChips chips={chips} />
             </div>
           </div>
+          {downloaded !== undefined && (
+            <p className="mt-1 text-[13px] leading-tight text-muted-foreground sm:text-xs">
+              <DownloadedDate date={downloaded} />
+            </p>
+          )}
         </div>
 
-        {sets.map((set) => (
-          <ItemCardSetLine key={set.key} set={set} />
+        {sets.map((set, index) => (
+          <React.Fragment key={set.key}>
+            {/* A thin line between sets */}
+            {index > 0 && <div className="h-px bg-white/15" aria-hidden="true" />}
+            <ItemCardSetLine set={set} />
+          </React.Fragment>
         ))}
 
         {info.map((line, index) => (

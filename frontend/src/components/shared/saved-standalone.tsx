@@ -1,4 +1,3 @@
-import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@/services/database/saved-assets";
@@ -219,9 +218,9 @@ function SavedStandaloneCard({
         key: creator,
         creator,
         setID: "Standalone",
+        types: item.assets.filter((asset) => asset.creator === creator).map(assetLabel),
       }))}
-      info={lastDownloaded ? [`Downloaded ${formatDateAndTime(lastDownloaded)}`] : []}
-      types={item.assets.map(assetLabel)}
+      downloaded={lastDownloaded || undefined}
     >
       <ConfirmDestructiveDialog
         open={isDeleteOpen}

@@ -1,4 +1,3 @@
-import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import {
   BulkEditSavedCollections,
@@ -573,10 +572,10 @@ function SavedCollectionCard({
         key: set.setID,
         creator: set.creator,
         setID: set.setID,
-        title: `${set.title} (${set.types.join(", ")})`,
+        title: set.title,
+        types: set.types,
       }))}
-      info={[`Downloaded ${formatDateAndTime(collection.last_downloaded)}`]}
-      types={images.map((image) => IMAGE_LABELS[image.image_type])}
+      downloaded={collection.last_downloaded ?? ""}
     >
       <SavedCollectionEditModal
         collection={collection}

@@ -1,4 +1,3 @@
-import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { setPageHref } from "@/helper/set-page-href";
 import {
   AlertTriangle,
@@ -178,8 +177,6 @@ const SavedSetsCard: React.FC<{
     return latest ? new Date(latest).toISOString() : "";
   }, [posterSets]);
 
-  const types = selectedTypesList(posterSets.map((set) => set.selected_types));
-
   return (
     <ItemCard
       poster={<AssetImage image={mediaItem} imageType="item" className="w-full" frame={false} />}
@@ -281,6 +278,7 @@ const SavedSetsCard: React.FC<{
         creator: set.creator,
         setID: set.id,
         title: set.title,
+        types: selectedTypesList([set.selected_types]),
         href: setPageHref({
           id: set.id,
           type: set.type,
@@ -289,8 +287,7 @@ const SavedSetsCard: React.FC<{
           edition: mediaItem.edition,
         }),
       }))}
-      info={[latestDownload ? `Downloaded ${formatDateAndTime(latestDownload)}` : "Never downloaded"]}
-      types={types}
+      downloaded={latestDownload}
     >
       <SavedSetEditModal
         open={isEditModalOpen}
