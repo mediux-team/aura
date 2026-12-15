@@ -7,6 +7,7 @@
 - Added support for standalone images (not part of a set) to be downloaded and saved. They show up on the Media Item page after the Sets and in Saved Items > Standalone.
 - Added option to chanhe the Date and Time format in Settings > User Preferences > Display, with a preview of how it looks.
 - Added a new option to Settings > Downloads, called Apply Images to Media Server. This is if you just want to download the images without applying to your Media Server. Helpful for Kometa users.
+- Added option to removed Missing Saved Sets in User Preferences. [#162](https://github.com/mediux-team/aura/issues/162)
 
 ### Updated
 
@@ -14,10 +15,12 @@
 - The Set page has been redesigned to look more similar to other pages.
 - Moved User "Preferences" in Settings to the top of the Settings.
 - Moved "Media Server" in Settings to the top of the "Connections" list.
+- Auto Download now says an item missing from your media server is a warning, not a failure. [#162](https://github.com/mediux-team/aura/issues/162)
 
 ### Fixed
 
 - Finding collections in "Collections to Create" no longer slows down toward the end, as movies without MediUX sets no longer have to be looked up again on every scan.
+- A creator's avatar shows again after they change it on MediUX [#161](https://github.com/mediux-team/aura/issues/161)
 
 ---
 

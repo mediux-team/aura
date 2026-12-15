@@ -93,5 +93,6 @@ export const defaultAppConfig = (): AppConfig =>
       date_format: "auto",
       time_format: "auto",
       apply_images: true,
+      remove_missing_saved_items_after_days: 0,
     },
   }) satisfies AppConfig;

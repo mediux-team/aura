@@ -229,13 +229,24 @@ func TestTemplateVarsCheckForMediaItemChangesJob(t *testing.T) {
 	item := models.MediaItem{Title: "Dune", LibraryTitle: "Movies"}
 	saved := []models.SetRef{{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune Set", Creator: "r3draid3r04"}}}}
 
-	vars := TemplateVars_CheckForMediaItemChangesJob(item, saved, false)
+	vars := TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{})
 	want := "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Items page.\n\nSaved: Dune Set by r3draid3r04"
 	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
 		t.Errorf("saved = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
-	vars = TemplateVars_CheckForMediaItemChangesJob(item, nil, true)
+	vars = TemplateVars_CheckForMediaItemChangesJob(item, nil, ItemMissing{Ignored: true})
 	if vars["Reason"] != "Dune wasn't found in Movies on MooseBoxx, so aura stopped ignoring it. If it comes back and you still want it ignored, ignore it again." {
 		t.Errorf("ignored = %q", vars["Reason"])
+	}
+	// Kept for a while, then removed
+	vars = TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{RemoveAfterDays: 30})
+	want = "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them for 30 days. If it comes back by then, nothing changes. If it doesn't, its saved sets are removed.\n\nSaved: Dune Set by r3draid3r04"
+	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
+		t.Errorf("kept for 30 days = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	vars = TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{RemoveAfterDays: 1, Removed: true})
+	want = "Dune wasn't found in Movies on MooseBoxx for 1 day, so aura removed its saved sets. If it comes back, download its sets again.\n\nSaved: Dune Set by r3draid3r04"
+	if vars["ReasonTitle"] != "Saved Sets Removed" || vars["Reason"] != want {
+		t.Errorf("removed = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }

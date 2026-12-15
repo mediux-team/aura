@@ -36,6 +36,15 @@ const imageTypesFor = (libraryType?: string) =>
 
 const SIMULTANEOUS_DOWNLOAD_OPTIONS = [1, 2, 3, 4, 5];
 
+// Days a saved item can be missing before its saved sets are removed, 0 keeps them
+const REMOVE_MISSING_OPTIONS = [0, 1, 3, 7, 14];
+
+// The days as a choice, like After 30 days
+const removeMissingLabel = (days: number) => (days === 0 ? "Never" : `After ${removeMissingDays(days)}`);
+
+// The days alone, like 30 days, for the narrow dropdown on phones
+const removeMissingDays = (days: number) => (days === 0 ? "Never" : `${days} ${days === 1 ? "day" : "days"}`);
+
 const DATE_FORMAT_OPTIONS: { value: DateFormat; label: string }[] = [
   { value: "auto", label: "Automatic" },
   { value: "mdy", label: "MM/DD/YYYY" },
@@ -90,6 +99,11 @@ export function UserPreferencesCard() {
   const setApplyImages = useUserPreferencesStore((state) => state.setApplyImages);
   // Images are only saved when there's a folder to save them in
   const savesLocally = useSavesLocally();
+
+  const removeMissingAfterDays = useUserPreferencesStore((state) => state.removeMissingSavedItemsAfterDays);
+  const setRemoveMissingAfterDays = useUserPreferencesStore((state) => state.setRemoveMissingSavedItemsAfterDays);
+  // A value set in the config file is shown too
+  const removeMissingOptions = [...new Set([...REMOVE_MISSING_OPTIONS, removeMissingAfterDays])].sort((a, b) => a - b);
 
   const simultaneousDownloads = useUserPreferencesStore((state) => state.simultaneousDownloads);
   const setSimultaneousDownloads = useUserPreferencesStore((state) => state.setSimultaneousDownloads);
@@ -178,6 +192,35 @@ export function UserPreferencesCard() {
           disabled={!savesLocally}
           onCheckedChange={setApplyImages}
         />
+        <PreferenceRow
+          label="Remove Missing Saved Sets"
+          description={
+            removeMissingAfterDays > 0
+              ? `Saved sets of items missing from your main media server are removed ${removeMissingLabel(removeMissingAfterDays).toLowerCase()}.`
+              : "Saved sets of items missing from your main media server are kept."
+          }
+          help="Auto Download skips a missing item with a warning. If it comes back before then, nothing changes. The Not on server filter on the Saved Items page shows the missing items."
+        >
+          <Select
+            value={String(removeMissingAfterDays)}
+            onValueChange={(value) => setRemoveMissingAfterDays(Number(value))}
+          >
+            <SelectTrigger aria-label="Remove Missing Saved Sets" className="h-9 w-28 cursor-pointer sm:w-44">
+              {/* Narrower on phones so the title fits */}
+              <SelectValue>
+                <span className="sm:hidden">{removeMissingDays(removeMissingAfterDays)}</span>
+                <span className="hidden sm:inline">{removeMissingLabel(removeMissingAfterDays)}</span>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {removeMissingOptions.map((days) => (
+                <SelectItem key={days} value={String(days)} className="cursor-pointer">
+                  {removeMissingLabel(days)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PreferenceRow>
       </PreferenceCard>
 
       <PreferenceCard icon={MousePointerClick} title="Download Window" description="What's turned on when it opens.">

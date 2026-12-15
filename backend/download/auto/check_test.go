@@ -1,6 +1,7 @@
 package autodownload
 
 import (
+	"aura/config"
 	"aura/database"
 	"aura/logging"
 	"aura/models"
@@ -156,5 +157,21 @@ func TestEachItemIsARunOfTheCheck(t *testing.T) {
 	}
 	if job.Items["success"] != 2 || job.Items["error"] != 1 {
 		t.Errorf("job items = %v", job.Items)
+	}
+}
+
+func TestNotOnMediaServerMessage(t *testing.T) {
+	previous := config.Current.UserPreferences.RemoveMissingSavedItemsAfterDays
+	t.Cleanup(func() { config.Current.UserPreferences.RemoveMissingSavedItemsAfterDays = previous })
+
+	for days, want := range map[int]string{
+		0:  "Not on the media server anymore, it's checked again when it's back. Delete its saved sets on the Saved Items page if it was removed.",
+		1:  "Not on the media server anymore, it's checked again when it's back. Its saved sets are removed after 1 day missing.",
+		30: "Not on the media server anymore, it's checked again when it's back. Its saved sets are removed after 30 days missing.",
+	} {
+		config.Current.UserPreferences.RemoveMissingSavedItemsAfterDays = days
+		if got := notOnMediaServerMessage(); got != want {
+			t.Errorf("%d days = %q", days, got)
+		}
 	}
 }

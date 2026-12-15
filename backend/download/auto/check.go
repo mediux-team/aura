@@ -318,9 +318,11 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 	_, actionGetFromCache := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting %s Item from cache", utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelTrace)
 	mediaItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(dbItem.MediaItem.LibraryTitle, dbItem.MediaItem.TMDB_ID, dbItem.MediaItem.Edition)
 	if !found || mediaItem == nil {
-		result.OverallResult = "error"
-		result.OverallMessage = "Media Item not found in cache"
-		actionGetFromCache.SetError("Media Item not found in cache", "Try refreshing the cache if this issue persists", nil)
+		// Gone from the media server, it's a warning rather than a failure until it's back or its saved sets are removed
+		result.OverallResult = "warning"
+		result.OverallMessage = notOnMediaServerMessage()
+		actionGetFromCache.AppendWarning("reason", result.OverallMessage)
+		actionGetFromCache.Complete()
 		return result
 	}
 	actionGetFromCache.Complete()
@@ -333,8 +335,8 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 		return result
 	}
 	if !found {
-		result.OverallResult = "error"
-		result.OverallMessage = "Media Item not found on media server"
+		result.OverallResult = "warning"
+		result.OverallMessage = notOnMediaServerMessage()
 		return result
 	}
 
@@ -588,4 +590,16 @@ func setFetchFailed(setID string, Err logging.LogErrorInfo) (result, reason stri
 		return "warning", fmt.Sprintf("Set %s is no longer on MediUX. Remove it from the item's saved sets, or pick another set.", setID)
 	}
 	return "error", "Failed to get latest set details from MediUX: " + Err.Message
+}
+
+// notOnMediaServerMessage says a saved item isn't on the main media server, and what happens to its saved sets
+func notOnMediaServerMessage() string {
+	message := "Not on the media server anymore, it's checked again when it's back."
+	switch days := config.Current.UserPreferences.RemoveMissingSavedItemsAfterDays; {
+	case days == 1:
+		return message + " Its saved sets are removed after 1 day missing."
+	case days > 1:
+		return message + fmt.Sprintf(" Its saved sets are removed after %d days missing.", days)
+	}
+	return message + " Delete its saved sets on the Saved Items page if it was removed."
 }

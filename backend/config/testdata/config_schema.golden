@@ -148,6 +148,7 @@ UserPreferences.FavoriteCreatorsByType: map[string][]string
 UserPreferences.HomePage: string
 UserPreferences.LibraryDownloadDefaults: map[string][]string
 UserPreferences.PageViews: map[string]map[string]interface {}
+UserPreferences.RemoveMissingSavedItemsAfterDays: int
 UserPreferences.RotateSearchHints: bool
 UserPreferences.ShowDateModified: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool

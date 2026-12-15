@@ -46,6 +46,7 @@ interface UserPreferences {
   dateFormat: DateFormat; // How pages show dates
   timeFormat: TimeFormat; // How pages show times
   applyImages: boolean; // Downloads apply images to the media servers, only off while Save Images Locally is on
+  removeMissingSavedItemsAfterDays: number; // Days a saved item can be missing from the main media server before its saved sets are removed, 0 keeps them
 }
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
@@ -90,6 +91,7 @@ interface UserPreferencesStore extends UserPreferences {
   setDateFormat: (dateFormat: DateFormat) => void;
   setTimeFormat: (timeFormat: TimeFormat) => void;
   setApplyImages: (applyImages: boolean) => void;
+  setRemoveMissingSavedItemsAfterDays: (days: number) => void;
   // Apply the preferences from the aura config, without saving them again
   applyServerPreferences: (preferences: UserPreferences) => void;
   hasHydrated: boolean;
@@ -117,6 +119,7 @@ const defaultPreferences = (): UserPreferences => ({
   dateFormat: "auto",
   timeFormat: "auto",
   applyImages: true,
+  removeMissingSavedItemsAfterDays: 0,
 });
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
@@ -139,6 +142,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   date_format: preferences.dateFormat,
   time_format: preferences.timeFormat,
   apply_images: preferences.applyImages,
+  remove_missing_saved_items_after_days: preferences.removeMissingSavedItemsAfterDays,
 });
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
@@ -161,6 +165,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   dateFormat: isDateFormat(preferences.date_format) ? preferences.date_format : "auto",
   timeFormat: isTimeFormat(preferences.time_format) ? preferences.time_format : "auto",
   applyImages: preferences.apply_images ?? true,
+  removeMissingSavedItemsAfterDays: preferences.remove_missing_saved_items_after_days ?? 0,
 });
 
 const preferencesEqual = (a: UserPreferences, b: UserPreferences) =>
@@ -298,6 +303,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ applyImages });
         queueServerSave();
       },
+      setRemoveMissingSavedItemsAfterDays: (removeMissingSavedItemsAfterDays: number) => {
+        set({ removeMissingSavedItemsAfterDays });
+        queueServerSave();
+      },
       applyServerPreferences: (preferences: UserPreferences) => set(preferences),
       saveStatus: "idle",
       saveError: undefined,
@@ -330,6 +339,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         dateFormat: state.dateFormat,
         timeFormat: state.timeFormat,
         applyImages: state.applyImages,
+        removeMissingSavedItemsAfterDays: state.removeMissingSavedItemsAfterDays,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -372,6 +382,7 @@ const syncFromServer = () => {
     dateFormat: isDateFormat(store.dateFormat) ? store.dateFormat : "auto",
     timeFormat: isTimeFormat(store.timeFormat) ? store.timeFormat : "auto",
     applyImages: store.applyImages ?? true,
+    removeMissingSavedItemsAfterDays: store.removeMissingSavedItemsAfterDays ?? 0,
   };
 
   let synced: boolean;

@@ -85,6 +85,10 @@ func TestSaveLibraryItemsAndFinishLibraryLoad(t *testing.T) {
 	if onServer("2") != 0 {
 		t.Error("the ignored movie that wasn't seen should be kept, but not on the server")
 	}
+	// Its days missing count from the load that found it missing
+	if n := count(t, db.conn, `SELECT last_seen_at FROM MediaItems WHERE tmdb_id = '2';`); n != 150 {
+		t.Errorf("missing movie's last seen = %d, want 150", n)
+	}
 	if onServer("4") != -1 {
 		t.Error("a library item in a library that is no longer used should be removed")
 	}
@@ -114,6 +118,13 @@ func TestSaveLibraryItemsAndFinishLibraryLoad(t *testing.T) {
 	}
 	if !TakeNewlyMissing("1", "Movies", "") {
 		t.Error("the saved movie just went missing")
+	}
+	// A later load keeps when the ignored movie was found missing
+	if n := count(t, db.conn, `SELECT last_seen_at FROM MediaItems WHERE tmdb_id = '2';`); n != 150 {
+		t.Errorf("missing movie's last seen = %d, want 150 from the load that found it missing", n)
+	}
+	if n := count(t, db.conn, `SELECT last_seen_at FROM MediaItems WHERE tmdb_id = '1';`); n != 250 {
+		t.Errorf("saved movie's last seen = %d, want 250", n)
 	}
 }
 

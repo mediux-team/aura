@@ -255,9 +255,24 @@ func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newS
 	)
 }
 
+// ItemMissing is what aura did about an item that isn't on the main media server
+type ItemMissing struct {
+	Ignored         bool // aura stopped ignoring it
+	RemoveAfterDays int  // Its saved sets are removed after this many days missing, 0 when they're kept
+	Removed         bool // Its saved sets were removed
+}
+
+// days is a number of days, like 1 day or 30 days
+func days(n int) string {
+	if n == 1 {
+		return "1 day"
+	}
+	return fmt.Sprintf("%d days", n)
+}
+
 // TemplateVars_CheckForMediaItemChangesJob is the variables of an item that isn't on the main media server anymore.
-// saved is its saved sets, ignored is whether aura stopped ignoring it.
-func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved []models.SetRef, ignored bool) map[string]string {
+// saved is its saved sets.
+func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved []models.SetRef, missing ItemMissing) map[string]string {
 	server := config.MediaServerName
 	if server == "" {
 		server = config.Current.MediaServer.Name
@@ -266,13 +281,23 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved 
 	if server == "" {
 		where = fmt.Sprintf("in %s on your media server", mediaItem.LibraryTitle)
 	}
+	reasonTitle := "Item Missing from Media Server"
 	reason := fmt.Sprintf("%s wasn't found %s.", mediaItem.Title, where)
 	action := fmt.Sprintf("It has saved sets, so %s is keeping them.", config.AppName)
 	moreInfo := "Check that it still exists. If it was removed, delete its saved sets on the Saved Items page."
-	if ignored {
+	switch {
+	case missing.Removed:
+		reasonTitle = "Saved Sets Removed"
+		reason = fmt.Sprintf("%s wasn't found %s for %s, so %s removed its saved sets.", mediaItem.Title, where, days(missing.RemoveAfterDays), config.AppName)
+		action = ""
+		moreInfo = "If it comes back, download its sets again."
+	case missing.Ignored:
 		reason = fmt.Sprintf("%s wasn't found %s, so %s stopped ignoring it.", mediaItem.Title, where, config.AppName)
 		action = ""
 		moreInfo = "If it comes back and you still want it ignored, ignore it again."
+	case missing.RemoveAfterDays > 0:
+		action = fmt.Sprintf("It has saved sets, so %s is keeping them for %s.", config.AppName, days(missing.RemoveAfterDays))
+		moreInfo = "If it comes back by then, nothing changes. If it doesn't, its saved sets are removed."
 	}
 	text := strings.TrimSpace(strings.Join([]string{reason, action, moreInfo}, " "))
 	text = strings.ReplaceAll(text, "  ", " ")
@@ -292,7 +317,7 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved 
 			"MediaItemLibraryTitle": mediaItem.LibraryTitle,
 			"MediaItemRatingKey":    mediaItem.RatingKey,
 			"MediaItemType":         mediaItem.Type,
-			"ReasonTitle":           "Item Missing from Media Server",
+			"ReasonTitle":           reasonTitle,
 			"Reason":                text,
 			"Action":                action,
 			"MoreInfo":              moreInfo,

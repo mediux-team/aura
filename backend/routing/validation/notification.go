@@ -569,16 +569,22 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			add(mediaserver.NewSetsMessage(item, tc.newSets), utils.TemplateVars_NewSetsAvailableForSavedItems(item, tc.newSets, tc.saved), notification.ResultInfo, samplePosterID)
 		}
 	case config.TemplateTypeCheckForMediaItemChangesJob:
-		// One saved set, two saved sets, and an ignored item
+		// One saved set, two saved sets, an ignored item, and saved sets kept for a while then removed
 		saved := []models.SetRef{{PosterSet: set.PosterSet}}
 		twoSaved := append(slices.Clone(saved), models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
 			ID: "7920", Title: "Game of Thrones (2011) Titlecards", Type: "show", Creator: "lizardply",
 		}}})
 		for _, tc := range []struct {
 			saved   []models.SetRef
-			ignored bool
-		}{{saved, false}, {twoSaved, false}, {nil, true}} {
-			add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item, tc.saved, tc.ignored), notification.ResultWarning, samplePosterID)
+			missing utils.ItemMissing
+		}{
+			{saved, utils.ItemMissing{}},
+			{twoSaved, utils.ItemMissing{}},
+			{nil, utils.ItemMissing{Ignored: true}},
+			{saved, utils.ItemMissing{RemoveAfterDays: 30}},
+			{saved, utils.ItemMissing{RemoveAfterDays: 30, Removed: true}},
+		} {
+			add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item, tc.saved, tc.missing), notification.ResultWarning, samplePosterID)
 		}
 	default:
 		return nil, false

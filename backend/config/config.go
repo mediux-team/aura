@@ -370,6 +370,7 @@ type Config_UserPreferences struct {
 	DateFormat                       string                    `json:"date_format" yaml:"DateFormat"`                                                 // How pages show dates, one of DateFormats. auto follows the browser. Defaults to auto.
 	TimeFormat                       string                    `json:"time_format" yaml:"TimeFormat"`                                                 // How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.
 	ApplyImages                      bool                      `json:"apply_images" yaml:"ApplyImages"`                                               // Whether downloads apply images to the media servers. Only off while Save Images Locally is on. Defaults to true.
+	RemoveMissingSavedItemsAfterDays int                       `json:"remove_missing_saved_items_after_days" yaml:"RemoveMissingSavedItemsAfterDays"` // Days a saved item can be missing from the main media server before its saved sets are removed. 0 keeps them. Defaults to 0.
 }
 
 // AppliesImages is whether downloads apply images to the media servers.

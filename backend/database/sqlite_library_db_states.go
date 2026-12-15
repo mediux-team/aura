@@ -273,8 +273,16 @@ func (s *SQliteDB) FinishLibraryLoad(ctx context.Context, usedLibraries []string
 	}
 	rows.Close()
 
-	if _, err := tx.ExecContext(ctx, "UPDATE MediaItems AS mi SET on_server = 0 WHERE on_server = 1 AND ("+gone+");", args...); err != nil {
+	// A missing item's last_seen_at becomes when the load that found it missing started, so Remove Missing Saved Sets counts full days from then
+	if _, err := tx.ExecContext(ctx, "UPDATE MediaItems AS mi SET on_server = 0, last_seen_at = ? WHERE on_server = 1 AND mi.library_title NOT IN (SELECT value FROM json_each(?));",
+		time.Now().Unix(), string(titlesJSON)); err != nil {
 		return fail("Failed to mark the saved items that are gone", err)
+	}
+	for title, since := range loadedSince {
+		if _, err := tx.ExecContext(ctx, "UPDATE MediaItems AS mi SET on_server = 0, last_seen_at = ? WHERE on_server = 1 AND mi.library_title = ? AND mi.last_seen_at < ?;",
+			since, title, since); err != nil {
+			return fail("Failed to mark the saved items that are gone", err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return fail("Failed to commit transaction", err)

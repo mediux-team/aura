@@ -54,6 +54,15 @@ While it's off:
 - The Plex Event Listener doesn't apply images again after Plex refreshes an item.
 - Collection images are still applied, as they aren't saved as files.
 
+### Remove Missing Saved Sets
+
+Never by default. Choose 1, 3, 7 or 14 days to remove the saved sets of items that have been missing from your main media server that long. The days are full 24 hours, counted from the library load that found the item gone, and the **Check for Media Item Changes** job removes them on its next run after that.
+
+- Until then, Auto Download skips a missing item with a warning, and the **Not on server** filter on the Saved Items page shows it.
+- If the item comes back before then, nothing changes. Its saved sets are matched by TMDB ID again.
+- Items in a library that isn't loaded, like while your media server is down, are never removed.
+- The **Item Missing from Media Server** notification says when the saved sets will be removed, and another one says when they were.
+
 ## Download Window
 
 What's turned on for each item when the download window opens. You can still change them for each download.
@@ -166,6 +175,7 @@ UserPreferences:
       - poster
   SimultaneousDownloads: 3
   ApplyImages: true
+  RemoveMissingSavedItemsAfterDays: 0
   HomePage: dashboard
   DateFormat: auto
   TimeFormat: auto
@@ -187,6 +197,7 @@ UserPreferences:
 - **`LibraryDownloadDefaults`** is each library's own image types, by its name on the main media server. Collection images aren't set per library, they always come from `DownloadDefaults`.
 - **`DateFormat`** is one of `auto`, `mdy`, `dmy` or `ymd`. **`TimeFormat`** is one of `auto`, `12h` or `24h`.
 - **`ApplyImages`** is only used while `SaveImagesLocally` is on.
+- **`RemoveMissingSavedItemsAfterDays`** is a number of days, `0` keeps the saved sets.
 - **`HomePage`** is one of `dashboard`, `media_items`, `collections`, `saved_sets`, `settings`, `logs` or `jobs`.
 - View density is saved in your browser, not the config file.
 

@@ -645,6 +645,11 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		UserPreferences.SimultaneousDownloads = DefaultSimultaneousDownloads
 	}
 
+	if UserPreferences.RemoveMissingSavedItemsAfterDays < 0 {
+		logAction.AppendWarning("message", "UserPreferences.RemoveMissingSavedItemsAfterDays can't be less than 0, keeping missing items' saved sets")
+		UserPreferences.RemoveMissingSavedItemsAfterDays = 0
+	}
+
 	// Older configs don't have it
 	if !slices.Contains(HomePages, UserPreferences.HomePage) {
 		if UserPreferences.HomePage != "" {

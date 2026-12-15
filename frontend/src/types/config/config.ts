@@ -228,6 +228,7 @@ export interface AppConfigUserPreferences {
   date_format?: DateFormat; // How pages show dates
   time_format?: TimeFormat; // How pages show times
   apply_images?: boolean; // Whether downloads apply images to the media servers, only off while Save Images Locally is on
+  remove_missing_saved_items_after_days?: number; // Days a saved item can be missing from the main media server before its saved sets are removed, 0 keeps them
 }
 
 // How pages show dates: the browser's, 12/31/2026, 31/12/2026 or 2026-12-31
