@@ -57,7 +57,7 @@ func ApplyCollectionImages(ctx, stop context.Context, collection models.Collecti
 		}
 		msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
 		if Err.Message == "" {
-			Err = msClient.ApplyCollectionImage(ctx, &collection, image)
+			result.SavedOnly, Err = saveApplyCollectionImage(ctx, msClient, &collection, image)
 		}
 		result.Err = Err
 		if onUpdate != nil {

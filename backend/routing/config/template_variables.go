@@ -8,9 +8,10 @@ import (
 )
 
 type templateVariablesResponse struct {
-	Variables          config.NotificationTemplateVariableCatalog `json:"variables"`
-	ImageNameVariables []string                                   `json:"image_name_variables"` // Variables the saved image file names can use
-	ImageNameDefaults  config.Config_ImageNameTemplates           `json:"image_name_defaults"`  // The standard file names
+	Variables                    config.NotificationTemplateVariableCatalog `json:"variables"`
+	ImageNameVariables           []string                                   `json:"image_name_variables"`            // Variables the saved image file names can use
+	CollectionImageNameVariables []string                                   `json:"collection_image_name_variables"` // Variables the collection file names can use
+	ImageNameDefaults            config.Config_ImageNameTemplates           `json:"image_name_defaults"`             // The standard file names
 }
 
 // GetNotificationTemplateVariables godoc
@@ -29,9 +30,10 @@ func GetNotificationTemplateVariables(w http.ResponseWriter, r *http.Request) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
 	response := templateVariablesResponse{
-		Variables:          config.GetNotificationTemplateVariableCatalog(),
-		ImageNameVariables: config.ImageNameTemplateVariables,
-		ImageNameDefaults:  config.DefaultImageNameTemplates(),
+		Variables:                    config.GetNotificationTemplateVariableCatalog(),
+		ImageNameVariables:           config.ImageNameTemplateVariables,
+		CollectionImageNameVariables: config.CollectionImageNameTemplateVariables,
+		ImageNameDefaults:            config.DefaultImageNameTemplates(),
 	}
 
 	logAction.SetOutcome("variables listed")

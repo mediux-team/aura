@@ -73,13 +73,38 @@ func nameTemplateVars(item models.MediaItem, imageFile models.ImageFile, library
 	}
 }
 
+// libraryFolderName is the name of the library's folder on disk, like 4kmovies for /data/media/4kmovies.
+// With more than one folder, it's the one itemPath is in, else the first.
+func libraryFolderName(paths []string, itemPath string) string {
+	root := ""
+	for _, libraryPath := range paths {
+		if itemPath != "" && strings.HasPrefix(itemPath, libraryPath) {
+			root = libraryPath
+			break
+		}
+	}
+	if root == "" && len(paths) > 0 {
+		root = paths[0]
+	}
+	return lastPathPart(root)
+}
+
+// lastPathPart is the last part of a path, with / or \ between the parts so Windows paths work too
+func lastPathPart(p string) string {
+	p = strings.TrimRight(p, `/\`)
+	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
+		return p[i+1:]
+	}
+	return p
+}
+
 // templatedPath is where an image with a name template is saved. The template is placed in folder,
 // or from root when it starts with / and root is set. Empty when the template names nothing.
 func templatedPath(template, folder, root string, vars map[string]string, ext string) string {
 	name := template
 	for key, value := range vars {
-		// The episode's file name is kept as it is, so a titlecard matches its episode
-		if key != "EpisodeFileName" {
+		// Names from disk are kept as they are, so they match their files and folders
+		if key != "EpisodeFileName" && key != "LibraryFolderName" {
 			value = strings.TrimSpace(unsafeNameChars.ReplaceAllString(value, ""))
 		}
 		name = strings.ReplaceAll(name, "{{"+key+"}}", value)

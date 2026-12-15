@@ -375,27 +375,36 @@ func ValidateImages(ctx context.Context, Images *Config_Images, msConfig Config_
 	templates := &Images.SaveImagesLocally.NameTemplates
 	defaults := DefaultImageNameTemplates()
 	for _, t := range []struct {
-		name     string
-		template *string
-		fallback string
+		name       string
+		template   *string
+		fallback   string
+		collection bool
 	}{
-		{"Poster", &templates.Poster, defaults.Poster},
-		{"Backdrop", &templates.Backdrop, defaults.Backdrop},
-		{"Logo", &templates.Logo, defaults.Logo},
-		{"SquareArt", &templates.SquareArt, defaults.SquareArt},
-		{"Thumb", &templates.Thumb, defaults.Thumb},
-		{"SeasonPoster", &templates.SeasonPoster, defaults.SeasonPoster},
-		{"SeasonBackdrop", &templates.SeasonBackdrop, defaults.SeasonBackdrop},
-		{"SpecialSeasonPoster", &templates.SpecialSeasonPoster, defaults.SpecialSeasonPoster},
-		{"SpecialSeasonBackdrop", &templates.SpecialSeasonBackdrop, defaults.SpecialSeasonBackdrop},
-		{"Titlecard", &templates.Titlecard, defaults.Titlecard},
+		{"Poster", &templates.Poster, defaults.Poster, false},
+		{"Backdrop", &templates.Backdrop, defaults.Backdrop, false},
+		{"Logo", &templates.Logo, defaults.Logo, false},
+		{"SquareArt", &templates.SquareArt, defaults.SquareArt, false},
+		{"Thumb", &templates.Thumb, defaults.Thumb, false},
+		{"SeasonPoster", &templates.SeasonPoster, defaults.SeasonPoster, false},
+		{"SeasonBackdrop", &templates.SeasonBackdrop, defaults.SeasonBackdrop, false},
+		{"SpecialSeasonPoster", &templates.SpecialSeasonPoster, defaults.SpecialSeasonPoster, false},
+		{"SpecialSeasonBackdrop", &templates.SpecialSeasonBackdrop, defaults.SpecialSeasonBackdrop, false},
+		{"Titlecard", &templates.Titlecard, defaults.Titlecard, false},
+		{"CollectionPoster", &templates.CollectionPoster, defaults.CollectionPoster, true},
+		{"CollectionBackdrop", &templates.CollectionBackdrop, defaults.CollectionBackdrop, true},
+		{"CollectionLogo", &templates.CollectionLogo, defaults.CollectionLogo, true},
+		{"CollectionSquareArt", &templates.CollectionSquareArt, defaults.CollectionSquareArt, true},
 	} {
 		*t.template = strings.TrimSpace(*t.template)
 		if *t.template == "" {
 			*t.template = t.fallback
 			continue
 		}
-		if !validateTemplateVariables(*t.template, ImageNameTemplateVariables) || slices.Contains(strings.Split(*t.template, "/"), "..") {
+		variables := ImageNameTemplateVariables
+		if t.collection {
+			variables = CollectionImageNameTemplateVariables
+		}
+		if !validateTemplateVariables(*t.template, variables) || slices.Contains(strings.Split(*t.template, "/"), "..") {
 			logAction.AppendWarning("message", fmt.Sprintf("Images.SaveImagesLocally.NameTemplates.%s has invalid variables or .., using the standard name", t.name))
 			*t.template = t.fallback
 		}

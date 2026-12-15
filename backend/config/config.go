@@ -235,6 +235,10 @@ func DefaultImageNameTemplates() Config_ImageNameTemplates {
 		SpecialSeasonPoster:   "season-specials-poster",
 		SpecialSeasonBackdrop: "season-specials-backdrop",
 		Titlecard:             "{{EpisodeFileName}}-thumb",
+		CollectionPoster:      "{{LibraryFolderName}}/{{Title}}/collection-poster",
+		CollectionBackdrop:    "{{LibraryFolderName}}/{{Title}}/collection-backdrop",
+		CollectionLogo:        "{{LibraryFolderName}}/{{Title}}/collection-logo",
+		CollectionSquareArt:   "{{LibraryFolderName}}/{{Title}}/collection-square",
 	}
 }
 
@@ -250,12 +254,20 @@ type Config_ImageNameTemplates struct {
 	SpecialSeasonPoster   string `json:"special_season_poster" yaml:"SpecialSeasonPoster,omitempty"`
 	SpecialSeasonBackdrop string `json:"special_season_backdrop" yaml:"SpecialSeasonBackdrop,omitempty"`
 	Titlecard             string `json:"titlecard" yaml:"Titlecard,omitempty"`
+	// Collection images are only saved when Path is set, placed from Path
+	CollectionPoster    string `json:"collection_poster" yaml:"CollectionPoster,omitempty"`
+	CollectionBackdrop  string `json:"collection_backdrop" yaml:"CollectionBackdrop,omitempty"`
+	CollectionLogo      string `json:"collection_logo" yaml:"CollectionLogo,omitempty"`
+	CollectionSquareArt string `json:"collection_square_art" yaml:"CollectionSquareArt,omitempty"`
 }
 
 var ImageNameTemplateVariables = []string{
-	"{{Title}}", "{{Year}}", "{{TMDBID}}", "{{LibraryTitle}}", "{{LibraryID}}", "{{Edition}}",
+	"{{Title}}", "{{Year}}", "{{TMDBID}}", "{{LibraryTitle}}", "{{LibraryID}}", "{{LibraryFolderName}}", "{{Edition}}",
 	"{{SeasonNumber}}", "{{EpisodeNumber}}", "{{EpisodeFileName}}",
 }
+
+// CollectionImageNameTemplateVariables are the variables the collection file names can use, from the collection
+var CollectionImageNameTemplateVariables = []string{"{{Title}}", "{{TMDBID}}", "{{LibraryTitle}}", "{{LibraryID}}", "{{LibraryFolderName}}"}
 
 type Config_TMDB struct {
 	ApiToken string `json:"api_token" yaml:"ApiToken"` // Optional. Only used to find an item's TMDB ID from its TVDB ID, when the media server doesn't have it.

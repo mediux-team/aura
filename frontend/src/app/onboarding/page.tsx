@@ -193,6 +193,7 @@ const OnboardingPage = () => {
         setNotificationTemplateVariables(response.data.variables);
         setImageNameOptions({
           variables: response.data.image_name_variables ?? [],
+          collectionVariables: response.data.collection_image_name_variables ?? [],
           defaults: response.data.image_name_defaults,
         });
       }

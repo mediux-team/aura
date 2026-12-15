@@ -212,6 +212,7 @@ function SettingsPageContent() {
         setNotificationTemplateVariables(templateVariableResponse.data.variables);
         setImageNameOptions({
           variables: templateVariableResponse.data.image_name_variables ?? [],
+          collectionVariables: templateVariableResponse.data.collection_image_name_variables ?? [],
           defaults: templateVariableResponse.data.image_name_defaults,
         });
       }

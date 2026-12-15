@@ -28,6 +28,14 @@ const NAME_TEMPLATE_FIELDS: { key: keyof AppConfigImageNameTemplates; label: str
   { key: "titlecard", label: "Titlecard" },
 ];
 
+// File names for a collection's own images, only saved with a Path
+const COLLECTION_NAME_TEMPLATE_FIELDS: { key: keyof AppConfigImageNameTemplates; label: string }[] = [
+  { key: "collection_poster", label: "Collection Poster" },
+  { key: "collection_backdrop", label: "Collection Backdrop" },
+  { key: "collection_logo", label: "Collection Logo" },
+  { key: "collection_square_art", label: "Collection Square Art" },
+];
+
 const EMPTY_NAME_TEMPLATES: AppConfigImageNameTemplates = {
   poster: "",
   backdrop: "",
@@ -39,6 +47,10 @@ const EMPTY_NAME_TEMPLATES: AppConfigImageNameTemplates = {
   special_season_poster: "",
   special_season_backdrop: "",
   titlecard: "",
+  collection_poster: "",
+  collection_backdrop: "",
+  collection_logo: "",
+  collection_square_art: "",
 };
 
 // nameTemplateProblem is why a template uses the standard name instead, or empty when it's fine
@@ -73,6 +85,7 @@ interface ConfigSectionImagesProps {
 
 export interface ImageNameOptions {
   variables: string[];
+  collectionVariables: string[]; // The collection file names have their own, from the collection
   defaults: AppConfigImageNameTemplates;
 }
 
@@ -128,6 +141,48 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
 
   const saveLocally = !!value.save_images_locally.enabled;
   const nameTemplates = value.save_images_locally.name_templates ?? EMPTY_NAME_TEMPLATES;
+  const hasPath = !!value.save_images_locally.path?.trim();
+
+  // renderNameField is one file name with its variable picker, variables are the ones it can use
+  const renderNameField = (
+    field: { key: keyof AppConfigImageNameTemplates; label: string },
+    variables: string[] | undefined
+  ) => {
+    const template = nameTemplates[field.key] ?? "";
+    const problem = variables ? nameTemplateProblem(template, variables) : "";
+    return (
+      <div key={field.key} className="space-y-1">
+        <label htmlFor={`name-template-${field.key}`} className="text-xs font-medium text-muted-foreground">
+          {field.label}
+        </label>
+        <div className="flex items-center gap-2">
+          <VariablePicker
+            variables={variables ?? []}
+            disabled={!editing}
+            label={`the ${field.label} file name`}
+            onPick={(variable) => insertNameVariable(field.key, variable)}
+          />
+          <Input
+            id={`name-template-${field.key}`}
+            ref={(el) => {
+              nameInputRefs.current[field.key] = el;
+            }}
+            disabled={!editing}
+            value={template}
+            placeholder={imageNameOptions?.defaults[field.key]}
+            onChange={(e) =>
+              onChange("save_images_locally", "name_templates", {
+                ...nameTemplates,
+                [field.key]: e.target.value,
+              })
+            }
+            className="h-8 font-mono text-xs sm:h-9 sm:text-sm"
+          />
+        </div>
+        {problem && <p className="text-xs text-red-500">{problem}, the standard name is used.</p>}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -220,42 +275,22 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
             stacked
           >
             <div className="space-y-3">
-              {NAME_TEMPLATE_FIELDS.map((field) => {
-                const template = nameTemplates[field.key] ?? "";
-                const problem = imageNameOptions ? nameTemplateProblem(template, imageNameOptions.variables) : "";
-                return (
-                  <div key={field.key} className="space-y-1">
-                    <label htmlFor={`name-template-${field.key}`} className="text-xs font-medium text-muted-foreground">
-                      {field.label}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <VariablePicker
-                        variables={imageNameOptions?.variables ?? []}
-                        disabled={!editing}
-                        label={`the ${field.label} file name`}
-                        onPick={(variable) => insertNameVariable(field.key, variable)}
-                      />
-                      <Input
-                        id={`name-template-${field.key}`}
-                        ref={(el) => {
-                          nameInputRefs.current[field.key] = el;
-                        }}
-                        disabled={!editing}
-                        value={template}
-                        placeholder={imageNameOptions?.defaults[field.key]}
-                        onChange={(e) =>
-                          onChange("save_images_locally", "name_templates", {
-                            ...nameTemplates,
-                            [field.key]: e.target.value,
-                          })
-                        }
-                        className="h-8 font-mono text-xs sm:h-9 sm:text-sm"
-                      />
-                    </div>
-                    {problem && <p className="text-xs text-red-500">{problem}, the standard name is used.</p>}
+              {NAME_TEMPLATE_FIELDS.map((field) => renderNameField(field, imageNameOptions?.variables))}
+              {/* Collections have no folder, so their images are only saved with a Path */}
+              {hasPath && (
+                <>
+                  <div className="space-y-0.5 pt-2">
+                    <p className="text-sm font-medium">Collections</p>
+                    <p className="text-xs text-muted-foreground">
+                      A collection&apos;s own images are saved in the Path, as collections have no folder. Their
+                      variables are the collection&apos;s.
+                    </p>
                   </div>
-                );
-              })}
+                  {COLLECTION_NAME_TEMPLATE_FIELDS.map((field) =>
+                    renderNameField(field, imageNameOptions?.collectionVariables)
+                  )}
+                </>
+              )}
             </div>
           </PreferenceRow>
         )}

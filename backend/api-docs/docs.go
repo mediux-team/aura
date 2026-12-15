@@ -7736,6 +7736,19 @@ const docTemplate = `{
                 "backdrop": {
                     "type": "string"
                 },
+                "collection_backdrop": {
+                    "type": "string"
+                },
+                "collection_logo": {
+                    "type": "string"
+                },
+                "collection_poster": {
+                    "description": "Collection images are only saved when Path is set, placed from Path",
+                    "type": "string"
+                },
+                "collection_square_art": {
+                    "type": "string"
+                },
                 "logo": {
                     "type": "string"
                 },
@@ -11391,6 +11404,13 @@ const docTemplate = `{
         "routes_config.templateVariablesResponse": {
             "type": "object",
             "properties": {
+                "collection_image_name_variables": {
+                    "description": "Variables the collection file names can use",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "image_name_defaults": {
                     "description": "The standard file names",
                     "allOf": [

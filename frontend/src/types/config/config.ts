@@ -118,6 +118,11 @@ export interface AppConfigImageNameTemplates {
   special_season_poster?: string; // Season 0's poster
   special_season_backdrop?: string; // Season 0's backdrop
   titlecard: string;
+  // Collection images are only saved when a Path is set, placed from the Path
+  collection_poster?: string;
+  collection_backdrop?: string;
+  collection_logo?: string;
+  collection_square_art?: string;
 }
 
 export interface AppConfigTMDB {

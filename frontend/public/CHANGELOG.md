@@ -8,6 +8,7 @@
 - Added option to change the Date and Time format in Settings > User Preferences > Display, with a preview of how it looks.
 - Added a new option to Settings > User Preferences > Downloads, called Apply Images to Media Server. This is if you just want to download the images without applying to your Media Server. Helpful for Kometa users.
 - Added option to remove Missing Saved Sets in User Preferences. [#162](https://github.com/mediux-team/aura/issues/162)
+- Collection images are saved in the Save Images Locally Path when one is set, with their own file names under Settings > Images > File Names. [#164](https://github.com/mediux-team/aura/issues/164).
 
 ### Updated
 

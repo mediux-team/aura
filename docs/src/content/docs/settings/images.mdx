@@ -22,6 +22,7 @@ In the **Local Files** card. Every image aura downloads is applied on your media
 - It works the same for Plex, Emby, Jellyfin and Silo.
 - aura must be able to reach your media folders at **the same paths as your media server**. See [The Volumes](/aura/installation/docker-compose/#the-volumes).
 - Only the main media server's images are saved.
+- A collection's own images are only saved when **Path** is set, as collections have no folder. See [Collection File Names](#collection-file-names).
 - Silo only reads these files when it first scans an item, so for Silo the saved copy doesn't change what Silo shows.
 
 ### Path
@@ -51,17 +52,18 @@ Specials Poster and Specials Backdrop are the names for season 0's poster and ba
 
 Use the **+** button next to a field to add a variable:
 
-| Variable              | Value                                             |
-| --------------------- | ------------------------------------------------- |
-| `{{Title}}`           | The movie or show title                           |
-| `{{Year}}`            | The release year                                  |
-| `{{TMDBID}}`          | The TMDB ID                                       |
-| `{{LibraryTitle}}`    | The library's name on the media server            |
-| `{{LibraryID}}`       | The library's ID on the media server              |
-| `{{Edition}}`         | The movie's edition, for example `Director's Cut` |
-| `{{SeasonNumber}}`    | The season number, two digits                     |
-| `{{EpisodeNumber}}`   | The episode number, two digits                    |
-| `{{EpisodeFileName}}` | The episode's file name, without its extension    |
+| Variable                | Value                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `{{Title}}`             | The movie or show title                                                         |
+| `{{Year}}`              | The release year                                                                |
+| `{{TMDBID}}`            | The TMDB ID                                                                     |
+| `{{LibraryTitle}}`      | The library's name on the media server                                          |
+| `{{LibraryID}}`         | The library's ID on the media server                                            |
+| `{{LibraryFolderName}}` | The library's folder on disk, for example `4kmovies` for `/data/media/4kmovies` |
+| `{{Edition}}`           | The movie's edition, for example `Director's Cut`                               |
+| `{{SeasonNumber}}`      | The season number, two digits                                                   |
+| `{{EpisodeNumber}}`     | The episode number, two digits                                                  |
+| `{{EpisodeFileName}}`   | The episode's file name, without its extension                                  |
 
 - Use `/` to save into folders.
 - A name that starts with `/` is placed in the **Path** folder instead of next to the media.
@@ -72,6 +74,32 @@ For example, to save posters for Agregarr's base posters, set **Path** to Agrega
 ```txt
 /{{LibraryTitle}}-{{LibraryID}}/{{Title}} ({{Year}}) tmdb-{{TMDBID}}/poster
 ```
+
+`{{LibraryFolderName}}` is kept as it is on disk. When a library has more than one folder, it's the folder the movie or show is in.
+
+### Collection File Names
+
+With **Path** set, a collection's own poster, backdrop, logo and square art are saved in the **Path** folder too, before they're applied. They're listed under **Collections** in File Names. Without a Path, they're applied as before and not saved anywhere.
+
+| Image                 | Standard name                                         | Saved as, for example                               |
+| --------------------- | ----------------------------------------------------- | --------------------------------------------------- |
+| Collection Poster     | `{{LibraryFolderName}}/{{Title}}/collection-poster`   | `4kmovies/Alien Collection/collection-poster.jpg`   |
+| Collection Backdrop   | `{{LibraryFolderName}}/{{Title}}/collection-backdrop` | `4kmovies/Alien Collection/collection-backdrop.jpg` |
+| Collection Logo       | `{{LibraryFolderName}}/{{Title}}/collection-logo`     | `4kmovies/Alien Collection/collection-logo.png`     |
+| Collection Square Art | `{{LibraryFolderName}}/{{Title}}/collection-square`   | `4kmovies/Alien Collection/collection-square.png`   |
+
+Their variables are the collection's:
+
+| Variable                | Value                                                           |
+| ----------------------- | --------------------------------------------------------------- |
+| `{{Title}}`             | The collection's title                                          |
+| `{{TMDBID}}`            | The TMDB collection ID                                          |
+| `{{LibraryTitle}}`      | The library's name on the media server, for example `4K Movies` |
+| `{{LibraryID}}`         | The library's ID on the media server                            |
+| `{{LibraryFolderName}}` | The library's folder on disk, for example `4kmovies`            |
+
+- Collection names are always placed in the **Path** folder, with or without a starting `/`.
+- With [Apply Images to Media Server](/aura/settings/user-preferences/#apply-images-to-media-server) off, collection images are saved only, like every other image.
 
 ### Running on Windows
 
@@ -98,6 +126,10 @@ Images:
       SpecialSeasonPoster: "season-specials-poster"
       SpecialSeasonBackdrop: "season-specials-backdrop"
       Titlecard: "{{EpisodeFileName}}-thumb"
+      CollectionPoster: "{{LibraryFolderName}}/{{Title}}/collection-poster"
+      CollectionBackdrop: "{{LibraryFolderName}}/{{Title}}/collection-backdrop"
+      CollectionLogo: "{{LibraryFolderName}}/{{Title}}/collection-logo"
+      CollectionSquareArt: "{{LibraryFolderName}}/{{Title}}/collection-square"
 ```
 
 <Aside>

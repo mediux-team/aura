@@ -9,6 +9,7 @@ import type { AppConfigImageNameTemplates, NotificationTemplateVariablesCatalog 
 export interface NotificationTemplateVariablesResponse {
   variables: NotificationTemplateVariablesCatalog;
   image_name_variables: string[]; // Variables the saved image file names can use
+  collection_image_name_variables?: string[]; // Variables the collection file names can use
   image_name_defaults: AppConfigImageNameTemplates; // The standard file names
 }
 

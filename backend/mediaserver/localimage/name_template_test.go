@@ -92,3 +92,35 @@ func TestNameTemplate(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectionImagePath(t *testing.T) {
+	vars := collectionNameTemplateVars(models.CollectionItem{Title: "Star Wars: The Saga", TMDB_ID: "10", LibraryTitle: "4K Movies"}, "3")
+	for _, tc := range []struct{ template, want string }{
+		{"{{LibraryTitle}}/{{Title}}/collection-poster", "/images/4K Movies/Star Wars The Saga/collection-poster.jpg"},
+		// A leading / is the same, collections are always placed from Path
+		{"/collections/{{TMDBID}}-{{LibraryID}}", "/images/collections/10-3.jpg"},
+	} {
+		if got := templatedPath(tc.template, "/images", "/images", vars, ".jpg"); got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.template, got, tc.want)
+		}
+	}
+}
+
+func TestLibraryFolderName(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		paths    []string
+		itemPath string
+		want     string
+	}{
+		{"one folder", []string{"/data/media/4kmovies"}, "", "4kmovies"},
+		{"the folder the item is in", []string{"/data/movies", "/data/media/4kmovies/"}, "/data/media/4kmovies/Dune (2021)/Dune.mkv", "4kmovies"},
+		{"the first when the item is in neither", []string{"/data/movies", "/data/other"}, "/elsewhere/Dune.mkv", "movies"},
+		{"a Windows path", []string{`D:\Media\4K Movies`}, "", "4K Movies"},
+		{"no folders", nil, "", ""},
+	} {
+		if got := libraryFolderName(tc.paths, tc.itemPath); got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

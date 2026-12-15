@@ -317,7 +317,6 @@ func saveImageOnly(ctx context.Context, msClient MediaServerInterface, item *mod
 	return logging.LogErrorInfo{}
 }
 
-// ApplyCollectionImage applies a collection image on the main media server, once a download slot is free
 // SetCollectionSummary sets a collection's description on the main media server
 func SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
 	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
@@ -345,12 +344,36 @@ func AddToMovieCollection(ctx context.Context, collection models.CollectionItem,
 	return msClient.AddToMovieCollection(ctx, collection, items)
 }
 
+// ApplyCollectionImage applies a collection image on the main media server, once a download slot is free.
+// With a Save Images Locally Path, it's saved there first.
 func ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
 	return withDownloadSlot(ctx, func() logging.LogErrorInfo {
 		msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
 		if Err.Message != "" {
 			return Err
 		}
-		return msClient.ApplyCollectionImage(ctx, collectionItem, imageFile)
+		_, Err = saveApplyCollectionImage(ctx, msClient, collectionItem, imageFile)
+		return Err
 	})
+}
+
+// Set in tests
+var saveCollectionImageLocally = localimage.SaveCollectionImageLocally
+
+// saveApplyCollectionImage saves a collection image in the Save Images Locally Path when it's set, then applies it.
+// With Apply Images off, a saved image isn't applied. Without a Path, it's always applied, as it can't be saved anywhere.
+func saveApplyCollectionImage(ctx context.Context, msClient MediaServerInterface, collection *models.CollectionItem, imageFile models.ImageFile) (savedOnly bool, Err logging.LogErrorInfo) {
+	if localimage.SavesCollectionImages() {
+		imageData, imageType, Err := getImageForSave(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(collection.Title, 0, collection.LibraryTitle, imageFile))
+		if Err.Message != "" {
+			return false, Err
+		}
+		if Err := saveCollectionImageLocally(ctx, *collection, imageFile, imageData, imageType); Err.Message != "" {
+			return false, Err
+		}
+		if !config.AppliesImages() {
+			return true, logging.LogErrorInfo{}
+		}
+	}
+	return false, msClient.ApplyCollectionImage(ctx, collection, imageFile)
 }
