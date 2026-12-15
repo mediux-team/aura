@@ -217,7 +217,6 @@ function SavedStandaloneCard({
       sets={creators.map((creator) => ({
         key: creator,
         creator,
-        setID: "Standalone",
         types: item.assets.filter((asset) => asset.creator === creator).map(assetLabel),
       }))}
       downloaded={lastDownloaded || undefined}

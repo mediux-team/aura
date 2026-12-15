@@ -33,7 +33,7 @@ export interface ItemCardIcon {
 export interface ItemCardSet {
   key: string;
   creator: string;
-  setID: string;
+  setID?: string; // Standalone images only have a creator
   alignIDRight?: boolean;
   href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
@@ -187,15 +187,19 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </Link>
       )}
       <FavoriteRankBadge username={set.creator} />
-      {set.creator && !set.alignIDRight && <span aria-hidden="true">·</span>}
-      {set.href ? (
-        <Link to={set.href} title={set.title} className={cn(idClass, "hover:underline")}>
-          {set.setID}
-        </Link>
-      ) : (
-        <span title={set.title} className={idClass}>
-          {set.setID}
-        </span>
+      {set.setID && (
+        <>
+          {set.creator && !set.alignIDRight && <span aria-hidden="true">·</span>}
+          {set.href ? (
+            <Link to={set.href} title={set.title} className={cn(idClass, "hover:underline")}>
+              {set.setID}
+            </Link>
+          ) : (
+            <span title={set.title} className={idClass}>
+              {set.setID}
+            </span>
+          )}
+        </>
       )}
     </div>
   );
