@@ -3551,6 +3551,10 @@ definitions:
     type: object
   routes_ms.GetMediaItemDetails_Response:
     properties:
+      collections:
+        items:
+          $ref: '#/definitions/models.CollectionItem'
+        type: array
       followed_hidden_creators:
         items:
           $ref: '#/definitions/models.MediuxCreatorInfo'

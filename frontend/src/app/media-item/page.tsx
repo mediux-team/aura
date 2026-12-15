@@ -1,3 +1,4 @@
+import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
@@ -74,6 +75,7 @@ const MediaItemPage = () => {
 
   // Main Media Item States
   const [mediaItem, setMediaItem] = useState<MediaItem | null>(null);
+  const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [standaloneCount, setStandaloneCount] = useState(0);
   const [otherLibraryMediaItems, setOtherLibraryMediaItems] = useState<MediaItem[]>([]);
   const existsInOtherSections = otherLibraryMediaItems[0] ?? null;
@@ -173,6 +175,7 @@ const MediaItemPage = () => {
       const resp = await GetMediaItemDetails(itemTitle, itemRatingKey, itemLibraryTitle ?? "", "item");
       const item = resp.data?.media_item;
       if (!active || resp.status === "error" || !item?.rating_key) return;
+      setCollections(resp.data?.collections ?? []);
       setMediaItem((current) => (current && isThisItem(current.tmdb_id, current.library_title) ? item : current));
     };
 
@@ -271,6 +274,7 @@ const MediaItemPage = () => {
 
     // Reset the page for the new media item
     setMediaItem(currentItem);
+    setCollections([]);
     setOtherLibraryMediaItems([]);
     setPreviousMediaItem(null);
     setNextMediaItem(null);
@@ -393,6 +397,7 @@ const MediaItemPage = () => {
           return;
         }
         setMediaItem(mediaItemResponse);
+        setCollections(resp.data?.collections ?? []);
 
         // Silo can change an item's key, so a reload asks for the new one
         if (mediaItemResponse.rating_key !== currentKey) {
@@ -710,6 +715,22 @@ const MediaItemPage = () => {
   // A movie with only movie sets shows them in a grid
   const tileSets = (posterSets ?? []).some(isMovieSet);
 
+  const showCollection = (collection: CollectionItem) => {
+    setCollections((current) =>
+      current.some((item) => item.rating_key === collection.rating_key) ? current : [...current, collection]
+    );
+  };
+
+  const handleCollectionCreated = (collection: CollectionItem) => {
+    if (fetchedItemKey.current !== pageItemKey(mediaItem)) return;
+    showCollection(collection);
+    // The collection sets now apply their images to it
+    setPosterSets(
+      (prev) =>
+        prev?.map((set) => (set.new_collection ? { ...set, collection, new_collection: undefined } : set)) ?? prev
+    );
+  };
+
   // The collections you have for the movie's TMDB collection that don't have the movie
   const collectionSet = posterSets?.find((set) => set.collection_missing_movies && set.collection_options);
   const collectionsToAddTo: CollectionToAddTo[] = (collectionSet?.collection_options ?? []).flatMap((collection) => {
@@ -732,6 +753,7 @@ const MediaItemPage = () => {
             otherMediaItem={existsInOtherSections}
             serverType={serverType}
             itemPageLinks={itemPageLinks}
+            collections={collections}
             posterImageKeys={
               [mediaItem?.rating_key, ...(mediaItem?.series?.seasons?.map((season) => season.rating_key) || [])].filter(
                 Boolean
@@ -747,17 +769,12 @@ const MediaItemPage = () => {
             currentSetsAvailable={posterSets?.map((set) => set.id) || []}
             hasStandaloneImages={standaloneCount > 0}
             newCollection={posterSets?.find((set) => set.new_collection)?.new_collection}
-            onCollectionCreated={(collection) =>
-              // The collection sets now apply their images to it
-              setPosterSets(
-                (prev) =>
-                  prev?.map((set) => (set.new_collection ? { ...set, collection, new_collection: undefined } : set)) ??
-                  prev
-              )
-            }
+            onCollectionCreated={handleCollectionCreated}
             collectionsToAddTo={collectionsToAddTo}
             withoutTMDB={withoutTMDB}
-            onAddedToCollection={(collection) =>
+            onAddedToCollection={(collection) => {
+              if (fetchedItemKey.current !== pageItemKey(mediaItem)) return;
+              showCollection(collection);
               // The collection has the movies now
               setPosterSets(
                 (prev) =>
@@ -767,8 +784,8 @@ const MediaItemPage = () => {
                     delete missing[collection.rating_key];
                     return { ...set, collection_missing_movies: missing };
                   }) ?? prev
-              )
-            }
+              );
+            }}
           />
 
           {/* Loading and Error States */}
@@ -990,6 +1007,7 @@ const MediaItemPage = () => {
                         includedItems={posterSetsIncludedItems || undefined}
                         mediaItem={mediaItem}
                         onMediaItemChange={handleMediaItemChange}
+                        onCollectionCreated={handleCollectionCreated}
                         dimNotFound={true}
                         otherLibraryMediaItems={otherLibraryMediaItems}
                         card
@@ -1008,6 +1026,7 @@ const MediaItemPage = () => {
                         includedItems={posterSetsIncludedItems || undefined}
                         mediaItem={mediaItem}
                         onMediaItemChange={handleMediaItemChange}
+                        onCollectionCreated={handleCollectionCreated}
                         dimNotFound={true}
                         otherLibraryMediaItems={otherLibraryMediaItems}
                         card

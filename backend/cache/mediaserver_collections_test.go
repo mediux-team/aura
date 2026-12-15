@@ -74,6 +74,32 @@ func TestCollectionsCacheMembers(t *testing.T) {
 	}
 }
 
+func TestCollectionsContainingItem(t *testing.T) {
+	store := Cache_NewCollectionsCache()
+	store.SetAllCollections([]models.CollectionItem{
+		{RatingKey: "1", LibraryTitle: "Movies", MediaItems: []models.MediaItem{{RatingKey: "a", TMDB_ID: "12"}}},
+		{RatingKey: "2", LibraryTitle: "Movies", MediaItems: []models.MediaItem{{RatingKey: "b", TMDB_ID: "12"}}},
+		{RatingKey: "3", LibraryTitle: "4K", MediaItems: []models.MediaItem{{RatingKey: "a"}}},
+		{RatingKey: "4", LibraryTitle: "Movies", MediaItems: []models.MediaItem{{RatingKey: "a"}}},
+	})
+
+	matches := store.CollectionsContainingItem("Movies", "a")
+	if len(matches) != 2 {
+		t.Fatalf("got %d collections, want 2", len(matches))
+	}
+	for _, match := range matches {
+		if (match.RatingKey != "1" && match.RatingKey != "4") || len(match.MediaItems) != 0 {
+			t.Errorf("unexpected collection: %+v", match)
+		}
+	}
+	if got := store.CollectionsContainingItem("", "a"); len(got) != 3 {
+		t.Errorf("got %d collections across libraries, want 3", len(got))
+	}
+	if got := store.CollectionsContainingItem("Movies", "missing"); len(got) != 0 {
+		t.Errorf("unexpected collections for missing item: %+v", got)
+	}
+}
+
 func TestFindCollectionForMovie(t *testing.T) {
 	store := Cache_NewCollectionsCache()
 	members := func(library string, tmdbIDs ...string) []models.MediaItem {

@@ -1,3 +1,4 @@
+import type { CollectionItem } from "@/app/collections/page";
 import apiClient from "@/services/api-client";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 
@@ -19,6 +20,7 @@ export interface ItemPageLink {
 interface GetMediaItemDetails_Response {
   server_type: string;
   media_item: MediaItem;
+  collections?: CollectionItem[];
   poster_sets: PosterSetsResponse;
   followed_hidden_creators: MediuxCreatorInfo[];
   item_page_links?: ItemPageLink[]; // The item's page on each media server that has it, the main one first

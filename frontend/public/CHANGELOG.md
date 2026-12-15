@@ -6,6 +6,7 @@
 - The page, cards and menus now follow your theme color instead of always being aura purple.
 - The Set page now takes its colors from the set's poster, like the Media Item page.
 - The Set page now uses a logo image, if present in the set.
+- Added a button to the Media Item page to view the collections a movie belongs to.
 
 ### Updated
 

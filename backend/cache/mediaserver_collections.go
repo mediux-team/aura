@@ -67,6 +67,31 @@ func (msc *MediaServerCollectionsCache) GetAllCollections() []models.CollectionI
 	return out
 }
 
+// CollectionsContainingItem returns the item's collections without their members.
+// An empty library title searches all libraries for servers with shared collections.
+func (msc *MediaServerCollectionsCache) CollectionsContainingItem(libraryTitle, ratingKey string) []models.CollectionItem {
+	msc.mu.RLock()
+	defer msc.mu.RUnlock()
+
+	var matches []models.CollectionItem
+	for title, library := range msc.collections {
+		if libraryTitle != "" && title != libraryTitle {
+			continue
+		}
+		for _, collection := range library {
+			for i := range collection.MediaItems {
+				if collection.MediaItems[i].RatingKey == ratingKey {
+					match := *collection
+					match.MediaItems = []models.MediaItem{}
+					matches = append(matches, match)
+					break
+				}
+			}
+		}
+	}
+	return matches
+}
+
 func (msc *MediaServerCollectionsCache) GetCollectionByRatingKey(ratingKey string) (*models.CollectionItem, bool) {
 	msc.mu.RLock()
 	defer msc.mu.RUnlock()

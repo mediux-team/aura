@@ -15,9 +15,22 @@ import (
 type GetMediaItemDetails_Response struct {
 	ServerType             string                     `json:"server_type"`
 	MediaItem              models.MediaItem           `json:"media_item"`
+	Collections            []models.CollectionItem    `json:"collections,omitempty"`
 	PosterSets             models.PosterSetsResponse  `json:"poster_sets"`
 	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
 	ItemPageLinks          []mediaserver.ItemPageLink `json:"item_page_links"` // The item's page on each media server that has it, the main one first
+}
+
+func (response *GetMediaItemDetails_Response) setCollections() {
+	if response.MediaItem.Type != "movie" {
+		return
+	}
+	libraryTitle := response.MediaItem.LibraryTitle
+	// Emby and Jellyfin keep collections in a separate library. Silo reuses item keys across libraries.
+	if response.ServerType == "Emby" || response.ServerType == "Jellyfin" {
+		libraryTitle = ""
+	}
+	response.Collections = cache.CollectionsStore.CollectionsContainingItem(libraryTitle, response.MediaItem.RatingKey)
 }
 
 // GetMediaItemDetails godoc
@@ -70,6 +83,7 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 		if item, withoutTMDB := cache.ItemsWithoutTMDBStore.Get(libraryTitle, ratingKey); withoutTMDB {
 			response.ServerType = config.Current.MediaServer.Type
 			response.MediaItem = item
+			response.setCollections()
 			response.ItemPageLinks = mediaserver.ItemPageLinks(ctx, item)
 			httpx.SendResponse(w, ld, response)
 			return
@@ -100,6 +114,7 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 
 	response.ServerType = config.Current.MediaServer.Type
 	response.MediaItem = *mediaItem
+	response.setCollections()
 	if watching, Err := database.IsItemWatched(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition); Err.Message == "" {
 		response.MediaItem.WatchingNewSets = watching
 	}

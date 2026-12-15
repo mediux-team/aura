@@ -14,6 +14,7 @@ import {
   FolderInput,
   FolderPlus,
   ImageIcon,
+  LayoutGrid,
   RefreshCcw,
   Star,
   Trash2,
@@ -42,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { H1 } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
+import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 
@@ -59,6 +61,55 @@ const formatRuntime = (ms: number) => {
 const formatFileSize = (bytes: number) =>
   bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${(bytes / 1024 ** 2).toFixed(0)} MB`;
 
+function CollectionButton({ collections }: { collections: CollectionItem[] }) {
+  const setCollectionItem = useCollectionStore((state) => state.setCollectionItem);
+  const navigate = useNavigate();
+  const openCollection = (collection: CollectionItem) => {
+    setCollectionItem({ ...collection, media_items: collection.media_items ?? [] });
+    navigate("/collection-item/");
+  };
+
+  if (collections.length === 1) {
+    const [collection] = collections;
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-auto min-h-8 max-w-full cursor-pointer whitespace-normal"
+        onClick={() => openCollection(collection)}
+      >
+        <LayoutGrid />
+        <span className="text-left [overflow-wrap:anywhere]">View {collection.title}</span>
+      </Button>
+    );
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="cursor-pointer">
+          <LayoutGrid />
+          Collections ({collections.length})
+          <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-w-[min(90vw,360px)]">
+        {[...collections]
+          .sort((a, b) => a.title.localeCompare(b.title))
+          .map((collection) => (
+            <DropdownMenuItem
+              key={collection.rating_key}
+              className="cursor-pointer [overflow-wrap:anywhere]"
+              onSelect={() => openCollection(collection)}
+            >
+              {collection.title}
+            </DropdownMenuItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 type MediaItemDetailsProps = {
   mediaItem?: MediaItem;
 
@@ -67,6 +118,7 @@ type MediaItemDetailsProps = {
   posterImageKeys?: string[];
   serverType: string;
   itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
+  collections?: CollectionItem[];
 
   existsInDB: boolean;
   ignoredInDB?: boolean;
@@ -88,6 +140,7 @@ export function MediaItemDetails({
   posterImageKeys,
   serverType,
   itemPageLinks,
+  collections = [],
   existsInDB,
   ignoredInDB,
   ignoredMode,
@@ -527,6 +580,8 @@ export function MediaItemDetails({
                 </PopoverContent>
               </Popover>
             )}
+
+            {collections.length > 0 && <CollectionButton collections={collections} />}
 
             {/* Saving, ignoring and the other actions need a TMDB ID */}
             {!withoutTMDB && (

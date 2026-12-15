@@ -12440,6 +12440,12 @@ const docTemplate = `{
         "routes_ms.GetMediaItemDetails_Response": {
             "type": "object",
             "properties": {
+                "collections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.CollectionItem"
+                    }
+                },
                 "followed_hidden_creators": {
                     "type": "array",
                     "items": {

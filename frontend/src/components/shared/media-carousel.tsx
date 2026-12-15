@@ -36,6 +36,7 @@ type MediaCarouselProps = {
   includedItems?: { [tmdb_id: string]: IncludedItem };
   mediaItem: MediaItem;
   onMediaItemChange?: (item: MediaItem) => void;
+  onCollectionCreated?: (collection: CollectionItem) => void;
   dimNotFound?: boolean;
   otherLibraryMediaItems?: MediaItem[];
   card?: boolean; // Shown as a card, with a border when it's the saved set
@@ -52,6 +53,7 @@ export function MediaCarousel({
   includedItems,
   mediaItem,
   onMediaItemChange,
+  onCollectionCreated,
   dimNotFound,
   otherLibraryMediaItems,
   card = false,
@@ -304,7 +306,7 @@ export function MediaCarousel({
             formItems={downloadModalFormItems}
             sharedLibraryTitles={sharedLibraryTitles}
             onDownloadComplete={onMediaItemChange}
-            onCollectionCreated={setCreatedCollection}
+            onCollectionCreated={onCollectionCreated ?? setCreatedCollection}
             collectionImages={
               collectionImages.length === 0
                 ? undefined
@@ -363,7 +365,7 @@ export function MediaCarousel({
                 movieTMDBID={set.new_collection.movies[0].tmdb_id}
                 open={isCreateCollectionOpen}
                 onOpenChange={setIsCreateCollectionOpen}
-                onCollectionCreated={setCreatedCollection}
+                onCollectionCreated={onCollectionCreated ?? setCreatedCollection}
               />
             </>
           )}
