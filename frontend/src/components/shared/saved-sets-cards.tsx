@@ -1,4 +1,3 @@
-import { setPageHref } from "@/helper/set-page-href";
 import {
   AlertTriangle,
   ArrowBigUpDash,
@@ -14,13 +13,14 @@ import { toast } from "sonner";
 import React, { useMemo, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
-import { ItemCard, type ItemCardIcon, selectedTypesList } from "@/components/shared/item-card";
+import { ItemCard, type ItemCardIcon } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import {
   SavedSetDeleteModal,
   SavedSetEditModal,
   onCloseSavedSetsEditDeleteModals,
   refreshPosterSet,
+  savedSetLines,
   savedSetsConfirmDelete,
   savedSetsConfirmEdit,
   upgradeSavedItem,
@@ -273,20 +273,7 @@ const SavedSetsCard: React.FC<{
         </DropdownMenu>
       }
       icons={savedSetIcons(posterSets, autoUpgradeSets)}
-      sets={posterSets.map((set) => ({
-        key: set.id,
-        creator: set.creator,
-        setID: set.id,
-        title: set.title,
-        types: selectedTypesList([set.selected_types]),
-        href: setPageHref({
-          id: set.id,
-          type: set.type,
-          libraryTitle: mediaItem.library_title,
-          tmdbID: mediaItem.tmdb_id,
-          edition: mediaItem.edition,
-        }),
-      }))}
+      sets={savedSetLines(normalizedSavedSet)}
       downloaded={latestDownload}
     >
       <SavedSetEditModal

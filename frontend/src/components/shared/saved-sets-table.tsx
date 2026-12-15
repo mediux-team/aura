@@ -1,5 +1,4 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import { setPageHref } from "@/helper/set-page-href";
 import { ArrowBigUpDash, Delete, DownloadCloudIcon, Edit, Loader, MoreHorizontal, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -7,13 +6,14 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
-import { ImageTypeLines, ItemCardIcons, ItemCardSetLine, selectedTypesList } from "@/components/shared/item-card";
+import { ItemCardIcons, ItemCardSetLine } from "@/components/shared/item-card";
 import { savedSetIcons } from "@/components/shared/saved-sets-cards";
 import {
   SavedSetDeleteModal,
   SavedSetEditModal,
   onCloseSavedSetsEditDeleteModals,
   refreshPosterSet,
+  savedSetLines,
   savedSetsConfirmDelete,
   savedSetsConfirmEdit,
   upgradeSavedItem,
@@ -102,11 +102,10 @@ const SavedSetsTableRow: React.FC<{
     `${normalizedSavedSet.media_item.tmdb_id}|||${normalizedSavedSet.media_item.library_title}`
   );
   const rowCellClass = cn(
-    "py-2.5 transition-colors",
+    "border-b border-white/10 py-2.5 transition-colors group-last:border-b-0",
     isSelected ? "bg-[var(--primary-dynamic)]/10" : "group-hover:bg-secondary/40"
   );
   const mediaItem = savedSet.media_item;
-  const types = selectedTypesList(posterSets.map((set) => set.selected_types));
 
   return (
     <>
@@ -160,30 +159,14 @@ const SavedSetsTableRow: React.FC<{
         <TableCell className={cn(rowCellClass, "whitespace-nowrap text-muted-foreground")}>
           {lastDownloadedLabel}
         </TableCell>
-        <TableCell className={rowCellClass}>
-          <div className="flex flex-col gap-1">
-            {posterSets.map((set) => (
-              <ItemCardSetLine
-                key={set.id}
-                set={{
-                  key: set.id,
-                  creator: set.creator,
-                  setID: set.id,
-                  title: set.title,
-                  href: setPageHref({
-                    id: set.id,
-                    type: set.type,
-                    libraryTitle: mediaItem.library_title,
-                    tmdbID: mediaItem.tmdb_id,
-                    edition: mediaItem.edition,
-                  }),
-                }}
-              />
+        <TableCell className={cn(rowCellClass, "min-w-[220px] whitespace-normal")}>
+          <div className="divide-y divide-white/15">
+            {savedSetLines(normalizedSavedSet).map((set) => (
+              <div key={set.key} className="py-1.5 first:pt-0 last:pb-0">
+                <ItemCardSetLine set={set} />
+              </div>
             ))}
           </div>
-        </TableCell>
-        <TableCell className={cn(rowCellClass, "max-w-[220px] whitespace-normal text-[13px] text-muted-foreground")}>
-          <ImageTypeLines types={types} />
         </TableCell>
 
         {isRefreshing && (

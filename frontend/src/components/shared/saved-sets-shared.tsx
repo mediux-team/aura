@@ -17,7 +17,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import { ItemCardChips, ItemCardSetLine } from "@/components/shared/item-card";
+import { ItemCardChips, type ItemCardSet, ItemCardSetLine, selectedTypesList } from "@/components/shared/item-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,23 @@ import type { APIResponse } from "@/types/api/api-response";
 import type { DBPosterSetDetail, DBSavedItem } from "@/types/database/db-poster-set";
 import type { SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
+
+export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCardSet[] {
+  return poster_sets.map((set) => ({
+    key: set.id,
+    creator: set.creator,
+    setID: set.id,
+    title: set.title,
+    types: selectedTypesList([set.selected_types]),
+    href: setPageHref({
+      id: set.id,
+      type: set.type,
+      libraryTitle: media_item.library_title,
+      tmdbID: media_item.tmdb_id,
+      edition: media_item.edition,
+    }),
+  }));
+}
 
 export const refreshPosterSet = async ({
   editSets,

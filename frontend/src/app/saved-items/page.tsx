@@ -802,7 +802,6 @@ const SavedSetsPage: React.FC = () => {
                     </span>
                   </TableHead>
                   <TableHead>Sets</TableHead>
-                  <TableHead>Types</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
