@@ -7,6 +7,7 @@
 ### Updated
 
 - Made the Posters on the Sets page a little bigger.
+- Double Clicking on a MediUX image will now show you a bigger version of the image.
 
 ### Fixed
 

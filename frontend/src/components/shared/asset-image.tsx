@@ -3,12 +3,12 @@ import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
 import { decode, isBlurhashValid } from "blurhash";
-import { Check, Download, Link2, X } from "lucide-react";
+import { Check, Download, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
@@ -116,10 +116,11 @@ export function AssetImage({
   const showImageName = useUserPreferencesStore((state) => state.showImageName);
   const singleItemSet = useContext(SingleItemSetContext);
 
-  const [showInfo, setShowInfo] = useState(false);
-  // Small backdrops, thumbs, titlecards, logos and square art, like on a phone, show the info in a panel under the image
-  const [infoInPanel, setInfoInPanel] = useState(false);
-  const frameRef = useRef<HTMLDivElement>(null);
+  // The image full screen with its details, opened by double clicking it
+  const [showViewer, setShowViewer] = useState(false);
+  // The copy of the image the page shows, which the full screen image starts with
+  const cardImageRef = useRef<HTMLImageElement>(null);
+  const [viewerThumb, setViewerThumb] = useState("");
 
   // Decode blurhash string to data URL client-side
   const blurDataURL = useMemo(() => {
@@ -144,11 +145,10 @@ export function AssetImage({
     imageSrc = `/api/images/media/collection?rating_key=${(image as CollectionItem).rating_key}&image_type=${aspect}&index=${(image as CollectionItem).index}`;
   }
 
-  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleDoubleClick = () => {
     if (imageType !== "mediux") return;
-    // Too narrow for the info over it, it shows in a panel below
-    setInfoInPanel(e.currentTarget.getBoundingClientRect().width < (aspect === "poster" ? 150 : 240));
-    setShowInfo((prev) => !prev);
+    setViewerThumb(cardImageRef.current?.currentSrc || resizedImage(imageSrc, 640));
+    setShowViewer(true);
   };
 
   const handleDownloadClick = async () => {
@@ -189,6 +189,7 @@ export function AssetImage({
     <>
       {!imageError ? (
         <img
+          ref={cardImageRef}
           src={resizedImage(imageSrc, 640)}
           srcSet={resizedSrcSet(imageSrc)}
           alt={typeof image === "string" ? `${image} ${aspect}` : "id" in image ? image.id : ""}
@@ -245,62 +246,43 @@ export function AssetImage({
     </>
   );
 
-  const canShowInfo = imageType === "mediux" && isMediuxImage(image) && !!includedItem;
-  const info = (panel: boolean) =>
-    canShowInfo && (
-      <ImageInfo
-        image={image as ImageFile}
-        itemTitle={itemTitle}
-        compact={!panel && aspect !== "poster"}
-        panel={panel}
-        onDownload={itemInLibrary ? () => void handleDownloadClick() : undefined}
-        onClose={() => setShowInfo(false)}
-      />
-    );
+  const canShowViewer = imageType === "mediux" && isMediuxImage(image) && !!includedItem;
 
   return (
     <div className={className}>
-      <Popover open={showInfo && infoInPanel} onOpenChange={(open) => !open && setShowInfo(false)}>
-        <PopoverAnchor asChild>
-          <div
-            ref={frameRef}
-            className={cn(
-              "relative overflow-hidden transition-all duration-300 group",
-              frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
-              showInfo && infoInPanel && "ring-2 ring-[var(--primary-dynamic)]",
-              aspect === "logo" && "bg-neutral-900",
-              getAspectRatioClass(aspect),
-              frameClassName
-            )}
-            onDoubleClick={
-              matchedToItem &&
-              imageType === "mediux" &&
-              includedItems &&
-              isMediuxImage(image) &&
-              includedItems[image.item_tmdb_id] &&
-              !image.type.startsWith("collection")
-                ? handleDoubleClick
-                : undefined
-            }
-          >
-            {imageContent}
-            {showInfo && !infoInPanel && info(false)}
-          </div>
-        </PopoverAnchor>
-        {showInfo && infoInPanel && (
-          <PopoverContent
-            side="bottom"
-            align="start"
-            className="w-64 border-white/10 bg-black/90 p-3 text-white backdrop-blur-md"
-            // Tapping the image again is the double click closing it, not a tap outside
-            onInteractOutside={(e) => {
-              if (frameRef.current?.contains(e.target as Node)) e.preventDefault();
-            }}
-          >
-            {info(true)}
-          </PopoverContent>
+      <div
+        className={cn(
+          "relative overflow-hidden transition-all duration-300 group",
+          frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
+          aspect === "logo" && "bg-neutral-900",
+          getAspectRatioClass(aspect),
+          frameClassName
         )}
-      </Popover>
+        onDoubleClick={
+          matchedToItem &&
+          imageType === "mediux" &&
+          includedItems &&
+          isMediuxImage(image) &&
+          includedItems[image.item_tmdb_id] &&
+          !image.type.startsWith("collection")
+            ? handleDoubleClick
+            : undefined
+        }
+      >
+        {imageContent}
+      </div>
+      {canShowViewer && showViewer && (
+        <ImageViewer
+          image={image as ImageFile}
+          // The thumbnail the page already shows, then the full quality one once it loads
+          thumbSrc={viewerThumb}
+          src={mediuxImageURL(image as ImageFile, "original", includedItem?.media_item?.library_title)}
+          aspect={aspect}
+          itemTitle={itemTitle}
+          onDownload={itemInLibrary ? () => void handleDownloadClick() : undefined}
+          onClose={() => setShowViewer(false)}
+        />
+      )}
       {imageType === "mediux" && showImageName && isMediuxImage(image) && (
         <div className="mt-1 w-full text-center text-xs break-words text-white/80">
           {imageName(image, singleItemSet ? "" : itemTitle)}
@@ -313,11 +295,6 @@ export function AssetImage({
       )}
     </div>
   );
-}
-
-// The title an image is shown with: an episode's own title for a titlecard, else its item's
-function imageTitle(image: ImageFile, itemTitle: string) {
-  return image.type === "titlecard" && image.title ? image.title : itemTitle;
 }
 
 // The image's name, like Alien · Poster, or S1 · E8 Titlecard · The episode's title
@@ -390,36 +367,35 @@ function imageDownloadName(image: ImageFile, itemTitle: string) {
   }
 }
 
-// Stops a click or double click inside the info from reaching the image or the card
-const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-
-// The image's details over it, shown by double clicking the image
-function ImageInfo({
+// ImageViewer is the image full screen, with its details and actions in a bar under it
+function ImageViewer({
   image,
+  thumbSrc,
+  src,
+  aspect,
   itemTitle,
-  compact,
-  panel = false,
   onDownload,
   onClose,
 }: {
   image: ImageFile;
+  thumbSrc: string; // Shown at once, as the page already has it
+  src: string; // The full quality image
+  aspect: AspectRatio;
   itemTitle: string;
-  compact: boolean; // Backdrops and titlecards are short, so the details take less room
-  panel?: boolean; // In a panel under the image, not over it
   onDownload?: () => void;
   onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [fullLoaded, setFullLoaded] = useState(false);
 
-  const title = imageTitle(image, itemTitle);
+  const episodeTitle = image.type === "titlecard" ? image.title : "";
   const modified = image.modified ? formatDateAndTime(image.modified) : "";
-  // Minor chips are left out on small backdrops and titlecards
   const chips = [
-    { label: image.width && image.height ? `${image.width} × ${image.height}` : "", minor: false },
-    { label: image.extension ? image.extension.replace(/^\./, "").toUpperCase() : "", minor: true },
-    { label: image.file_size ? formatDownloadSize(image.file_size) : "", minor: false },
-    { label: image.language, minor: true },
-  ].filter((chip) => chip.label);
+    image.width && image.height ? `${image.width} × ${image.height}` : "",
+    image.extension ? image.extension.replace(/^\./, "").toUpperCase() : "",
+    image.file_size ? formatDownloadSize(image.file_size) : "",
+    image.language,
+  ].filter(Boolean);
 
   const copyURL = async () => {
     if (!image.original_url) return;
@@ -433,114 +409,75 @@ function ImageInfo({
   };
 
   return (
-    <div
-      className={cn(
-        "@container flex flex-col text-white",
-        !panel &&
-          "absolute inset-0 justify-end overflow-hidden bg-gradient-to-t from-black/95 via-black/70 to-black/20 animate-in fade-in duration-200"
-      )}
-      onClick={stop}
-      onDoubleClick={(e) => {
-        e.stopPropagation();
-        onClose();
-      }}
-    >
-      {/* A panel closes by tapping outside it */}
-      {!panel && (
-        <button
-          type="button"
-          aria-label="Close image info"
-          className="absolute top-1.5 right-1.5 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white/80 ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-black/70 hover:text-white"
-          onClick={onClose}
-          onDoubleClick={stop}
-        >
-          <X className="size-3.5" />
-        </button>
-      )}
-
-      <div
-        className={cn(
-          "flex flex-col",
-          !panel && "animate-in slide-in-from-bottom-2 duration-300",
-          panel ? "gap-2" : compact ? "gap-1 p-2" : "gap-1.5 p-2.5"
-        )}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-[color-mix(in_oklab,var(--primary-dynamic)_18%,black)] p-0 text-white sm:max-w-none [&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:bg-black/60 [&>button:last-child]:p-1.5 [&>button:last-child]:text-white"
+        // A double click inside doesn't reach the image under it
+        onDoubleClick={(e) => e.stopPropagation()}
       >
-        {/* Short images put the type and title on one line, clear of the close button */}
-        {compact ? (
-          <div className="flex min-w-0 items-baseline gap-1.5 pr-7 leading-tight">
-            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-white/60">
-              {imageTypeLabel(image)}
-            </span>
-            <span className="truncate text-xs font-semibold">{title}</span>
-          </div>
-        ) : (
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-white/60">
-              {imageTypeLabel(image)}
+        {/* The image as big as fits, the thumbnail shown until the full one loads. Clicking around it closes. */}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center px-10 py-8 sm:p-6" onClick={onClose}>
+          <img
+            src={fullLoaded ? src : thumbSrc}
+            alt={imageName(image, itemTitle)}
+            className={cn(
+              "max-h-full max-w-full rounded-md object-contain shadow-2xl",
+              aspect === "logo" && "bg-neutral-900 p-[3%]"
+            )}
+            onClick={(e) => e.stopPropagation()}
+          />
+          {/* Loads the full image out of sight, then it takes the thumbnail's place */}
+          {!fullLoaded && <img src={src} alt="" className="hidden" onLoad={() => setFullLoaded(true)} />}
+        </div>
+
+        {/* Its details and actions */}
+        <div className="flex flex-col gap-3 border-t border-white/10 bg-black/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="min-w-0">
+              <div className="text-xs font-medium uppercase tracking-wider text-white/60">{imageTypeLabel(image)}</div>
+              <DialogTitle className="text-base font-semibold leading-tight sm:text-lg">
+                {[itemTitle, episodeTitle].filter(Boolean).join(" · ") || imageTypeLabel(image)}
+              </DialogTitle>
+              <DialogDescription className="sr-only">The image from MediUX with its details</DialogDescription>
             </div>
-            <div className="line-clamp-2 text-sm font-semibold leading-tight">{title}</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ring-white/15"
+                >
+                  {chip}
+                </span>
+              ))}
+              {modified && <span className="text-xs whitespace-nowrap text-white/60">Modified {modified}</span>}
+            </div>
           </div>
-        )}
-
-        {chips.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {chips.map((chip) => (
-              <span
-                key={chip.label}
-                className={cn(
-                  "rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums ring-1 ring-white/15",
-                  compact && chip.minor && "hidden @[240px]:inline-block"
-                )}
-              >
-                {chip.label}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Posters have room for the date on its own line, short images keep it beside the buttons */}
-        <div className={cn("flex gap-2", compact ? "items-center justify-between" : "flex-col items-stretch")}>
-          {modified && (
-            <span
-              className={cn("min-w-0 text-[10px] text-white/60", compact && "hidden truncate @[260px]:block")}
-              title={`Modified ${modified}`}
-            >
-              {modified}
-            </span>
-          )}
-          <div className={cn("flex shrink-0 items-center gap-1", compact && "ml-auto")}>
+          <div className="flex shrink-0 items-center gap-2">
             {/* Copies the full quality image on MediUX */}
             {image.original_url && (
               <button
                 type="button"
-                aria-label="Copy full quality image URL"
-                title={copied ? "Copied" : "Copy full quality image URL"}
-                className="flex size-6 cursor-pointer items-center justify-center rounded-md bg-white/10 text-white/80 ring-1 ring-white/15 transition-colors hover:bg-white/20 hover:text-white"
+                className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white/10 px-3 text-sm text-white/90 ring-1 ring-white/15 transition-colors hover:bg-white/20 hover:text-white"
                 onClick={() => void copyURL()}
-                onDoubleClick={stop}
               >
-                {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
+                {copied ? <Check className="size-4" /> : <Link2 className="size-4" />}
+                {copied ? "Copied" : "Copy URL"}
               </button>
             )}
             {onDownload && (
               <button
                 type="button"
-                aria-label="Download this image"
                 title="Download this image to your media server"
-                className={cn(
-                  "flex h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-[var(--primary-dynamic)] px-2 text-[11px] font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-dynamic)]/90",
-                  !compact && "flex-1"
-                )}
+                className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--primary-dynamic)] px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-dynamic)]/90 sm:flex-none"
                 onClick={onDownload}
-                onDoubleClick={stop}
               >
-                <Download className="size-3.5" />
-                <span className={cn(compact && "hidden @[200px]:inline")}>Download</span>
+                <Download className="size-4" />
+                Download
               </button>
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
