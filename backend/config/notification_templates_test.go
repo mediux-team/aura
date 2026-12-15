@@ -24,6 +24,14 @@ func TestValidateNotificationTemplate(t *testing.T) {
 	if custom.Title != fallback.Title || custom.Message != "{{MediaItemTitle}} by {{SetCreator}}" || !custom.Enabled {
 		t.Errorf("custom template = %+v", custom)
 	}
+
+	// The ignored item notification can count standalone images
+	ignored := Config_CustomNotification{Enabled: true, Title: "{{MediaItemTitle}}", Message: "{{SetCount}} sets and {{StandaloneCount}} standalone images"}
+	validateNotificationTemplate(logAction, "NewSetsAvailableForIgnoredItems", TemplateTypeNewSetsAvailableForIgnoredItems, &ignored,
+		DefaultNotificationTemplates().NewSetsAvailableForIgnoredItems)
+	if ignored.Message != "{{SetCount}} sets and {{StandaloneCount}} standalone images" {
+		t.Errorf("ignored item template = %+v, want StandaloneCount kept", ignored)
+	}
 }
 
 func TestDefaultNotificationTemplatesUseAllowedVariables(t *testing.T) {
