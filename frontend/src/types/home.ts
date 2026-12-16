@@ -122,6 +122,10 @@ export interface HomeNewSetsQuery {
   type?: "" | "movie" | "show" | "collection";
   not_in_library?: boolean; // Only sets for items not on the main media server
   creator?: string; // Part of the creator's username
+  saved?: "" | "saved" | "other_set" | "not_saved"; // Saved for the item, the item saved with another set, or not saved
+  status?: "" | "new" | "updated"; // Made in the last days, or older and updated
+  favorites?: boolean; // Only sets by favorite creators
+  library?: string; // Only sets for items in this library
   newest_first?: boolean; // Newest first, without favorite creators first
   page?: number;
   per_page?: number;

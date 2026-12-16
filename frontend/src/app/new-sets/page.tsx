@@ -1,4 +1,5 @@
 import { GetHomeNewSets } from "@/services/home/get";
+import { GetLibrarySummaries } from "@/services/mediaserver/library-items";
 import { Search } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +30,11 @@ const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-
 
 type SetType = NonNullable<HomeNewSetsQuery["type"]>;
 type Sort = "newest" | "favorites";
-type Library = "" | "missing";
+type Saved = NonNullable<HomeNewSetsQuery["saved"]>;
+type Status = NonNullable<HomeNewSetsQuery["status"]>;
+// Not in your library, or a library by its title
+type Library = "" | "missing" | `library:${string}`;
+const MISSING_LIBRARY: Library = "missing";
 
 const SCOPES: { value: HomeNewSetsScope; label: string }[] = [
   { value: "all", label: "Everything" },
@@ -47,9 +52,20 @@ const TYPES: { value: Exclude<SetType, "">; label: string }[] = [
   { value: "collection", label: "Collections" },
 ];
 
-const LIBRARY_OPTIONS: { value: Exclude<Library, "">; label: string }[] = [
-  { value: "missing", label: "Not in your library" },
+const SAVED_OPTIONS: { value: Exclude<Saved, "">; label: string }[] = [
+  { value: "saved", label: "Saved" },
+  { value: "other_set", label: "Saved with another set" },
+  { value: "not_saved", label: "Not saved" },
 ];
+
+const STATUS_OPTIONS: { value: Exclude<Status, "">; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "updated", label: "Updated" },
+];
+
+const FAVORITES_OPTIONS: { value: "favorites"; label: string }[] = [{ value: "favorites", label: "Favorite creators" }];
+
+const libraryTitle = (library: Library) => (library.startsWith("library:") ? library.slice("library:".length) : "");
 
 // Every new set, or the ones for your items, with filters and pages
 function NewSetsPageContent() {
@@ -59,6 +75,14 @@ function NewSetsPageContent() {
 
   const [type, setType] = useState<SetType>("");
   const [library, setLibrary] = useState<Library>("");
+  const [saved, setSaved] = useState<Saved>("");
+  const [status, setStatus] = useState<Status>("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  // The main media server's libraries, for the Library filter
+  const [libraries, setLibraries] = useState<{ title: string }[]>([]);
+  useEffect(() => {
+    void GetLibrarySummaries().then(setLibraries);
+  }, []);
   const [creatorText, setCreatorText] = useState("");
   const [creator, setCreator] = useState("");
   const [page, setPage] = useState(1);
@@ -67,7 +91,7 @@ function NewSetsPageContent() {
   const [loading, setLoading] = useState(false);
   const favoritesFirst = useHomeSectionsStore((state) => state.newSetsFavoritesFirst);
   const setFavoritesFirst = useHomeSectionsStore((state) => state.setNewSetsFavoritesFirst);
-  const notInLibrary = scope === "all" && library === "missing"; // For the filter chip
+  const notInLibrary = scope === "all" && library === MISSING_LIBRARY; // For the filter chip
 
   // The creator search waits for typing to stop
   useEffect(() => {
@@ -84,13 +108,17 @@ function NewSetsPageContent() {
     (forScope: HomeNewSetsScope, forPage: number): HomeNewSetsQuery => ({
       scope: forScope,
       type,
-      not_in_library: forScope === "all" && library === "missing",
+      not_in_library: forScope === "all" && library === MISSING_LIBRARY,
+      library: libraryTitle(library),
       creator,
+      saved,
+      status,
+      favorites: favoritesOnly,
       newest_first: !favoritesFirst,
       page: forPage,
       per_page: PER_PAGE,
     }),
-    [type, library, creator, favoritesFirst]
+    [type, library, creator, saved, status, favoritesOnly, favoritesFirst]
   );
 
   // Only the last answer asked for is shown
@@ -157,12 +185,39 @@ function NewSetsPageContent() {
       ? [{ key: "type", label: TYPES.find((o) => o.value === type)?.label ?? type, onRemove: () => apply(setType)("") }]
       : []),
     ...(notInLibrary ? [{ key: "library", label: "Not in your library", onRemove: () => apply(setLibrary)("") }] : []),
+    ...(libraryTitle(library)
+      ? [{ key: "library", label: `Library: ${libraryTitle(library)}`, onRemove: () => apply(setLibrary)("") }]
+      : []),
+    ...(saved
+      ? [
+          {
+            key: "saved",
+            label: SAVED_OPTIONS.find((o) => o.value === saved)?.label ?? saved,
+            onRemove: () => apply(setSaved)(""),
+          },
+        ]
+      : []),
+    ...(status
+      ? [
+          {
+            key: "status",
+            label: STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status,
+            onRemove: () => apply(setStatus)(""),
+          },
+        ]
+      : []),
+    ...(favoritesOnly
+      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => apply(setFavoritesOnly)(false) }]
+      : []),
     ...(creator ? [{ key: "creator", label: `Creator: ${creator}`, onRemove: () => setCreatorText("") }] : []),
   ];
 
   const clearAll = () => {
     setType("");
     setLibrary("");
+    setSaved("");
+    setStatus("");
+    setFavoritesOnly(false);
     setCreatorText("");
     setPage(1);
   };
@@ -202,12 +257,31 @@ function NewSetsPageContent() {
           <FilterSection title="Type">
             <ChoiceChips options={TYPES} value={type} onChange={apply(setType)} anyLabel="All" />
           </FilterSection>
-          {scope === "all" && (
-            <FilterSection title="Library">
-              <ChoiceChips options={LIBRARY_OPTIONS} value={library} onChange={apply(setLibrary)} anyLabel="Any" />
-            </FilterSection>
-          )}
+          <FilterSection title="Saved">
+            <ChoiceChips options={SAVED_OPTIONS} value={saved} onChange={apply(setSaved)} anyLabel="Any" />
+          </FilterSection>
+          <FilterSection title="New or Updated">
+            <ChoiceChips options={STATUS_OPTIONS} value={status} onChange={apply(setStatus)} anyLabel="Both" />
+          </FilterSection>
+          <FilterSection title="Library">
+            <ChoiceChips
+              options={[
+                ...libraries.map((summary) => ({ value: `library:${summary.title}` as Library, label: summary.title })),
+                // Every set includes items that aren't on the media server
+                ...(scope === "all" ? [{ value: MISSING_LIBRARY, label: "Not in your library" }] : []),
+              ]}
+              value={scope === "library" && library === MISSING_LIBRARY ? "" : library}
+              onChange={apply(setLibrary)}
+              anyLabel="Any"
+            />
+          </FilterSection>
           <FilterSection title="Creator">
+            <ChoiceChips
+              options={FAVORITES_OPTIONS}
+              value={favoritesOnly ? "favorites" : ""}
+              onChange={(value) => apply(setFavoritesOnly)(value === "favorites")}
+              anyLabel="Anyone"
+            />
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input

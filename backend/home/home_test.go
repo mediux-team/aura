@@ -8,6 +8,8 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -354,4 +356,74 @@ func TestNewSetsUpdatedSavedSets(t *testing.T) {
 func hasSet(sets map[string]bool, id string) bool {
 	_, ok := sets[id]
 	return ok
+}
+
+// Saved status, new or updated, favorite creators and library each narrow the sets
+func TestNewSetsFilters(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	previous := cache.LibraryStore
+	t.Cleanup(func() { cache.LibraryStore = previous })
+	cache.LibraryStore = cache.Cache_NewLibraryCache()
+	movie := func(rk, tmdbID, libraryTitle string, saved ...models.DBSavedSet) models.MediaItem {
+		return models.MediaItem{RatingKey: rk, TMDB_ID: tmdbID, Type: "movie", Title: tmdbID, LibraryTitle: libraryTitle, DBSavedSets: saved}
+	}
+	cache.LibraryStore.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Movies", Type: "movie"},
+		MediaItems: []models.MediaItem{
+			movie("1", "1", "Movies", models.DBSavedSet{ID: "saved", LastDownloaded: now.AddDate(0, 0, -5)}),
+			movie("2", "2", "Movies", models.DBSavedSet{ID: "elsewhere"}),
+			movie("3", "3", "Movies"),
+		},
+	})
+	cache.LibraryStore.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Movies 4K", Type: "movie"},
+		MediaItems:         []models.MediaItem{movie("14", "4", "Movies 4K")},
+	})
+	testFeed(t, now, []mediux.ChangedSet{
+		{ID: "saved", Type: "movie", ItemTMDB_ID: "1", Creator: "fav", CreatedAt: now.AddDate(0, -1, 0), UpdatedAt: now.Add(-time.Hour)},
+		{ID: "other", Type: "movie", ItemTMDB_ID: "2", Creator: "someone", CreatedAt: now.AddDate(0, 0, -1), UpdatedAt: now.Add(-time.Hour)},
+		{ID: "unsaved", Type: "movie", ItemTMDB_ID: "3", Creator: "someone", CreatedAt: now.AddDate(0, -1, 0), UpdatedAt: now.Add(-time.Hour)},
+		{ID: "4k", Type: "movie", ItemTMDB_ID: "4", Creator: "fav", CreatedAt: now.AddDate(0, 0, -1), UpdatedAt: now.Add(-time.Hour)},
+		{ID: "missing", Type: "movie", ItemTMDB_ID: "999", Creator: "fav", CreatedAt: now.AddDate(0, 0, -1), UpdatedAt: now.Add(-time.Hour)},
+	})
+	previousCreators := getFollowedAndHidden
+	t.Cleanup(func() { getFollowedAndHidden = previousCreators })
+	getFollowedAndHidden = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return nil, logging.LogErrorInfo{}
+	}
+	feedCache.hidden = hiddenCreators(context.Background())
+	testCovers(t)
+	previousFavorites := config.Current.UserPreferences.FavoriteCreators
+	t.Cleanup(func() { config.Current.UserPreferences.FavoriteCreators = previousFavorites })
+	config.Current.UserPreferences.FavoriteCreators = []string{"fav"}
+
+	ids := func(query NewSetsQuery) string {
+		query.NewestFirst = true
+		got := []string{}
+		for _, set := range newSets(context.Background(), now, query).Sets {
+			got = append(got, set.SetID)
+		}
+		slices.Sort(got)
+		return strings.Join(got, ",")
+	}
+	for _, c := range []struct {
+		name  string
+		query NewSetsQuery
+		want  string
+	}{
+		{"everything", NewSetsQuery{All: true}, "4k,missing,other,saved,unsaved"},
+		{"saved", NewSetsQuery{All: true, Saved: "saved"}, "saved"},
+		{"saved with another set", NewSetsQuery{All: true, Saved: "other_set"}, "other"},
+		{"not saved", NewSetsQuery{All: true, Saved: "not_saved"}, "4k,missing,unsaved"},
+		{"new", NewSetsQuery{All: true, Status: "new"}, "4k,missing,other"},
+		{"updated", NewSetsQuery{All: true, Status: "updated"}, "saved,unsaved"},
+		{"favorites", NewSetsQuery{All: true, Favorites: true}, "4k,missing,saved"},
+		{"library", NewSetsQuery{All: true, Library: "Movies 4K"}, "4k"},
+		{"your items in a library", NewSetsQuery{Library: "Movies"}, "other,saved,unsaved"},
+		{"together", NewSetsQuery{Favorites: true, Status: "new"}, "4k"},
+	} {
+		if got := ids(c.query); got != c.want {
+			t.Errorf("%s = %s, want %s", c.name, got, c.want)
+		}
+	}
 }

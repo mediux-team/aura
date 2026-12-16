@@ -6522,6 +6522,31 @@ paths:
         in: query
         name: creator
         type: string
+      - description: Only sets saved for the item, for items saved with another set,
+          or not saved
+        enum:
+        - saved
+        - other_set
+        - not_saved
+        in: query
+        name: saved
+        type: string
+      - description: Only sets made in the last 7 days, or only older sets that were
+          updated
+        enum:
+        - new
+        - updated
+        in: query
+        name: status
+        type: string
+      - description: Only sets by favorite creators
+        in: query
+        name: favorites
+        type: boolean
+      - description: Only sets for items in this library of the main media server
+        in: query
+        name: library
+        type: string
       - description: Newest first, without favorite creators first
         in: query
         name: newest_first

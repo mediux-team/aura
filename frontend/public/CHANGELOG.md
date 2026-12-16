@@ -10,6 +10,7 @@
 - Added a yellow badge to Settings to let you know when MediUX has signed aura out.
 - Saved Sets show selected image types a set doesn't have yet on a separate Future line.
 - An image type that none of an item's saved sets has yet can now be picked on several sets. The first set to get one keeps it.
+- New Sets can now be filtered by saved status, new or updated, favorite creators and library.
 
 ### Fixed
 

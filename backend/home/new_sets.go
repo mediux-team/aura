@@ -37,6 +37,10 @@ type NewSetsQuery struct {
 	Type         string // movie, show or collection, empty for every type
 	NotInLibrary bool   // Only sets for items not on the main media server
 	Creator      string // Part of the creator's username
+	Saved        string // saved for sets saved for the item, other_set for items saved with another set, not_saved for the rest, empty for all
+	Status       string // new for sets made in the last days, updated for older sets that changed, empty for both
+	Favorites    bool   // Only sets by favorite creators
+	Library      string // Only sets for items in this library of the main media server
 	NewestFirst  bool   // Newest first, without favorite creators first
 	Page         int    // From 1
 	PerPage      int    // newSetsLimit when 0
@@ -235,17 +239,24 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		if (query.Type != "" && set.Type != query.Type) || (creator != "" && !strings.Contains(strings.ToLower(set.Creator), creator)) {
 			continue
 		}
+		isNew := !set.CreatedAt.Before(since)
+		if (query.Status == "new" && !isNew) || (query.Status == "updated" && isNew) || (query.Favorites && favoriteRank(set.Creator) == 0) {
+			continue
+		}
 		var item *models.MediaItem
 		var cover *models.ImageFile
 		switch set.Type {
 		case "movie", "show":
-			item = setItem(set.ItemTMDB_ID, set.Type, set.ID, set.UpdatedAt, query.All)
+			item = setItem(set.ItemTMDB_ID, set.Type, set.ID, set.UpdatedAt, query.Library, query.All)
 		case "collection":
 			collection := collections[set.ID]
-			item = collectionItem(collection.movieIDs, set.ID, set.UpdatedAt, query.All)
+			item = collectionItem(collection.movieIDs, set.ID, set.UpdatedAt, query.Library, query.All)
 			cover = collection.cover
 		}
-		if (item == nil && !query.All) || (item != nil && query.NotInLibrary) {
+		if (item == nil && (!query.All || query.Library != "")) || (item != nil && query.NotInLibrary) {
+			continue
+		}
+		if query.Saved != "" && savedStatus(item, set.ID) != query.Saved {
 			continue
 		}
 		seen[set.ID] = true
@@ -258,7 +269,7 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 			SetTitle:      set.Title,
 			SetType:       set.Type,
 			SetCreator:    set.Creator,
-			New:           !set.CreatedAt.Before(since),
+			New:           isNew,
 			FavoriteRank:  favoriteRank(set.Creator),
 			DownloadCount: set.DownloadCount,
 			UpdatedAt:     set.UpdatedAt,
@@ -292,26 +303,26 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 }
 
 // setItem is the movie or show the set is for. With all, an item that has the set saved or is always ignored is used too.
-func setItem(tmdbID, itemType, setID string, updatedAt time.Time, all bool) *models.MediaItem {
-	if item := unsavedItem(tmdbID, itemType, setID); item != nil {
+func setItem(tmdbID, itemType, setID string, updatedAt time.Time, libraryTitle string, all bool) *models.MediaItem {
+	if item := unsavedItem(tmdbID, itemType, setID, libraryTitle); item != nil {
 		return item
 	}
-	if item := updatedSavedItem(tmdbID, itemType, setID, updatedAt); item != nil || !all {
+	if item := updatedSavedItem(tmdbID, itemType, setID, updatedAt, libraryTitle); item != nil || !all {
 		return item
 	}
-	return anyItem(tmdbID, itemType)
+	return anyItem(tmdbID, itemType, libraryTitle)
 }
 
 // collectionItem is the first of a collection set's movies on the media server, one without the set saved first,
 // then one the set was updated for since it was last downloaded
-func collectionItem(movieIDs []string, setID string, updatedAt time.Time, all bool) *models.MediaItem {
+func collectionItem(movieIDs []string, setID string, updatedAt time.Time, libraryTitle string, all bool) *models.MediaItem {
 	for _, movieID := range movieIDs {
-		if item := unsavedItem(movieID, "movie", setID); item != nil {
+		if item := unsavedItem(movieID, "movie", setID, libraryTitle); item != nil {
 			return item
 		}
 	}
 	for _, movieID := range movieIDs {
-		if item := updatedSavedItem(movieID, "movie", setID, updatedAt); item != nil {
+		if item := updatedSavedItem(movieID, "movie", setID, updatedAt, libraryTitle); item != nil {
 			return item
 		}
 	}
@@ -319,7 +330,7 @@ func collectionItem(movieIDs []string, setID string, updatedAt time.Time, all bo
 		return nil
 	}
 	for _, movieID := range movieIDs {
-		if item := anyItem(movieID, "movie"); item != nil {
+		if item := anyItem(movieID, "movie", libraryTitle); item != nil {
 			return item
 		}
 	}
@@ -327,13 +338,8 @@ func collectionItem(movieIDs []string, setID string, updatedAt time.Time, all bo
 }
 
 // anyItem is the item in the first library that has it, nil when there's none
-func anyItem(tmdbID, itemType string) *models.MediaItem {
-	if tmdbID == "" {
-		return nil
-	}
-	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
-	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
-	for _, item := range items {
+func anyItem(tmdbID, itemType, libraryTitle string) *models.MediaItem {
+	for _, item := range libraryItems(tmdbID, libraryTitle) {
 		if item.Type == itemType {
 			return &item
 		}
@@ -343,14 +349,8 @@ func anyItem(tmdbID, itemType string) *models.MediaItem {
 
 // unsavedItem is the item in the first library that has it, without the set saved, nil when there's none.
 // Items that are always ignored are left out.
-func unsavedItem(tmdbID, itemType, setID string) *models.MediaItem {
-	if tmdbID == "" {
-		return nil
-	}
-	// The same library each time, the first by name
-	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
-	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
-	for _, item := range items {
+func unsavedItem(tmdbID, itemType, setID, libraryTitle string) *models.MediaItem {
+	for _, item := range libraryItems(tmdbID, libraryTitle) {
 		if item.Type != itemType || (item.IgnoredInDB && item.IgnoredMode == "always") || hasSavedSet(item.DBSavedSets, setID) {
 			continue
 		}
@@ -361,13 +361,8 @@ func unsavedItem(tmdbID, itemType, setID string) *models.MediaItem {
 
 // updatedSavedItem is the item in the first library that has the set saved and last downloaded before MediUX updated it,
 // nil when there's none. Items that are always ignored are left out.
-func updatedSavedItem(tmdbID, itemType, setID string, updatedAt time.Time) *models.MediaItem {
-	if tmdbID == "" {
-		return nil
-	}
-	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
-	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
-	for _, item := range items {
+func updatedSavedItem(tmdbID, itemType, setID string, updatedAt time.Time, libraryTitle string) *models.MediaItem {
+	for _, item := range libraryItems(tmdbID, libraryTitle) {
 		if item.Type != itemType || (item.IgnoredInDB && item.IgnoredMode == "always") {
 			continue
 		}
@@ -379,6 +374,31 @@ func updatedSavedItem(tmdbID, itemType, setID string, updatedAt time.Time) *mode
 		}
 	}
 	return nil
+}
+
+// libraryItems is the item in each library that has it, the same order each time, by library name.
+// With a library title, only the item in that library.
+func libraryItems(tmdbID, libraryTitle string) []models.MediaItem {
+	if tmdbID == "" {
+		return nil
+	}
+	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
+	if libraryTitle != "" {
+		items = slices.DeleteFunc(items, func(item models.MediaItem) bool { return item.LibraryTitle != libraryTitle })
+	}
+	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
+	return items
+}
+
+// savedStatus is saved when the set is saved for the item, other_set when the item is saved with another set, else not_saved
+func savedStatus(item *models.MediaItem, setID string) string {
+	switch {
+	case item != nil && hasSavedSet(item.DBSavedSets, setID):
+		return "saved"
+	case item != nil && len(item.DBSavedSets) > 0:
+		return "other_set"
+	}
+	return "not_saved"
 }
 
 // Each set's cover, by set ID and when it was updated

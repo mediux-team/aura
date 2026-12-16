@@ -3662,6 +3662,39 @@
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "saved",
+                            "other_set",
+                            "not_saved"
+                        ],
+                        "type": "string",
+                        "description": "Only sets saved for the item, for items saved with another set, or not saved",
+                        "name": "saved",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "new",
+                            "updated"
+                        ],
+                        "type": "string",
+                        "description": "Only sets made in the last 7 days, or only older sets that were updated",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only sets by favorite creators",
+                        "name": "favorites",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only sets for items in this library of the main media server",
+                        "name": "library",
+                        "in": "query"
+                    },
+                    {
                         "type": "boolean",
                         "description": "Newest first, without favorite creators first",
                         "name": "newest_first",

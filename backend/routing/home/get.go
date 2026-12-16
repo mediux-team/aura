@@ -42,6 +42,10 @@ func GetHome(w http.ResponseWriter, r *http.Request) {
 // @Param        type            query  string  false  "Only sets of this type"  Enums(movie, show, collection)
 // @Param        not_in_library  query  bool    false  "Only sets for items not on the main media server"
 // @Param        creator         query  string  false  "Only creators whose username has this text"
+// @Param        saved           query  string  false  "Only sets saved for the item, for items saved with another set, or not saved"  Enums(saved, other_set, not_saved)
+// @Param        status          query  string  false  "Only sets made in the last 7 days, or only older sets that were updated"  Enums(new, updated)
+// @Param        favorites       query  bool    false  "Only sets by favorite creators"
+// @Param        library         query  string  false  "Only sets for items in this library of the main media server"
 // @Param        newest_first    query  bool    false  "Newest first, without favorite creators first"
 // @Param        page            query  int     false  "The page, from 1"
 // @Param        per_page        query  int     false  "Sets on each page, 24 when not given, at most 100"
@@ -64,6 +68,10 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 		Type:         params.Get("type"),
 		NotInLibrary: params.Get("not_in_library") == "true",
 		Creator:      params.Get("creator"),
+		Saved:        params.Get("saved"),
+		Status:       params.Get("status"),
+		Favorites:    params.Get("favorites") == "true",
+		Library:      params.Get("library"),
 		NewestFirst:  params.Get("newest_first") == "true",
 		Page:         page,
 		PerPage:      min(perPage, 100),
