@@ -10,6 +10,12 @@
 - Added a yellow badge to Settings to let you know when MediUX has signed aura out.
 - Saved Items now highlights future image types in yellow, making it easier to see which selected images aren't available yet.
 
+### Fixed
+
+- Fixed issue where opening a current image would cause a jump after loading.
+- Fixed issue where clicking the Copy button didn't work on some devices.
+- Fixed issue where aura would forget your followed and hidden creators when MediUX signed you out.
+
 ### Updated
 
 - Made the Posters on the Sets page a little bigger.
@@ -20,12 +26,7 @@
 - Set IDs on the Saved Items page are now right aligned for a cleaner look.
 - Removed the redundant Standalone label from standalone image cards on the Saved Items page.
 - Updated the frontend dependencies to latest versions for better security and performance.
-
-### Fixed
-
-- Fixed issue where opening a current image would cause a jump after loading.
-- Fixed issue where clicking the Copy button didn't work on some devices.
-- Fixed issue where aura would forget your followed and hidden creators when MediUX signed you out.
+- Updated the backend dependencies to latest versions for better security and performance.
 
 ---
 
