@@ -40,6 +40,22 @@ func ImageIsSelected(item MediaItem, selected SelectedTypes, image ImageFile) bo
 	return false
 }
 
+// TypesWithImages are the image types the set has an image of for the item.
+// Without the item's seasons, any season image or titlecard counts.
+func TypesWithImages(item MediaItem, images []ImageFile) SelectedTypes {
+	all := SelectedTypesFrom(ItemImageTypes)
+	has := SelectedTypes{}
+	for _, image := range images {
+		if image.ItemTMDB_ID != "" && image.ItemTMDB_ID != item.TMDB_ID {
+			continue
+		}
+		if ImageIsSelected(item, all, image) || (item.Series == nil && IsKnownImageType(image.Type)) {
+			has = has.With(image.Type)
+		}
+	}
+	return has
+}
+
 func itemHasSeason(item MediaItem, seasonNumber int) bool {
 	if item.Series == nil {
 		return false

@@ -8,7 +8,7 @@ import { UpdateItemInDB } from "@/services/database/update";
 import { UpgradeSavedSets } from "@/services/downloads/favorite-creators";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import { GetSetByID } from "@/services/mediux/get-set-by-id";
-import { Check, Download, Trash2, User } from "lucide-react";
+import { Check, Clock, Download, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 
 import React from "react";
@@ -19,6 +19,7 @@ import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { ItemCardChips, type ItemCardSet, ItemCardSetLine, SELECTED_TYPE_LABELS } from "@/components/shared/item-card";
+import { SEASON_IMAGE_TYPES } from "@/components/shared/set-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -382,23 +383,44 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
   const mediuxSiteLink = useMediuxSiteLink();
   const mediaItem = savedSet.media_item;
 
-  const renderEditTypeBadges = (editSet: EditSet, index: number) => {
+  const hasImageOf = (set: EditSet, type: (typeof SELECTED_TYPE_LABELS)[number][0]) =>
+    (set.images ?? []).some((image) => isImageAvailable(image, type, mediaItem));
+
+  // future picks the types the set has no image of yet, the others are the types it has
+  const renderEditTypeBadges = (editSet: EditSet, index: number, future: boolean) => {
     const images = editSet.images ?? [];
     const savedTypes = savedSet.poster_sets.find((set) => set.id === editSet.id)?.selected_types;
 
     return SELECTED_TYPE_LABELS.map(([type, label]) => {
+      // The other sets with the type selected. A set marked for removal doesn't keep its types from the others.
+      const others = editSets.filter((item, j) => j !== index && !item.to_delete && item.selected_types?.[type]);
+      // A type no set has an image of yet can wait on several sets
+      const othersWaiting = others.length > 0 && !others.some((other) => hasImageOf(other, type));
+      const setTakesType = editSet.type === "show" || !SEASON_IMAGE_TYPES.includes(type);
+
       // Keep a saved future type visible after deselecting it so it can be reselected before saving.
-      if (!savedTypes?.[type] && !images.some((image) => image.type === type)) return null;
+      if (!savedTypes?.[type] && !images.some((image) => image.type === type) && !(othersWaiting && setTakesType)) {
+        return null;
+      }
 
       const isSelected = !!editSet.selected_types?.[type];
-      const isFuture = !images.some((image) => isImageAvailable(image, type, mediaItem));
-      const isTypeDisabled =
-        editSet.to_delete ||
-        (!isSelected &&
-          editSets.some(
-            // A set marked for removal doesn't keep its types from the others
-            (item, j) => j !== index && !item.to_delete && item.selected_types?.[type]
-          ));
+      const isFuture = !hasImageOf(editSet, type);
+      if (isFuture !== future) return null;
+      // Locked only when another set has an image of the type
+      const isTypeDisabled = editSet.to_delete || (!isSelected && others.length > 0 && !othersWaiting);
+      const waitingSets = `${others.length === 1 ? "Set" : "Sets"} ${others.map((other) => other.id).join(", ")}`;
+      // One sentence a line, so the tooltip is only as wide as its text
+      const sharedHint = !othersWaiting
+        ? null
+        : isFuture
+          ? [
+              `${waitingSets} also ${others.length === 1 ? "waits" : "wait"} for ${label.toLowerCase()}.`,
+              "The first set to get one keeps it.",
+            ]
+          : [
+              `${waitingSets} ${others.length === 1 ? "is" : "are"} waiting for ${label.toLowerCase()}.`,
+              "This set has it, so picking it here moves it to this set.",
+            ];
 
       const chip = (
         <button
@@ -417,9 +439,15 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
           )}
           onClick={() => {
             if (isTypeDisabled) return;
+            // A set with an image of the type takes it from the sets waiting on it
+            const takes = !isSelected && !isFuture;
             setEditSets((prev) =>
               prev.map((item, i) => {
-                if (i !== index) return item;
+                if (i !== index) {
+                  return takes && item.selected_types?.[type]
+                    ? { ...item, selected_types: { ...item.selected_types, [type]: false } }
+                    : item;
+                }
                 return {
                   ...item,
                   selected_types: { ...item.selected_types, [type]: !item.selected_types?.[type] },
@@ -435,12 +463,20 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
         </button>
       );
 
-      if (!isTypeDisabled && !isFuture) return chip;
+      if (!isTypeDisabled && !isFuture && !sharedHint) return chip;
       return (
         <Tooltip key={type}>
           <TooltipTrigger asChild>{isTypeDisabled ? <span tabIndex={0}>{chip}</span> : chip}</TooltipTrigger>
           <TooltipContent>
-            {isTypeDisabled ? `Another set already has ${label.toLowerCase()} selected` : futureTypeHint}
+            {isTypeDisabled
+              ? `Another set already has ${label.toLowerCase()} selected`
+              : sharedHint
+                ? sharedHint.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))
+                : futureTypeHint}
           </TooltipContent>
         </Tooltip>
       );
@@ -525,13 +561,21 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                   </div>
                 ) : (
                   <>
-                    {/* Image types */}
-                    <div className="flex flex-col gap-2">
-                      <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                        Image types
-                      </span>
-                      <div className="flex flex-wrap gap-2">{renderEditTypeBadges(editSet, index)}</div>
-                    </div>
+                    {/* Image types the set has, then the ones it has no image of yet */}
+                    {[
+                      { label: "Image types", chips: renderEditTypeBadges(editSet, index, false) },
+                      { label: "Future types", chips: renderEditTypeBadges(editSet, index, true) },
+                    ]
+                      .filter(({ chips }) => chips.some(Boolean))
+                      .map(({ label, chips }) => (
+                        <div key={label} className="flex flex-col gap-2">
+                          <span className="flex items-center gap-1.5 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                            {label === "Future types" && <Clock className="h-3 w-3" aria-hidden />}
+                            {label}
+                          </span>
+                          <div className="flex flex-wrap gap-2">{chips}</div>
+                        </div>
+                      ))}
 
                     {/* Settings */}
                     <div className="flex flex-col gap-3">

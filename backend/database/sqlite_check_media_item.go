@@ -87,7 +87,9 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
             si.logo_selected,
             si.square_art_selected,
             si.thumb_selected,
-            CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
+            CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER),
+            (SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
+             WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id)
         FROM SavedItems si
         JOIN PosterSets ps ON ps.id = si.poster_set_id
         WHERE si.tmdb_id = ?
@@ -112,7 +114,8 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 		var set models.DBSavedSet
 		var posterSelected, backdropSelected, seasonPosterSelected, seasonBackdropSelected, titlecardSelected, logoSelected, squareArtSelected, thumbSelected int
 		var downloaded sql.NullInt64
-		if err := rows.Scan(&set.ID, &set.Creator, &posterSelected, &backdropSelected, &seasonPosterSelected, &seasonBackdropSelected, &titlecardSelected, &logoSelected, &squareArtSelected, &thumbSelected, &downloaded); err != nil {
+		var imageTypes sql.NullString
+		if err := rows.Scan(&set.ID, &set.Creator, &posterSelected, &backdropSelected, &seasonPosterSelected, &seasonBackdropSelected, &titlecardSelected, &logoSelected, &squareArtSelected, &thumbSelected, &downloaded, &imageTypes); err != nil {
 			_, logAction := logging.AddSubActionToContext(ctx, "Scanning media item row", logging.LevelError)
 			defer logAction.Complete()
 			logAction.SetError("Failed to scan media item row", err.Error(), map[string]any{
@@ -133,6 +136,9 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 			Thumb:          thumbSelected == 1,
 		}
 		set.LastDownloaded = unixTime(downloaded)
+		if imageTypes.String != "" {
+			set.ImageTypes = strings.Split(imageTypes.String, ",")
+		}
 
 		sets = append(sets, set)
 	}

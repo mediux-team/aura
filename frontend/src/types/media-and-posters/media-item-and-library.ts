@@ -82,6 +82,7 @@ export interface DBSavedSet {
   creator: string;
   selected_types: SelectedTypes;
   last_downloaded?: string; // When the set's images were last downloaded
+  image_types?: string[]; // The image types the set has an image of for the item
 }
 
 export interface SelectedTypes {

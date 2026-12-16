@@ -89,6 +89,7 @@ type DBSavedSet struct {
 	Creator        string        `json:"creator"`
 	SelectedTypes  SelectedTypes `json:"selected_types"`
 	LastDownloaded time.Time     `json:"last_downloaded,omitzero"` // When the set's images were last downloaded
+	ImageTypes     []string      `json:"image_types,omitempty"`    // The image types the set has an image of for the item
 }
 
 type SelectedTypes struct {

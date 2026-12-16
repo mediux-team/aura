@@ -1,6 +1,9 @@
 package models
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // ItemImageTypes are the image types of a show or movie, in the order they're applied.
 // Specials are season 0 of season_poster and season_backdrop.
@@ -8,6 +11,26 @@ var ItemImageTypes = []string{"poster", "backdrop", "logo", "square_art", "thumb
 
 // CollectionImageTypes are a collection's own image types, in the order they're applied
 var CollectionImageTypes = []string{"collection_poster", "collection_backdrop", "collection_logo", "collection_square_art"}
+
+// imageTypeNames is each item image type's name, like Square Art
+var imageTypeNames = map[string]string{
+	"poster":          "Poster",
+	"backdrop":        "Backdrop",
+	"logo":            "Logo",
+	"square_art":      "Square Art",
+	"thumb":           "Thumb",
+	"season_poster":   "Season Posters",
+	"season_backdrop": "Season Backdrops",
+	"titlecard":       "Titlecards",
+}
+
+// ImageTypeName is the image type's name, like Square Art, or the type itself when it isn't an item image type
+func ImageTypeName(imageType string) string {
+	if name, ok := imageTypeNames[imageType]; ok {
+		return name
+	}
+	return imageType
+}
 
 // Has is whether the image type is selected, imageType is one of ItemImageTypes
 func (s SelectedTypes) Has(imageType string) bool {
@@ -53,6 +76,11 @@ func (s SelectedTypes) With(imageType string) SelectedTypes {
 		s.Titlecard = true
 	}
 	return s
+}
+
+// Without is s with the image type not selected, imageType is one of ItemImageTypes
+func (s SelectedTypes) Without(imageType string) SelectedTypes {
+	return s.And(SelectedTypesFrom(slices.DeleteFunc(slices.Clone(ItemImageTypes), func(t string) bool { return t == imageType })))
 }
 
 // Any is whether any image type is selected

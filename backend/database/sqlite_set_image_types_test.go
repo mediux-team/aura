@@ -116,7 +116,7 @@ func TestSavingASetMovesOnlyItsTypes(t *testing.T) {
 	db := openTestMediaDB(t)
 	ctx := testContext()
 	set := func(id string, types models.SelectedTypes) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: id}}, SelectedTypes: types}
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: id}, Images: imagesOfTypes(id, "2", types)}, SelectedTypes: types}
 	}
 	save := func(sets ...models.DBPosterSetDetail) map[string]models.SelectedTypes {
 		t.Helper()
@@ -157,7 +157,7 @@ func TestLogoPickMovesToAnotherSet(t *testing.T) {
 	db := openTestMediaDB(t)
 	ctx := testContext()
 	set := func(id string, types models.SelectedTypes) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: "creator"}}, SelectedTypes: types}
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: "creator"}, Images: imagesOfTypes(id, "302118", types)}, SelectedTypes: types}
 	}
 	item := models.DBSavedItem{
 		MediaItem: models.MediaItem{TMDB_ID: "302118", LibraryTitle: "Series", RatingKey: "1", Type: "show", Title: "I Kill the Bear", Year: 2026,
@@ -383,4 +383,13 @@ func stringValue(t *testing.T, conn *sql.DB, query string) (value string) {
 		t.Fatal(err)
 	}
 	return value
+}
+
+// imagesOfTypes is an image of each selected type, as a saved set has
+func imagesOfTypes(setID, tmdbID string, types models.SelectedTypes) []models.ImageFile {
+	images := []models.ImageFile{}
+	for _, imageType := range types.Names() {
+		images = append(images, models.ImageFile{ID: setID + "-" + imageType, Type: imageType, ItemTMDB_ID: tmdbID})
+	}
+	return images
 }

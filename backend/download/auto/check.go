@@ -340,16 +340,7 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 		return result
 	}
 
-	var updates []models.DBPosterSetDetail
-	switch dbItem.MediaItem.Type {
-	case "movie":
-		result, updates = handleMovie(ctx, *mediaItem, dbItem)
-	case "show":
-		result, updates = handleShow(ctx, *mediaItem, dbItem)
-	default:
-		result.OverallResult = "error"
-		result.OverallMessage = "Unknown media type"
-	}
+	result, updates := checkSets(ctx, *mediaItem, dbItem)
 
 	// One job downloads the changed images of every set
 	if len(updates) > 0 {
@@ -362,6 +353,25 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 }
 
 // queuedUpdate is the set as a Download Queue job saves it, downloading only the images that changed, with why
+// checkSets checks the item's sets against MediUX, and returns each set with the images to download again
+func checkSets(ctx context.Context, mediaItem models.MediaItem, dbItem models.DBSavedItem) (result AutoDownloadResult, updates []models.DBPosterSetDetail) {
+	switch dbItem.MediaItem.Type {
+	case "movie":
+		result, updates = handleMovie(ctx, mediaItem, dbItem)
+	case "show":
+		result, updates = handleShow(ctx, mediaItem, dbItem)
+	default:
+		result.Item = utils.MediaItemInfo(dbItem.MediaItem)
+		result.OverallResult = "error"
+		result.OverallMessage = "Unknown media type"
+		return result, nil
+	}
+
+	// A type several sets wait on goes to one of them when more than one gets it at once
+	updates = oneSetPerNewType(mediaItem, dbItem.PosterSets, updates, func() models.FavoriteOrder { return FavoriteOrder(ctx) }, &result)
+	return result, updates
+}
+
 func queuedUpdate(dbSet models.DBPosterSetDetail, latest models.PosterSet, images []ImageFileWithReason) models.DBPosterSetDetail {
 	update := dbSet
 	update.PosterSet = latest

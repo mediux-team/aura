@@ -1,5 +1,5 @@
 import type { CollectionItem } from "@/app/collections/page";
-import { availableImageCount } from "@/helper/download-modal/image-availability";
+import { availableImageCount, isImageAvailable } from "@/helper/download-modal/image-availability";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { formatImageTypeLabels } from "@/helper/format-image-type";
@@ -909,7 +909,14 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
   // Mark the item as saved on the page
   const markItemSaved = (latestMediaItem: MediaItem, item: FormItemDisplay, selectedTypes: SelectedTypes) => {
-    onDownloadComplete?.(upsertSavedSets(latestMediaItem, item.Set.id, item.Set.creator, selectedTypes));
+    const imageTypes = [
+      ...new Set(
+        (item.Set.images ?? [])
+          .filter((image) => isImageAvailable(image, image.type as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, latestMediaItem))
+          .map((image) => image.type)
+      ),
+    ];
+    onDownloadComplete?.(upsertSavedSets(latestMediaItem, item.Set.id, item.Set.creator, selectedTypes, imageTypes));
   };
 
   const runAddToDBTask = async (taskId: string, payload: AddToDBTaskPayload): Promise<boolean> => {
@@ -1298,14 +1305,20 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const isDisabled = Boolean(isDuplicate && isDuplicate.selectedType && isDuplicate.selectedType !== item.Set.type);
 
     // The types another saved set downloads, by set
-    const downloadedElsewhere: { set: NonNullable<MediaItem["db_saved_sets"]>[number]; labels: string[] }[] = [];
+    const downloadedElsewhere: {
+      set: NonNullable<MediaItem["db_saved_sets"]>[number];
+      labels: string[];
+      waiting: "" | "shared" | "takes"; // The other set has no image of the types yet: both wait, or this set has them and takes them
+    }[] = [];
     for (const assetType of [...existingAssetTypes, ...possibleFutureAssetTypes]) {
       const set = item.MediaItem?.db_saved_sets?.find((s) => s.id !== item.Set.id && s.selected_types?.[assetType]);
       if (!set) continue;
       const label = DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label ?? assetType;
-      const group = downloadedElsewhere.find((g) => g.set.id === set.id);
+      const otherWaits = !!set.image_types && !set.image_types.includes(assetType);
+      const waiting = !otherWaits ? "" : possibleFutureAssetTypes.includes(assetType) ? "shared" : "takes";
+      const group = downloadedElsewhere.find((g) => g.set.id === set.id && g.waiting === waiting);
       if (group) group.labels.push(label);
-      else downloadedElsewhere.push({ set, labels: [label] });
+      else downloadedElsewhere.push({ set, labels: [label], waiting });
     }
 
     // The saved standalone images in spots this set's selected types replace
@@ -1520,12 +1533,16 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
               {/* Types another saved set downloads */}
               {downloadedElsewhere.length > 0 && (
                 <div className="flex flex-col gap-1 text-xs text-amber-300">
-                  {downloadedElsewhere.map(({ set, labels }) => (
-                    <p key={set.id} className="flex items-start gap-1.5">
+                  {downloadedElsewhere.map(({ set, labels, waiting }) => (
+                    <p key={`${set.id}-${waiting}`} className="flex items-start gap-1.5">
                       <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
                       <span>
-                        {labels.join(", ")} already downloaded in set {set.id}
+                        {labels.join(", ")} {waiting ? "waiting in" : "already downloaded in"} set {set.id}
                         {set.creator ? ` by ${set.creator}` : ""}
+                        {waiting === "shared" &&
+                          `. Pick ${labels.length === 1 ? "it" : "them"} here too and the first set to get one keeps it.`}
+                        {waiting === "takes" &&
+                          `. This set has ${labels.length === 1 ? "it" : "them"}, so saving moves ${labels.length === 1 ? "it" : "them"} here.`}
                       </span>
                     </p>
                   ))}

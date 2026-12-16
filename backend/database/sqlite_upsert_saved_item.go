@@ -80,18 +80,6 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 		return *logAction.Error
 	}
 
-	// Enforce uniqueness of SelectedTypes across sets for this item:
-	// "last one wins" based on incoming slice order.
-	typeOwnerSetID := map[string]string{} // key: one of models.ItemImageTypes -> set_id
-	for _, ps := range newItem.PosterSets {
-		if ps.ToDelete {
-			continue
-		}
-		for _, imageType := range ps.SelectedTypes.Names() {
-			typeOwnerSetID[imageType] = ps.ID
-		}
-	}
-
 	// 2) First, process deletions (so re-adds/upserts in same payload behave predictably)
 	for _, ps := range newItem.PosterSets {
 		if ps.ToDelete {
@@ -140,7 +128,12 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 	logAction.AppendResult("poster_sets_upserted", posterSetsUpserted)
 	logAction.AppendResult("images_upserted", imagesUpserted)
 
-	// Apply SelectedTypes uniqueness across ALL sets for this media item
+	// Each type a set has an image of stays on one set, across all of the item's sets
+	typeOwnerSetID, errInfo := typeOwners(ctx, tx, newItem)
+	if errInfo.Message != "" {
+		logAction.SetError(errInfo.Message, "", errInfo.Detail)
+		return *logAction.Error
+	}
 	if errInfo := clearSelectedTypesOnOtherSets(ctx, tx, newItem.MediaItem.TMDB_ID, newItem.MediaItem.LibraryTitle, newItem.MediaItem.Edition, typeOwnerSetID); errInfo.Message != "" {
 		logAction.SetError(errInfo.Message, "", errInfo.Detail)
 		return *logAction.Error

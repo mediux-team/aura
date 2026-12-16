@@ -97,7 +97,15 @@ export function MediaCarousel({
 
   const { setSearchQuery } = useSearchQueryStore();
 
-  const baseFormItems = setRefsToFormItems([set], includedItems || {});
+  // The page's item has the saved sets as they are now, the included items have them from when the page loaded
+  const baseFormItems = setRefsToFormItems([set], includedItems || {}).map((item) =>
+    mediaItem &&
+    item.MediaItem.tmdb_id === mediaItem.tmdb_id &&
+    item.MediaItem.library_title === mediaItem.library_title &&
+    (item.MediaItem.edition || "") === (mediaItem.edition || "")
+      ? { ...item, MediaItem: { ...item.MediaItem, db_saved_sets: mediaItem.db_saved_sets } }
+      : item
+  );
 
   // Silo uses one item for every library it is in, so images apply to all libraries at once.
   // Only show one entry, and list the libraries it will apply to instead.

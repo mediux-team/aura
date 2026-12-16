@@ -10194,6 +10194,13 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "image_types": {
+                    "description": "The image types the set has an image of for the item",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "last_downloaded": {
                     "description": "When the set's images were last downloaded",
                     "type": "string"
