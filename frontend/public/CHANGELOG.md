@@ -10,6 +10,7 @@
 - Change from "Download" to "Redownload" when a set has been saved already.
 - Updated the File, In Database and Collection section to have matching pills.
 - Redesigned the Download modal for desktop and mobile to show images being downloaded.
+- The collection download window matches the media item one.
 
 ### Fixed
 

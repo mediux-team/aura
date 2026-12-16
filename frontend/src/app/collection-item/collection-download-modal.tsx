@@ -15,18 +15,21 @@ import { Link } from "react-router";
 import { CollectionImagePicker } from "@/components/shared/collection-image-picker";
 import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
+import {
+  DownloadWindow,
+  windowFooterClass,
+  windowHeaderClass,
+  windowStatusClass,
+} from "@/components/shared/download-window";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -279,43 +282,43 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       <DialogTrigger asChild>
         {trigger ?? <Download className="h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />}
       </DialogTrigger>
-      <DialogPortal>
-        <DialogOverlay />
-        <DialogContent className="z-50 max-h-[85vh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto sm:max-w-[640px] [&>*]:min-w-0">
-          <DialogHeader className="gap-1 text-left">
-            <DialogTitle onClick={logInfoForPage} className="text-lg [overflow-wrap:anywhere]">
-              {set.title}
-            </DialogTitle>
-            <DialogDescription asChild>
-              <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-                <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} />
-                  <AvatarFallback>
-                    <User className="h-3 w-3" />
-                  </AvatarFallback>
-                </Avatar>
-                <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
-                  {set.creator}
-                </Link>
-                <FavoriteRankBadge username={set.creator} />
-                <span aria-hidden="true">·</span>
-                <Link
-                  to={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 hover:text-[var(--primary-dynamic)]"
-                >
-                  Set {set.id}
-                </Link>
-                <span aria-hidden="true">·</span>
-                <span className="truncate">{item.library_title}</span>
-              </div>
-            </DialogDescription>
-          </DialogHeader>
+      {/* The same window as the media item's, wider on a large screen for bigger images */}
+      <DownloadWindow className="lg:max-w-[840px]">
+        <DialogHeader className={windowHeaderClass}>
+          <DialogTitle onClick={logInfoForPage} className="text-lg [overflow-wrap:anywhere]">
+            {set.title}
+          </DialogTitle>
+          <DialogDescription asChild>
+            <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
+                <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} />
+                <AvatarFallback>
+                  <User className="h-3 w-3" />
+                </AvatarFallback>
+              </Avatar>
+              <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+                {set.creator}
+              </Link>
+              <FavoriteRankBadge username={set.creator} />
+              <span aria-hidden="true">·</span>
+              <Link
+                to={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 hover:text-[var(--primary-dynamic)]"
+              >
+                Set {set.id}
+              </Link>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{item.library_title}</span>
+            </div>
+          </DialogDescription>
+        </DialogHeader>
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
-              {/* The collection's images, picked by clicking them, green when downloaded and red when failed */}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
+            {/* The collection's images, picked by clicking them, green when downloaded and red when failed */}
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
               <section className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4">
                 <div className="flex flex-col">
                   <span className="font-semibold [overflow-wrap:anywhere]">{item.title}</span>
@@ -343,6 +346,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                         }))}
                         selected={field.value}
                         disabled={isMounted}
+                        large
                         onToggle={(type) =>
                           field.onChange(
                             field.value.includes(type) ? field.value.filter((t) => t !== type) : [...field.value, type]
@@ -353,13 +357,9 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                   />
                 </div>
               </section>
+            </div>
 
-              {numberOfImagesSelected === 0 && (
-                <div className="text-sm text-red-400">
-                  No image types selected for download. Please select at least one image type to download.
-                </div>
-              )}
-
+            <div className={windowStatusClass}>
               {/* Progress */}
               {progressValues.value > 0 && (
                 <DownloadProgressBar
@@ -382,36 +382,38 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                   ))}
                 </div>
               )}
+            </div>
 
-              {/* The count and size, on two lines on a phone, then the buttons */}
-              <DialogFooter className="flex-row flex-wrap items-center gap-3 border-t border-border pt-4 sm:justify-between">
-                {numberOfImagesSelected > 0 && (
-                  <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
-                    <span>
-                      {numberOfImagesSelected} {numberOfImagesSelected === 1 ? "image" : "images"}
-                    </span>
-                    <span aria-hidden="true" className="hidden sm:inline">
-                      ·
-                    </span>
-                    <span>~{sizeOfImagesSelected}</span>
+            {/* The count and size, on two lines on a phone, then the buttons */}
+            <DialogFooter className={windowFooterClass}>
+              {numberOfImagesSelected === 0 ? (
+                <span className="text-xs text-muted-foreground sm:text-sm">Nothing picked</span>
+              ) : (
+                <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
+                  <span>
+                    {numberOfImagesSelected} {numberOfImagesSelected === 1 ? "image" : "images"}
                   </span>
-                )}
-                <div className="ml-auto flex gap-2">
-                  <DialogClose asChild>
-                    <Button variant="outline" className="cursor-pointer" onClick={() => handleClose()}>
-                      {cancelButtonText}
-                    </Button>
-                  </DialogClose>
-                  <Button type="submit" className="cursor-pointer" disabled={isMounted || numberOfImagesSelected === 0}>
-                    {isMounted ? <LoaderIcon className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                    {downloadButtonText}
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·
+                  </span>
+                  <span>~{sizeOfImagesSelected}</span>
+                </span>
+              )}
+              <div className="ml-auto flex shrink-0 gap-2">
+                <DialogClose asChild>
+                  <Button variant="outline" className="cursor-pointer" onClick={() => handleClose()}>
+                    {cancelButtonText}
                   </Button>
-                </div>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </DialogPortal>
+                </DialogClose>
+                <Button type="submit" className="cursor-pointer" disabled={isMounted || numberOfImagesSelected === 0}>
+                  {isMounted ? <LoaderIcon className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  {downloadButtonText}
+                </Button>
+              </div>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DownloadWindow>
     </Dialog>
   );
 };

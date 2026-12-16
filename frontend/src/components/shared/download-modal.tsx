@@ -46,6 +46,12 @@ import { Link, useNavigate } from "react-router";
 import { AssetImage } from "@/components/shared/asset-image";
 import { DownloadPreview, type PreviewItem } from "@/components/shared/download-modal-preview";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
+import {
+  DownloadWindow,
+  windowFooterClass,
+  windowHeaderClass,
+  windowStatusClass,
+} from "@/components/shared/download-window";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { SegmentedControl } from "@/components/shared/filter-panel";
 import { PopoverHelp } from "@/components/shared/popover-help";
@@ -55,12 +61,9 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -580,10 +583,6 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   const useRows = formItems.length > 1;
   // Below a wide screen, the options and what downloads are two views
   const [view, setView] = useState<"options" | "images">("options");
-  // How far the sheet is dragged down by its handle
-  const [dragY, setDragY] = useState<number | null>(null);
-  const dragStartRef = useRef(0);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [openRows, setOpenRows] = useState<Set<string>>(new Set());
   const toggleRow = (key: string) =>
     setOpenRows((prev) => {
@@ -2372,7 +2371,6 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           form.reset(defaultFormValues());
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
           setPickedCollectionKey(null);
-          setDragY(null);
           setHideSaved(hideSavedDefault);
           setKeepAssets({});
           const onlyItem = allFormItems.length === 1 ? allFormItems[0].MediaItem : undefined;
@@ -2393,470 +2391,433 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         )}
       </DialogTrigger>
 
-      <DialogPortal>
-        <DialogOverlay />
-        {/* Tinted by the item's color, much darker. Mixed in oklab so the hue is the item's, not one between it and the base */}
-        {/* The header and footer stay put and the middle scrolls */}
-        <DialogContent
-          className={cn(
-            "z-50 flex max-h-[90dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden border-[color-mix(in_oklab,var(--primary-dynamic)_20%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_9%,oklch(0.12_0.005_270))] p-0 sm:max-w-[640px] [&>*]:min-w-0",
-            wide &&
-              "max-h-[min(880px,90dvh)] sm:max-w-[1200px] 2xl:max-h-[min(1040px,90dvh)] 2xl:max-w-[1480px] 3xl:max-h-[min(1200px,90dvh)] 3xl:max-w-[1760px] 4xl:max-h-[min(1400px,90dvh)] 4xl:max-w-[2240px]",
-            // On a phone it's a sheet from the bottom
-            phone &&
-              "top-auto bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-[1rem_1rem_0_0] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100! data-[state=open]:zoom-in-100!",
-            phone && dragY === null && "transition-[translate]"
-          )}
-          style={phone && dragY !== null ? { translate: `0 ${dragY}px` } : undefined}
-        >
-          {/* Drag the handle down to close the sheet */}
-          {phone && (
-            <div
-              aria-hidden="true"
-              className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 select-none"
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                dragStartRef.current = e.clientY;
-                setDragY(0);
-              }}
-              onPointerMove={(e) => {
-                if (dragY !== null) setDragY(Math.max(0, e.clientY - dragStartRef.current));
-              }}
-              onPointerUp={() => {
-                if ((dragY ?? 0) > 100) closeRef.current?.click();
-                else setDragY(null);
-              }}
-              onPointerCancel={() => setDragY(null)}
-            >
-              <span className="h-1 w-10 rounded-full bg-muted-foreground/40" />
+      {/* The header and footer stay put and the middle scrolls */}
+      <DownloadWindow
+        className={cn(
+          wide &&
+            "max-h-[min(880px,90dvh)] sm:max-w-[1200px] 2xl:max-h-[min(1040px,90dvh)] 2xl:max-w-[1480px] 3xl:max-h-[min(1200px,90dvh)] 3xl:max-w-[1760px] 4xl:max-h-[min(1400px,90dvh)] 4xl:max-w-[2240px]"
+        )}
+      >
+        <DialogHeader className={windowHeaderClass}>
+          <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
+            {baseSetInfo.title}
+          </DialogTitle>
+          <DialogDescription asChild>
+            <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
+                <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.creator}`} />
+                <AvatarFallback>
+                  <User className="h-3 w-3" />
+                </AvatarFallback>
+              </Avatar>
+              <Link to={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
+                {baseSetInfo.creator}
+              </Link>
+              <FavoriteRankBadge username={baseSetInfo.creator} />
+              <span aria-hidden="true">·</span>
+              <Link
+                to={getMediuxBaseUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 hover:text-[var(--primary-dynamic)]"
+              >
+                {baseSetInfo.type === "boxset" ? "Boxset" : "Set"} {baseSetInfo.id}
+              </Link>
             </div>
+          </DialogDescription>
+          {!wide && allFormItems.length > 0 && (
+            <SegmentedControl
+              ariaLabel="Show"
+              className="mt-2 -mr-8 sm:-mr-6"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "options", label: "Options" },
+                {
+                  value: "images",
+                  label: `Images${selectedSizes.fileCount > 0 ? ` (${selectedSizes.fileCount})` : ""}`,
+                },
+              ]}
+            />
           )}
-          <DialogClose ref={closeRef} className="hidden" />
-          <DialogHeader className="shrink-0 gap-1 border-b border-border px-4 py-3 pr-12 text-left max-sm:pt-1 sm:px-6 sm:py-4">
-            <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
-              {baseSetInfo.title}
-            </DialogTitle>
-            <DialogDescription asChild>
-              <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-                <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.creator}`} />
-                  <AvatarFallback>
-                    <User className="h-3 w-3" />
-                  </AvatarFallback>
-                </Avatar>
-                <Link to={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
-                  {baseSetInfo.creator}
-                </Link>
-                <FavoriteRankBadge username={baseSetInfo.creator} />
-                <span aria-hidden="true">·</span>
-                <Link
-                  to={getMediuxBaseUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 hover:text-[var(--primary-dynamic)]"
-                >
-                  {baseSetInfo.type === "boxset" ? "Boxset" : "Set"} {baseSetInfo.id}
-                </Link>
-              </div>
-            </DialogDescription>
-            {!wide && allFormItems.length > 0 && (
-              <SegmentedControl
-                ariaLabel="Show"
-                className="mt-2 -mr-8 sm:-mr-6"
-                value={view}
-                onChange={setView}
-                options={[
-                  { value: "options", label: "Options" },
-                  {
-                    value: "images",
-                    label: `Images${selectedSizes.fileCount > 0 ? ` (${selectedSizes.fileCount})` : ""}`,
-                  },
-                ]}
-              />
-            )}
-          </DialogHeader>
+        </DialogHeader>
 
-          {allFormItems.length > 0 ? (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
-                {/* On a wide screen, what downloads is on the left and the options on the right. Otherwise one of them. */}
-                <div
-                  className={
-                    !wide
-                      ? "flex min-h-0 flex-1 flex-col"
-                      : cn(
-                          "grid min-h-0 flex-1",
-                          // With several items the options need the room, with one the images do
-                          useRows
-                            ? "grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[440px_minmax(0,1fr)] 3xl:grid-cols-[520px_minmax(0,1fr)] 4xl:grid-cols-[640px_minmax(0,1fr)]"
-                            : "grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_560px] 2xl:grid-cols-[minmax(0,1fr)_640px] 3xl:grid-cols-[minmax(0,1fr)_720px] 4xl:grid-cols-[minmax(0,1fr)_860px]"
-                        )
-                  }
-                >
-                  {(wide || view === "images") && (
-                    <aside
-                      className={
-                        wide
-                          ? "min-h-0 overflow-y-auto border-r border-border p-5"
-                          : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
-                      }
-                    >
-                      <DownloadPreview
-                        roomy={wide ? !useRows : !phone}
-                        items={previewItems()}
-                        collection={
-                          collectionImages && collectionImageTypes.length > 0 && targetCollection
-                            ? {
-                                title: targetCollection.title,
-                                images: collectionImages.images,
-                                selected: watchCollectionTypes ?? [],
-                              }
-                            : undefined
-                        }
-                      />
-                    </aside>
-                  )}
-                  <div
-                    className={cn(
-                      "flex min-h-0 flex-col gap-3 overflow-y-auto",
-                      wide ? "p-5" : "flex-1 p-4 sm:p-6",
-                      !wide && view === "images" && "hidden"
-                    )}
+        {allFormItems.length > 0 ? (
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
+              {/* On a wide screen, what downloads is on the left and the options on the right. Otherwise one of them. */}
+              <div
+                className={
+                  !wide
+                    ? "flex min-h-0 flex-1 flex-col"
+                    : cn(
+                        "grid min-h-0 flex-1",
+                        // With several items the options need the room, with one the images do
+                        useRows
+                          ? "grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[440px_minmax(0,1fr)] 3xl:grid-cols-[520px_minmax(0,1fr)] 4xl:grid-cols-[640px_minmax(0,1fr)]"
+                          : "grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_560px] 2xl:grid-cols-[minmax(0,1fr)_640px] 3xl:grid-cols-[minmax(0,1fr)_720px] 4xl:grid-cols-[minmax(0,1fr)_860px]"
+                      )
+                }
+              >
+                {(wide || view === "images") && (
+                  <aside
+                    className={
+                      wide
+                        ? "min-h-0 overflow-y-auto border-r border-border p-5"
+                        : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+                    }
                   >
-                    {/* Hide the items already saved from the creator, or from a higher ranked one */}
-                    {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
-                      <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
-                        {savedAtOpen.size > 0 && (
-                          <SettingSwitch
-                            label="Hide Already Saved"
-                            description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
-                            checked={hideSaved}
-                            disabled={isMounted}
-                            onCheckedChange={setHideSaved}
-                          />
-                        )}
-                        {higherRankedAtOpen.size > 0 && (
-                          <SettingSwitch
-                            label="Hide Already Saved from Higher Ranked Creator"
-                            description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
-                            checked={hideHigherRanked}
-                            disabled={isMounted}
-                            onCheckedChange={setHideHigherRanked}
-                          />
-                        )}
-                      </div>
-                    )}
-                    {formItems.length === 0 && (
-                      <p className="py-2 text-center text-sm text-muted-foreground">
-                        Everything in this box set is already saved from {baseSetInfo.creator}
-                        {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
-                      </p>
-                    )}
-                    {allState && renderAllItemsCard(allState)}
-
-                    {/* The collection's own poster and backdrop */}
-                    {collectionImages &&
-                      collectionImageTypes.length > 0 &&
-                      targetCollection &&
-                      renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
-
-                    {/* Form Items, as rows under the All card on a wide screen */}
-                    {allState ? (
-                      <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-secondary/30">
-                        {formItems.map((item) => renderFormItem(item, allState))}
-                      </div>
-                    ) : (
-                      formItems.map((item) => renderFormItem(item))
-                    )}
-
-                    {/* If the all items have no types selected, show a message */}
-                    {formItems.every(
-                      (item) =>
-                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
-                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                    ) &&
-                      !watchCollectionTypes?.length && (
-                        <div className="text-sm text-red-400">
-                          No image types selected for download. Please select at least one image type to download.
-                        </div>
+                    <DownloadPreview
+                      roomy={wide ? !useRows : !phone}
+                      items={previewItems()}
+                      collection={
+                        collectionImages && collectionImageTypes.length > 0 && targetCollection
+                          ? {
+                              title: targetCollection.title,
+                              images: collectionImages.images,
+                              selected: watchCollectionTypes ?? [],
+                            }
+                          : undefined
+                      }
+                    />
+                  </aside>
+                )}
+                <div
+                  className={cn(
+                    "flex min-h-0 flex-col gap-3 overflow-y-auto",
+                    wide ? "p-5" : "flex-1 p-4 sm:p-6",
+                    !wide && view === "images" && "hidden"
+                  )}
+                >
+                  {/* Hide the items already saved from the creator, or from a higher ranked one */}
+                  {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
+                    <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
+                      {savedAtOpen.size > 0 && (
+                        <SettingSwitch
+                          label="Hide Already Saved"
+                          description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
+                          checked={hideSaved}
+                          disabled={isMounted}
+                          onCheckedChange={setHideSaved}
+                        />
                       )}
+                      {higherRankedAtOpen.size > 0 && (
+                        <SettingSwitch
+                          label="Hide Already Saved from Higher Ranked Creator"
+                          description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
+                          checked={hideHigherRanked}
+                          disabled={isMounted}
+                          onCheckedChange={setHideHigherRanked}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {formItems.length === 0 && (
+                    <p className="py-2 text-center text-sm text-muted-foreground">
+                      Everything in this box set is already saved from {baseSetInfo.creator}
+                      {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
+                    </p>
+                  )}
+                  {allState && renderAllItemsCard(allState)}
 
-                    {/* Auto Add New Collection Items 
+                  {/* The collection's own poster and backdrop */}
+                  {collectionImages &&
+                    collectionImageTypes.length > 0 &&
+                    targetCollection &&
+                    renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
+
+                  {/* Form Items, as rows under the All card on a wide screen */}
+                  {allState ? (
+                    <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-secondary/30">
+                      {formItems.map((item) => renderFormItem(item, allState))}
+                    </div>
+                  ) : (
+                    formItems.map((item) => renderFormItem(item))
+                  )}
+
+                  {/* If the all items have no types selected, show a message */}
+                  {formItems.every(
+                    (item) =>
+                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
+                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                  ) &&
+                    !watchCollectionTypes?.length && (
+                      <div className="text-sm text-red-400">
+                        No image types selected for download. Please select at least one image type to download.
+                      </div>
+                    )}
+
+                  {/* Auto Add New Collection Items 
 									Only show this button if the set is a collection and all of the items are movies that have Autodownload enabled and not set to Add to DB Only
 								*/}
-                    {baseSetInfo.type === "collection" &&
-                      formItems.every(
-                        (item) =>
-                          item.MediaItem.type === "movie" &&
-                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
-                          !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                      ) && (
-                        <section className={cn(panelClass, "border-border bg-secondary/30")}>
-                          <SettingSwitch
-                            label="Auto Add New Collection Items"
-                            description="Download the images for movies added to this collection later"
-                            checked={autoAddNewCollectionItems}
-                            onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
-                          />
-                        </section>
-                      )}
-                  </div>
+                  {baseSetInfo.type === "collection" &&
+                    formItems.every(
+                      (item) =>
+                        item.MediaItem.type === "movie" &&
+                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
+                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                    ) && (
+                      <section className={cn(panelClass, "border-border bg-secondary/30")}>
+                        <SettingSwitch
+                          label="Auto Add New Collection Items"
+                          description="Download the images for movies added to this collection later"
+                          checked={autoAddNewCollectionItems}
+                          onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
+                        />
+                      </section>
+                    )}
                 </div>
+              </div>
 
-                <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 py-3 empty:hidden sm:px-6">
-                  {/* Progress Bar */}
-                  {Object.values(progress.items).some((i) => i.tasks.length > 0) &&
-                    (() => {
-                      const overall = getOverallProgress(progress, jobProgress);
-                      const errors = getErrorsByItem(progress);
-                      const hasErrors = errors.length > 0;
+              <div className={windowStatusClass}>
+                {/* Progress Bar */}
+                {Object.values(progress.items).some((i) => i.tasks.length > 0) &&
+                  (() => {
+                    const overall = getOverallProgress(progress, jobProgress);
+                    const errors = getErrorsByItem(progress);
+                    const hasErrors = errors.length > 0;
+
+                    return (
+                      <DownloadProgressBar
+                        value={overall}
+                        label={progress.currentText}
+                        shortLabel={progress.currentShortText}
+                        hasErrors={hasErrors}
+                      />
+                    );
+                  })()}
+
+                {/* Errors */}
+                {getErrorsByItem(progress).length > 0 && (
+                  <div className="my-2">
+                    {(() => {
+                      const grouped = getErrorsByItem(progress);
+                      const errorCount = grouped.reduce((acc, g) => acc + g.errors.length, 0);
 
                       return (
-                        <DownloadProgressBar
-                          value={overall}
-                          label={progress.currentText}
-                          shortLabel={progress.currentShortText}
-                          hasErrors={hasErrors}
-                        />
+                        <Accordion type="single" collapsible>
+                          <AccordionItem value="errors">
+                            <AccordionTrigger className={cn("text-destructive justify-start gap-2 [&>svg]:ml-0")}>
+                              Errors ({errorCount})
+                            </AccordionTrigger>
+                            <AccordionContent>
+                              <div className="flex flex-col space-y-2">
+                                {grouped.map((g) => (
+                                  <div key={g.itemKey} className="flex flex-col space-y-2">
+                                    {g.errors.map((t) => (
+                                      <div key={t.id} className="flex items-center text-destructive">
+                                        {t.payload.kind !== "note" ? (
+                                          <button
+                                            type="button"
+                                            className="mr-2 h-4 w-4 text-yellow-500 cursor-pointer"
+                                            onClick={() => retryTask(t.id)}
+                                            aria-label="Retry"
+                                          >
+                                            <RefreshCcw className="h-4 w-4" />
+                                          </button>
+                                        ) : (
+                                          <span className="mr-1 h-4 w-4">
+                                            <X className="h-4 w-4" />
+                                          </span>
+                                        )}
+                                        <span>{t.error || t.label}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ))}
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        </Accordion>
                       );
                     })()}
+                  </div>
+                )}
+              </div>
 
-                  {/* Errors */}
-                  {getErrorsByItem(progress).length > 0 && (
-                    <div className="my-2">
-                      {(() => {
-                        const grouped = getErrorsByItem(progress);
-                        const errorCount = grouped.reduce((acc, g) => acc + g.errors.length, 0);
-
-                        return (
-                          <Accordion type="single" collapsible>
-                            <AccordionItem value="errors">
-                              <AccordionTrigger className={cn("text-destructive justify-start gap-2 [&>svg]:ml-0")}>
-                                Errors ({errorCount})
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="flex flex-col space-y-2">
-                                  {grouped.map((g) => (
-                                    <div key={g.itemKey} className="flex flex-col space-y-2">
-                                      {g.errors.map((t) => (
-                                        <div key={t.id} className="flex items-center text-destructive">
-                                          {t.payload.kind !== "note" ? (
-                                            <button
-                                              type="button"
-                                              className="mr-2 h-4 w-4 text-yellow-500 cursor-pointer"
-                                              onClick={() => retryTask(t.id)}
-                                              aria-label="Retry"
-                                            >
-                                              <RefreshCcw className="h-4 w-4" />
-                                            </button>
-                                          ) : (
-                                            <span className="mr-1 h-4 w-4">
-                                              <X className="h-4 w-4" />
-                                            </span>
-                                          )}
-                                          <span>{t.error || t.label}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ))}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          </Accordion>
-                        );
-                      })()}
-                    </div>
-                  )}
-                </div>
-
-                <DialogFooter
-                  className={cn(
-                    "shrink-0 flex-row flex-wrap items-center gap-2 border-t border-border px-4 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:justify-between sm:gap-3 sm:px-6 sm:py-4"
-                  )}
-                >
-                  {/* The count and size, on two lines on a phone */}
-                  {selectedSizes.fileCount > 0 &&
-                    formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                      <span className="flex min-w-0 flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
-                        <span>
-                          {selectedSizes.fileCount} {selectedSizes.fileCount === 1 ? "image" : "images"}
-                        </span>
-                        <span aria-hidden="true" className="hidden sm:inline">
-                          ·
-                        </span>
-                        <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
-                        {savesOnly && (
-                          <>
-                            <span aria-hidden="true" className="hidden sm:inline">
-                              ·
-                            </span>
-                            <span>Saved only, not applied</span>
-                          </>
-                        )}
+              <DialogFooter className={windowFooterClass}>
+                {/* The count and size, on two lines on a phone */}
+                {selectedSizes.fileCount > 0 &&
+                  formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
+                    <span className="flex min-w-0 flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
+                      <span>
+                        {selectedSizes.fileCount} {selectedSizes.fileCount === 1 ? "image" : "images"}
                       </span>
-                    )}
-                  {/* The notes, as pills that open to the whole note. On their own line on a phone. */}
-                  {(sharedLibraryTitles.length > 1 || dbOnlyTitles.length > 0) && (
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:order-first max-sm:basis-full">
-                      {sharedLibraryTitles.length > 1 && (
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <button type="button" className={footerPillClass}>
-                              <Library className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" />
-                              Applies in {sharedLibraryTitles.length} libraries
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent side="top" align="start" className="w-72 text-xs leading-snug">
-                            This applies to all versions of this item in all libraries: {sharedLibraryTitles.join(", ")}
-                          </PopoverContent>
-                        </Popover>
+                      <span aria-hidden="true" className="hidden sm:inline">
+                        ·
+                      </span>
+                      <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
+                      {savesOnly && (
+                        <>
+                          <span aria-hidden="true" className="hidden sm:inline">
+                            ·
+                          </span>
+                          <span>Saved only, not applied</span>
+                        </>
                       )}
-                      {dbOnlyTitles.length > 0 && (
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <button type="button" className={footerPillClass}>
-                              <DatabaseZap className="h-3.5 w-3.5 text-amber-300" />
-                              {dbOnlyTitles.length === 1 && formItems.length === 1
-                                ? "Database only"
-                                : `${dbOnlyTitles.length} database only`}
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent
-                            side="top"
-                            align="start"
-                            className="flex w-72 flex-col gap-1.5 text-xs leading-snug"
-                          >
-                            <span>Added to the database without downloading any images:</span>
-                            <ul className="flex flex-col gap-0.5 font-medium text-amber-300">
-                              {dbOnlyTitles.map((title) => (
-                                <li key={title}>{title}</li>
-                              ))}
-                            </ul>
-                          </PopoverContent>
-                        </Popover>
-                      )}
-                    </div>
+                    </span>
                   )}
-                  <div className="ml-auto flex shrink-0 gap-2">
-                    {/* Cancel button to close the modal */}
-                    <DialogClose asChild>
-                      <Button
-                        className="cursor-pointer"
-                        variant="outline"
-                        onClick={() => {
-                          handleClose();
-                        }}
-                      >
-                        {buttonTexts.cancel}
-                      </Button>
-                    </DialogClose>
-
-                    {/* Download button to display download info */}
-                    {
-                      // Only show if at least one item has types selected or is set to "Add to DB Only"
-                      formItems.some(
-                        (item) =>
-                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length > 0 ||
-                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                      ) && (
-                        <Button
-                          className="cursor-pointer"
-                          disabled={
-                            // Disable if no items are selected and nothing is set to "Add to DB Only"
-                            (selectedSizes.fileCount === 0 &&
-                              formItems.every(
-                                (item) =>
-                                  !watchSelectedOptions[getItemFormKey(item.MediaItem)].types.length &&
-                                  !watchSelectedOptions[getItemFormKey(item.MediaItem)].addToDBOnly
-                              )) ||
-                            isMounted
-                          }
+                {/* The notes, as pills that open to the whole note. On their own line on a phone. */}
+                {(sharedLibraryTitles.length > 1 || dbOnlyTitles.length > 0) && (
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:order-first max-sm:basis-full">
+                    {sharedLibraryTitles.length > 1 && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button type="button" className={footerPillClass}>
+                            <Library className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" />
+                            Applies in {sharedLibraryTitles.length} libraries
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent side="top" align="start" className="w-72 text-xs leading-snug">
+                          This applies to all versions of this item in all libraries: {sharedLibraryTitles.join(", ")}
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                    {dbOnlyTitles.length > 0 && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button type="button" className={footerPillClass}>
+                            <DatabaseZap className="h-3.5 w-3.5 text-amber-300" />
+                            {dbOnlyTitles.length === 1 && formItems.length === 1
+                              ? "Database only"
+                              : `${dbOnlyTitles.length} database only`}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          side="top"
+                          align="start"
+                          className="flex w-72 flex-col gap-1.5 text-xs leading-snug"
                         >
-                          {(() => {
-                            const isBusy =
-                              buttonTexts.download.startsWith("Starting") ||
-                              buttonTexts.download.startsWith("Adding") ||
-                              buttonTexts.download.startsWith("Downloading");
+                          <span>Added to the database without downloading any images:</span>
+                          <ul className="flex flex-col gap-0.5 font-medium text-amber-300">
+                            {dbOnlyTitles.map((title) => (
+                              <li key={title}>{title}</li>
+                            ))}
+                          </ul>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </div>
+                )}
+                <div className="ml-auto flex shrink-0 gap-2">
+                  {/* Cancel button to close the modal */}
+                  <DialogClose asChild>
+                    <Button
+                      className="cursor-pointer"
+                      variant="outline"
+                      onClick={() => {
+                        handleClose();
+                      }}
+                    >
+                      {buttonTexts.cancel}
+                    </Button>
+                  </DialogClose>
 
-                            const { done, total } = getOverallCounts(progress, jobProgress);
-
-                            if (isBusy) {
-                              return (
-                                <>
-                                  <Loader className="h-4 w-4 animate-spin" />
-                                  {progress.totalPlanned > 0 && done !== total && (
-                                    <span className="ml-2 opacity-80 tabular-nums">
-                                      {done}/{total}
-                                    </span>
-                                  )}
-                                </>
-                              );
-                            }
-
-                            return (
-                              <>
-                                {buttonTexts.download === "Redownload" ? (
-                                  <RefreshCcw className="h-4 w-4" />
-                                ) : buttonTexts.download === "Download" ||
-                                  buttonTexts.download === "Download Again" ||
-                                  buttonTexts.download === "Retry Download" ? (
-                                  <Download className="h-4 w-4" />
-                                ) : buttonTexts.download === "Add to Database" ? (
-                                  <DatabaseZap className="h-4 w-4" />
-                                ) : null}
-                                {buttonTexts.download}
-                              </>
-                            );
-                          })()}
-                        </Button>
-                      )
-                    }
-
-                    {/* Reset Form button: If the all items have no types selected and nothing is set to "Add to DB Only" */}
-                    {formItems.every(
+                  {/* Download button to display download info */}
+                  {
+                    // Only show if at least one item has types selected or is set to "Add to DB Only"
+                    formItems.some(
                       (item) =>
-                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
-                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length > 0 ||
+                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                     ) && (
                       <Button
                         className="cursor-pointer"
-                        variant="secondary"
-                        onClick={() => {
-                          form.reset();
-                          setSelectedSizes({
-                            fileCount: 0,
-                            downloadSize: 0,
-                            poster: 0,
-                            backdrop: 0,
-                            logo: 0,
-                            square_art: 0,
-                            thumb: 0,
-                            season_poster: 0,
-                            season_backdrop: 0,
-                            titlecard: 0,
-                          });
-                          resetProgress();
-                          setDuplicates({});
-                        }}
+                        disabled={
+                          // Disable if no items are selected and nothing is set to "Add to DB Only"
+                          (selectedSizes.fileCount === 0 &&
+                            formItems.every(
+                              (item) =>
+                                !watchSelectedOptions[getItemFormKey(item.MediaItem)].types.length &&
+                                !watchSelectedOptions[getItemFormKey(item.MediaItem)].addToDBOnly
+                            )) ||
+                          isMounted
+                        }
                       >
-                        <OctagonMinus className="h-4 w-4" />
-                        Reset Form
+                        {(() => {
+                          const isBusy =
+                            buttonTexts.download.startsWith("Starting") ||
+                            buttonTexts.download.startsWith("Adding") ||
+                            buttonTexts.download.startsWith("Downloading");
+
+                          const { done, total } = getOverallCounts(progress, jobProgress);
+
+                          if (isBusy) {
+                            return (
+                              <>
+                                <Loader className="h-4 w-4 animate-spin" />
+                                {progress.totalPlanned > 0 && done !== total && (
+                                  <span className="ml-2 opacity-80 tabular-nums">
+                                    {done}/{total}
+                                  </span>
+                                )}
+                              </>
+                            );
+                          }
+
+                          return (
+                            <>
+                              {buttonTexts.download === "Redownload" ? (
+                                <RefreshCcw className="h-4 w-4" />
+                              ) : buttonTexts.download === "Download" ||
+                                buttonTexts.download === "Download Again" ||
+                                buttonTexts.download === "Retry Download" ? (
+                                <Download className="h-4 w-4" />
+                              ) : buttonTexts.download === "Add to Database" ? (
+                                <DatabaseZap className="h-4 w-4" />
+                              ) : null}
+                              {buttonTexts.download}
+                            </>
+                          );
+                        })()}
                       </Button>
-                    )}
-                  </div>
-                </DialogFooter>
-              </form>
-            </Form>
-          ) : (
-            <div className="p-4 text-center">
-              <Lead className="text-md text-muted-foreground mb-2">No items found in this set.</Lead>
-              <p className="text-sm text-muted-foreground">
-                Please ensure the set has items with images available for download.
-              </p>
-            </div>
-          )}
-        </DialogContent>
-      </DialogPortal>
+                    )
+                  }
+
+                  {/* Reset Form button: If the all items have no types selected and nothing is set to "Add to DB Only" */}
+                  {formItems.every(
+                    (item) =>
+                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
+                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                  ) && (
+                    <Button
+                      className="cursor-pointer"
+                      variant="secondary"
+                      onClick={() => {
+                        form.reset();
+                        setSelectedSizes({
+                          fileCount: 0,
+                          downloadSize: 0,
+                          poster: 0,
+                          backdrop: 0,
+                          logo: 0,
+                          square_art: 0,
+                          thumb: 0,
+                          season_poster: 0,
+                          season_backdrop: 0,
+                          titlecard: 0,
+                        });
+                        resetProgress();
+                        setDuplicates({});
+                      }}
+                    >
+                      <OctagonMinus className="h-4 w-4" />
+                      Reset Form
+                    </Button>
+                  )}
+                </div>
+              </DialogFooter>
+            </form>
+          </Form>
+        ) : (
+          <div className="p-4 text-center">
+            <Lead className="text-md text-muted-foreground mb-2">No items found in this set.</Lead>
+            <p className="text-sm text-muted-foreground">
+              Please ensure the set has items with images available for download.
+            </p>
+          </div>
+        )}
+      </DownloadWindow>
     </Dialog>
   );
 };
