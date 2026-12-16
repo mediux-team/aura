@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
@@ -78,6 +78,11 @@ const MediaItemPage = () => {
   const [mediaItem, setMediaItem] = useState<MediaItem | null>(null);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [standaloneCount, setStandaloneCount] = useState(0);
+  const [standaloneCreators, setStandaloneCreators] = useState<string[]>([]);
+  const handleStandaloneLoaded = useCallback((count: number, creators: string[]) => {
+    setStandaloneCount(count);
+    setStandaloneCreators(creators);
+  }, []);
   const [otherLibraryMediaItems, setOtherLibraryMediaItems] = useState<MediaItem[]>([]);
   const existsInOtherSections = otherLibraryMediaItems[0] ?? null;
 
@@ -560,17 +565,23 @@ const MediaItemPage = () => {
 
   // 4. Compute hiddenCount based on posterSets and hiddenCreators
   const hiddenCount = useMemo(() => {
-    if (!posterSets) return 0;
     if (!hiddenCreators || hiddenCreators.length === 0) return 0;
     const uniqueHiddenCreators = new Set<string>();
-    posterSets.forEach((set) => {
-      if (hiddenCreators.some((hide) => hide.username === set.creator)) {
-        uniqueHiddenCreators.add(set.creator);
+    // The creators of sets and of standalone images
+    [...(posterSets ?? []).map((set) => set.creator), ...standaloneCreators].forEach((creator) => {
+      if (hiddenCreators.some((hide) => hide.username === creator)) {
+        uniqueHiddenCreators.add(creator);
       }
     });
 
     return uniqueHiddenCreators.size;
-  }, [posterSets, hiddenCreators]);
+  }, [posterSets, standaloneCreators, hiddenCreators]);
+
+  // The standalone images of these creators aren't shown
+  const hiddenStandaloneCreators = useMemo(
+    () => (showHiddenCreators ? [] : hiddenCreators.map((hide) => hide.username)),
+    [showHiddenCreators, hiddenCreators]
+  );
 
   // 4b. Compute hidden by language count based on posterSets and filterByLanguage
   const hiddenByLanguageCount = useMemo(() => {
@@ -1041,7 +1052,11 @@ const MediaItemPage = () => {
 
           {/* Images that aren't in a set, after the sets */}
           {!isLoading && !hasError && !withoutTMDB && mediaItem.tmdb_id && (
-            <StandaloneImages mediaItem={mediaItem} onLoaded={setStandaloneCount} />
+            <StandaloneImages
+              mediaItem={mediaItem}
+              onLoaded={handleStandaloneLoaded}
+              hiddenCreators={hiddenStandaloneCreators}
+            />
           )}
         </div>
       </div>

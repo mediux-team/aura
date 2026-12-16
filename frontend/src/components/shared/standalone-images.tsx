@@ -80,9 +80,11 @@ const imageLabel = (image: StandaloneAsset) =>
 export function StandaloneImages({
   mediaItem,
   onLoaded,
+  hiddenCreators,
 }: {
   mediaItem: MediaItem;
-  onLoaded?: (count: number) => void; // How many standalone images the item has
+  onLoaded?: (count: number, creators: string[]) => void; // How many standalone images the item has, and by whom
+  hiddenCreators?: string[]; // Creators whose images aren't shown
 }) {
   const [assets, setAssets] = useState<StandaloneAsset[]>([]);
   const [saved, setSaved] = useState<SavedAsset[]>([]);
@@ -97,7 +99,8 @@ export function StandaloneImages({
         if (cancelled || resp.status === "error" || !resp.data) return;
         setAssets(resp.data.assets ?? []);
         setSaved(resp.data.saved ?? []);
-        onLoaded?.(resp.data.assets?.length ?? 0);
+        const loaded = resp.data.assets ?? [];
+        onLoaded?.(loaded.length, [...new Set(loaded.map((asset) => asset.creator))]);
       }
     );
     return () => {
@@ -125,12 +128,13 @@ export function StandaloneImages({
   const groups = useMemo(() => {
     const byCreator = new Map<string, StandaloneAsset[]>();
     for (const asset of assets) {
+      if (hiddenCreators?.includes(asset.creator)) continue;
       const list = byCreator.get(asset.creator) ?? [];
       list.push(asset);
       byCreator.set(asset.creator, list);
     }
     return [...byCreator.entries()].map(([creator, images]) => ({ creator, images: images.sort(byImageOrder) }));
-  }, [assets]);
+  }, [assets, hiddenCreators]);
 
   const savedBySpot = useMemo(() => new Map(saved.map((asset) => [imageSpot(asset), asset])), [saved]);
 

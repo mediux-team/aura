@@ -171,7 +171,7 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
               label="Show hidden creators"
               description={
                 <>
-                  Sets from {plural(hiddenCount, "creator")} you&apos;ve hidden on <MediuxLink />.
+                  Sets and images from {plural(hiddenCount, "creator")} you&apos;ve hidden on <MediuxLink />.
                 </>
               }
               checked={showHiddenCreators}
