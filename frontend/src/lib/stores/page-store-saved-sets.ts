@@ -51,6 +51,9 @@ interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>
   clear: () => void;
 }
 
+// The most saved sets the server sends in a page
+export const SAVED_SETS_MAX_PER_PAGE = 250;
+
 export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
   persist(
     (set) => ({

@@ -437,8 +437,16 @@ export function SortField({
   );
 }
 
-// How many per page, from the usual numbers or any other
-export function PerPageField({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+// How many per page, from the usual numbers or any other up to max
+export function PerPageField({
+  value,
+  onChange,
+  max = 9999,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  max?: number;
+}) {
   const isPreset = ITEMS_PER_PAGE_OPTIONS.includes(value);
   const [custom, setCustom] = useState(isPreset ? "" : String(value));
 
@@ -448,7 +456,7 @@ export function PerPageField({ value, onChange }: { value: number; onChange: (va
 
   const applyCustom = () => {
     const parsed = parseInt(custom, 10);
-    if (!isNaN(parsed) && parsed >= 1 && parsed <= 9999 && parsed !== value) onChange(parsed);
+    if (!isNaN(parsed) && parsed >= 1 && parsed !== value) onChange(Math.min(parsed, max));
   };
 
   return (
@@ -464,7 +472,7 @@ export function PerPageField({ value, onChange }: { value: number; onChange: (va
         type="number"
         inputMode="numeric"
         min={1}
-        max={9999}
+        max={max}
         placeholder="Other"
         aria-label="Other number per page"
         value={custom}

@@ -64,7 +64,7 @@ import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
-import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
+import { SAVED_SETS_MAX_PER_PAGE, useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { extractInfoFromSearchQuery } from "@/hooks/search-query";
 import { useRefreshing } from "@/hooks/use-refreshing";
@@ -169,7 +169,7 @@ const SavedSetsPage: React.FC = () => {
   const {
     currentPage,
     setCurrentPage,
-    itemsPerPage,
+    itemsPerPage: savedItemsPerPage,
     setItemsPerPage,
     sortOption,
     setSortOption,
@@ -190,6 +190,8 @@ const SavedSetsPage: React.FC = () => {
     filterMediaItemOnServer,
     setFilterMediaItemOnServer,
   } = useSavedSetsPageStore();
+  // A number saved before the limit, or from another device, still pages right
+  const itemsPerPage = Math.min(savedItemsPerPage, SAVED_SETS_MAX_PER_PAGE);
 
   // The library options, from aura
   const [librarySummaries, setLibrarySummaries] = useState<{ title: string; type: string }[]>([]);

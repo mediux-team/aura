@@ -12,6 +12,7 @@ import {
 } from "@/components/shared/filter-panel";
 
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { SAVED_SETS_MAX_PER_PAGE } from "@/lib/stores/page-store-saved-sets";
 
 import {
   FILTER_AUTO_DOWNLOAD_OPTIONS,
@@ -191,7 +192,7 @@ export function FilterSavedSets({
       </FilterSection>
 
       <FilterSection title="Per page">
-        <PerPageField value={itemsPerPage} onChange={apply(setItemsPerPage)} />
+        <PerPageField value={itemsPerPage} onChange={apply(setItemsPerPage)} max={SAVED_SETS_MAX_PER_PAGE} />
       </FilterSection>
 
       {libraries.length > 1 && (
