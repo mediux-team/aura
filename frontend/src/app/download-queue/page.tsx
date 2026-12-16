@@ -18,11 +18,13 @@ import { DownloadQueueProgressPanel } from "@/components/shared/download-queue-p
 import { ErrorMessage } from "@/components/shared/error-message";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
+import { MovingCards } from "@/components/shared/moving-cards";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { cn } from "@/lib/cn";
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
@@ -429,16 +431,18 @@ const DownloadQueuePage: React.FC = () => {
                 <p className="text-gray-500">No download queue entries matching '{search}'.</p>
               ) : (
                 <>
-                  <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
-                    {jobs.map((job) => (
-                      <DownloadEntryCard
-                        key={job.id}
-                        mode="queue"
-                        job={job}
-                        fetchQueueEntries={() => fetchQueue(true)}
-                        canMoveToTop={job.status === "pending" && job.id !== queue?.next_job_id}
-                      />
-                    ))}
+                  {/* The cards slide to their new places as jobs finish or move */}
+                  <ResponsiveGrid size="regular" appear={false} className={cn(ITEM_CARD_GRID, "relative")}>
+                    <MovingCards items={jobs} getKey={(job) => job.id}>
+                      {(job) => (
+                        <DownloadEntryCard
+                          mode="queue"
+                          job={job}
+                          fetchQueueEntries={() => fetchQueue(true)}
+                          canMoveToTop={job.status === "pending" && job.id !== queue?.next_job_id}
+                        />
+                      )}
+                    </MovingCards>
                   </ResponsiveGrid>
                   <CustomPagination
                     currentPage={queuePage}
@@ -501,16 +505,17 @@ const DownloadQueuePage: React.FC = () => {
                 <p className="text-gray-500">No failed downloads matching '{search}'.</p>
               ) : (
                 <>
-                  <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
-                    {historyEntries.map((entry) => (
-                      <DownloadEntryCard
-                        key={entry.id}
-                        mode="history"
-                        entry={entry}
-                        maxRetries={maxRetries}
-                        fetchHistory={() => fetchHistory(true)}
-                      />
-                    ))}
+                  <ResponsiveGrid size="regular" appear={false} className={cn(ITEM_CARD_GRID, "relative")}>
+                    <MovingCards items={historyEntries} getKey={(entry) => entry.id}>
+                      {(entry) => (
+                        <DownloadEntryCard
+                          mode="history"
+                          entry={entry}
+                          maxRetries={maxRetries}
+                          fetchHistory={() => fetchHistory(true)}
+                        />
+                      )}
+                    </MovingCards>
                   </ResponsiveGrid>
                   <CustomPagination
                     currentPage={historyPage}

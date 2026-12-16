@@ -15,6 +15,7 @@
 - Cards now appear one after another as a page loads.
 - Saved item posters lift when you hover them.
 - Downloads show a progress ring on the Queue icon.
+- The Download Queue moves smoothly as downloads finish or you move one to the top.
 
 ### Fixed
 

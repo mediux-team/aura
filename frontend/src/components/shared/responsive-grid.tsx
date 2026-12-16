@@ -47,6 +47,11 @@ interface ResponsiveGridProps {
    * Defaults to "regular".
    */
   size?: GridSizeVariant;
+
+  /**
+   * Whether the cards appear one after another. Defaults to true.
+   */
+  appear?: boolean;
 }
 
 /**
@@ -64,6 +69,7 @@ export const ResponsiveGrid: React.FC<PropsWithChildren<ResponsiveGridProps>> = 
   maxItems,
   useDensityScaling = true,
   size = "regular",
+  appear = true,
   children,
 }) => {
   const items = React.Children.toArray(children);
@@ -235,7 +241,8 @@ export const ResponsiveGrid: React.FC<PropsWithChildren<ResponsiveGridProps>> = 
       <div
         className={cn(
           // The cards appear one after another
-          "appear-in-turn grid gap-1.5",
+          appear && "appear-in-turn",
+          "grid gap-1.5",
           ...columnClasses,
           // Item visibility classes - modified to allow infinite scrolling
           // Only apply visibility restrictions when maxItems is provided
