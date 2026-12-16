@@ -22,7 +22,7 @@ import type { HomeNewSet, HomeNewSets as HomeNewSetsData } from "@/types/home";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
 // Older saved answers don't say, and only had items in the library
-const inLibrary = (set: HomeNewSet) => set.in_library ?? true;
+const inLibrary = (set: Pick<HomeNewSet, "in_library">) => set.in_library ?? true;
 
 // The title the set is for, with the year when it's known
 export const newSetTitle = (set: HomeNewSet) => {
@@ -32,7 +32,7 @@ export const newSetTitle = (set: HomeNewSet) => {
 };
 
 // The set's own image in a poster frame, else the item's poster
-function NewSetImage({ set }: { set: HomeNewSet }) {
+export function NewSetImage({ set }: { set: Pick<HomeNewSet, "image" | "item" | "in_library"> }) {
   const image = set.image;
   if (!image && !inLibrary(set)) {
     return (
@@ -62,7 +62,7 @@ function NewSetImage({ set }: { set: HomeNewSet }) {
   );
 }
 
-const cardClass =
+export const cardClass =
   "group flex w-full flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-dynamic)]";
 
 // The item's page at the set, or the set on MediUX when the item isn't in the library
@@ -114,7 +114,7 @@ function NewSetTitleLink({ set, children }: { set: HomeNewSet; children: ReactNo
 // The item has a saved set, but not this one
 const savedInAnotherSet = (set: HomeNewSet) => !set.saved && (set.item?.db_saved_sets?.length ?? 0) > 0;
 
-const badgeClass =
+export const badgeClass =
   "inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold backdrop-blur-sm";
 
 // One new set, opening its item's page at the set

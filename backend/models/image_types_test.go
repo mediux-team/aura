@@ -77,3 +77,42 @@ func TestMediaServerTakesImage(t *testing.T) {
 		}
 	}
 }
+
+// A type is missing when a saved set selects it and no saved set has an image of it
+func TestMissingTypes(t *testing.T) {
+	sets := []DBSavedSet{
+		{ID: "A", SelectedTypes: SelectedTypes{Poster: true, Backdrop: true, Logo: true, SquareArt: true}, ImageTypes: []string{"poster", "backdrop"}},
+		{ID: "B", SelectedTypes: SelectedTypes{SeasonPoster: true, Titlecard: true}, ImageTypes: []string{"season_poster", "logo"}},
+	}
+	if got := MissingTypes(sets).Names(); !slices.Equal(got, []string{"square_art", "titlecard"}) {
+		t.Errorf("missing = %v, want square_art and titlecard", got)
+	}
+	if MissingTypes(nil).Any() {
+		t.Error("no saved sets has missing types")
+	}
+}
+
+// The Download Defaults no saved set selects are missing too, for the types the media server takes
+func TestMissingTypesFor(t *testing.T) {
+	defaults := SelectedTypesFrom([]string{"poster", "backdrop", "logo", "square_art", "thumb", "titlecard"})
+	// Saved before logos, with a backdrop waiting
+	old := []DBSavedSet{{ID: "A", SelectedTypes: SelectedTypes{Poster: true, Backdrop: true}, ImageTypes: []string{"poster"}}}
+
+	if got := MissingTypesFor("movie", old, defaults, "Plex").Names(); !slices.Equal(got, []string{"backdrop", "logo", "square_art"}) {
+		t.Errorf("Plex movie = %v, want backdrop, logo and square art, no titlecards or thumb", got)
+	}
+	if got := MissingTypesFor("show", old, defaults, "Silo").Names(); !slices.Equal(got, []string{"backdrop", "logo", "titlecard"}) {
+		t.Errorf("Silo show = %v, want backdrop, logo and titlecards, no square art or thumb", got)
+	}
+	if got := MissingTypesFor("movie", old, SelectedTypes{}, "").Names(); !slices.Equal(got, []string{"backdrop"}) {
+		t.Errorf("no Download Defaults = %v, want the backdrop it waits on", got)
+	}
+	// Another set with a logo image covers the default
+	withLogo := append(old, DBSavedSet{ID: "B", SelectedTypes: SelectedTypes{Logo: true}, ImageTypes: []string{"logo"}})
+	if MissingTypesFor("movie", withLogo, defaults, "Plex").Has("logo") {
+		t.Error("logo is missing with a saved logo")
+	}
+	if MissingTypesFor("movie", nil, defaults, "Plex").Any() {
+		t.Error("an item with no saved sets is missing types")
+	}
+}

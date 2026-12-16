@@ -78,3 +78,45 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.SendResponse(w, ld, home.GetNewSets(ctx, refresh, query))
 }
+
+// GetHomeRecommendedSets godoc
+// @Summary      Get Dashboard Recommended Sets
+// @Description  Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved or types filled since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest.
+// @Tags         Dashboard
+// @Produce      json
+// @Param        library     query  string  false  "Only items in this library of the main media server"
+// @Param        image_type  query  string  false  "Only sets that fill this image type"  Enums(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)
+// @Param        type        query  string  false  "Only sets of this type"  Enums(movie, show, collection)
+// @Param        creator     query  string  false  "Only creators whose username has this text"
+// @Param        favorites   query  bool    false  "Only sets by favorite creators"
+// @Param        page        query  int     false  "The page, from 1"
+// @Param        per_page    query  int     false  "Sets on each page, 24 when not given, at most 100"
+// @Security     SessionCookie
+// @Security     ApiKeyAuth
+// @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
+// @Success      200  {object}  httpx.JSONResponse{data=home.RecommendedSets}
+// @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
+// @Router       /api/home/recommended-sets [get]
+func GetHomeRecommendedSets(w http.ResponseWriter, r *http.Request) {
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	logAction := ld.AddAction("Get Dashboard Recommended Sets", logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+
+	params := r.URL.Query()
+	page, _ := strconv.Atoi(params.Get("page"))
+	perPage, _ := strconv.Atoi(params.Get("per_page"))
+	result, Err := home.GetRecommendedSets(ctx, home.RecommendedSetsQuery{
+		Library:   params.Get("library"),
+		ImageType: params.Get("image_type"),
+		SetType:   params.Get("type"),
+		Creator:   params.Get("creator"),
+		Favorites: params.Get("favorites") == "true",
+		Page:      page,
+		PerPage:   min(perPage, 100),
+	})
+	if Err.Message != "" {
+		httpx.SendResponse(w, ld, nil)
+		return
+	}
+	httpx.SendResponse(w, ld, result)
+}

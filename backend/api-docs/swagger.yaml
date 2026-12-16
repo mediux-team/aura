@@ -1362,6 +1362,50 @@ definitions:
         description: A show already there that has a new episode
         type: boolean
     type: object
+  home.RecommendedSet:
+    properties:
+      favorite_rank:
+        description: From 1 for the best favorite creator, 0 when the creator isn't
+          one
+        type: integer
+      fills:
+        description: The missing image types the set has, like logo
+        items:
+          type: string
+        type: array
+      found_at:
+        description: When aura first found the set fills a missing type
+        type: string
+      image:
+        $ref: '#/definitions/models.ImageFile'
+      item:
+        $ref: '#/definitions/library.Item'
+      set_creator:
+        type: string
+      set_id:
+        type: string
+      set_title:
+        type: string
+      set_type:
+        description: movie, show or collection
+        type: string
+      updated_at:
+        type: string
+    type: object
+  home.RecommendedSets:
+    properties:
+      page:
+        type: integer
+      per_page:
+        type: integer
+      sets:
+        items:
+          $ref: '#/definitions/home.RecommendedSet'
+        type: array
+      total:
+        description: The sets matching the query, on every page
+        type: integer
+    type: object
   home.Stats:
     properties:
       items:
@@ -6579,6 +6623,83 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Get Dashboard New Sets
+      tags:
+      - Dashboard
+  /api/home/recommended-sets:
+    get:
+      description: 'Sets on MediUX with images of the types your saved items are missing:
+        types a saved set selects, and the Download Defaults no saved set selects,
+        that no saved set for the item has an image of. Only types the main media
+        server takes count. Check Items for New Sets/Images finds them, and Check
+        MediUX for Updated Sets checks the movies and shows of updated sets again.
+        Sets saved or types filled since then are left out. Favorite creators come
+        first, then the sets that fill the most types, then the newest.'
+      parameters:
+      - description: Only items in this library of the main media server
+        in: query
+        name: library
+        type: string
+      - description: Only sets that fill this image type
+        enum:
+        - poster
+        - backdrop
+        - logo
+        - square_art
+        - thumb
+        - season_poster
+        - season_backdrop
+        - titlecard
+        in: query
+        name: image_type
+        type: string
+      - description: Only sets of this type
+        enum:
+        - movie
+        - show
+        - collection
+        in: query
+        name: type
+        type: string
+      - description: Only creators whose username has this text
+        in: query
+        name: creator
+        type: string
+      - description: Only sets by favorite creators
+        in: query
+        name: favorites
+        type: boolean
+      - description: The page, from 1
+        in: query
+        name: page
+        type: integer
+      - description: Sets on each page, 24 when not given, at most 100
+        in: query
+        name: per_page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/home.RecommendedSets'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Dashboard Recommended Sets
       tags:
       - Dashboard
   /api/images/media/collection:

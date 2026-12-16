@@ -369,6 +369,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Dashboard New Sets",
 		Section: "DASHBOARD",
 	},
+	"GET:/api/home/recommended-sets": {
+		Label:   "Get Dashboard Recommended Sets",
+		Section: "DASHBOARD",
+	},
 
 	// Media Server Routes
 	"GET:/api/mediaserver/libraries": {

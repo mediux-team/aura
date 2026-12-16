@@ -3,14 +3,16 @@ import { persist } from "zustand/middleware";
 
 import { PageStore } from "@/lib/stores/stores";
 
-import type { Home, HomeNewSets } from "@/types/home";
+import type { Home, HomeNewSets, HomeRecommendedSets } from "@/types/home";
 
-// The last Home page and New Sets loaded, shown right away while they load again
+// The last Home page, New Sets and Recommended Sets loaded, shown right away while they load again
 interface HomeData_PageStore {
   home: Home | null;
   setHome: (home: Home) => void;
   newSets: HomeNewSets | null;
   setNewSets: (newSets: HomeNewSets | null) => void;
+  recommendedSets: HomeRecommendedSets | null;
+  setRecommendedSets: (recommendedSets: HomeRecommendedSets | null) => void;
 
   // Hydration and Clear
   hasHydrated: boolean;
@@ -25,17 +27,19 @@ export const useHomeDataStore = create<HomeData_PageStore>()(
       setHome: (home) => set({ home }),
       newSets: null,
       setNewSets: (newSets) => set({ newSets }),
+      recommendedSets: null,
+      setRecommendedSets: (recommendedSets) => set({ recommendedSets }),
 
       // Hydration and Clear
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
 
-      clear: () => set({ home: null, newSets: null }),
+      clear: () => set({ home: null, newSets: null, recommendedSets: null }),
     }),
     {
       name: "HomeData",
       storage: PageStore,
-      partialize: (state) => ({ home: state.home, newSets: state.newSets }),
+      partialize: (state) => ({ home: state.home, newSets: state.newSets, recommendedSets: state.recommendedSets }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
       },

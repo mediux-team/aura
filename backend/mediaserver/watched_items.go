@@ -80,14 +80,7 @@ func CheckWatchedItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx = mediux.ReuseUnchanged(ctx)
 
 	// Sets by creators you hide on MediUX aren't new sets to you
-	hidden := map[string]bool{}
-	if creators, Err := mediux.GetFollowedAndHiddenCreators(ctx); Err.Message == "" {
-		for _, creator := range creators {
-			if creator.Hide {
-				hidden[creator.Username] = true
-			}
-		}
-	}
+	hidden := hiddenCreators(ctx)
 
 	notified := 0
 	for _, w := range watched {

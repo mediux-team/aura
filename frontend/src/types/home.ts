@@ -131,6 +131,37 @@ export interface HomeNewSetsQuery {
   per_page?: number;
 }
 
+// A set on MediUX with images of types the item is missing
+export interface HomeRecommendedSet {
+  item: LibraryItem;
+  set_id: string;
+  set_title: string;
+  set_type: string; // movie, show or collection
+  set_creator: string;
+  fills: string[]; // The missing image types the set has, like logo
+  favorite_rank: number; // From 1 for the best favorite creator, 0 when the creator isn't one
+  updated_at?: string;
+  found_at: string; // When aura first found the set fills a missing type
+  image?: ImageFile;
+}
+
+export interface HomeRecommendedSets {
+  sets: HomeRecommendedSet[];
+  total: number; // The sets matching the query, on every page
+  page: number;
+  per_page: number;
+}
+
+export interface HomeRecommendedSetsQuery {
+  library?: string; // Only items in this library
+  image_type?: string; // Only sets that fill this image type
+  type?: "" | "movie" | "show" | "collection"; // Only sets of this type
+  creator?: string; // Part of the creator's username
+  favorites?: boolean; // Only sets by favorite creators
+  page?: number;
+  per_page?: number;
+}
+
 // A movie or show added to the main media server lately, or a show with a new episode, that has MediUX sets but none saved
 export interface HomeRecentItem {
   item: LibraryItem;

@@ -129,6 +129,46 @@ func (s SelectedTypes) Names() []string {
 	return names
 }
 
+// MissingTypes are the image types selected on a saved set that no saved set has an image of yet
+func MissingTypes(sets []DBSavedSet) SelectedTypes {
+	missing := SelectedTypes{}
+	for _, set := range sets {
+		missing = missing.Or(set.SelectedTypes)
+	}
+	for _, set := range sets {
+		for _, imageType := range set.ImageTypes {
+			missing = missing.Without(imageType)
+		}
+	}
+	return missing
+}
+
+// MissingTypesFor are the image types the item's saved sets still wait on: the types a saved set selects, and the
+// Download Defaults no saved set selects, that no saved set has an image of. Only types the media server takes count.
+// An item with no saved sets is missing nothing.
+func MissingTypesFor(itemType string, sets []DBSavedSet, defaults SelectedTypes, serverType string) SelectedTypes {
+	if len(sets) == 0 {
+		return SelectedTypes{}
+	}
+	wanted := defaults.ForSetType(itemType)
+	for _, set := range sets {
+		wanted = wanted.Or(set.SelectedTypes)
+	}
+	for _, set := range sets {
+		for _, imageType := range set.ImageTypes {
+			wanted = wanted.Without(imageType)
+		}
+	}
+	if serverType != "" {
+		for _, imageType := range wanted.Names() {
+			if !MediaServerTakesImage(serverType, imageType) {
+				wanted = wanted.Without(imageType)
+			}
+		}
+	}
+	return wanted
+}
+
 // IsTitleImage is whether the image goes on the show or movie itself, not a season or episode
 func IsTitleImage(imageType string) bool {
 	switch imageType {

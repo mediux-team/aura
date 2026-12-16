@@ -1,3 +1,12 @@
+## [1.1.3] - 2026-12-15
+
+### Added
+
+- Added a new "Recommended Set" to the Dashboard page that will show you sets that have image types your Saved Sets are waiting on.
+- Added a new "Recommended Sets" page that shows the same info as above, but with pagination and filters.
+
+---
+
 ## [1.1.2] - 2026-12-15
 
 ### Added

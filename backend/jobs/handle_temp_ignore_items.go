@@ -23,6 +23,10 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	if watchErr := mediaserver.CheckWatchedItems(ctx); Err.Message == "" {
 		Err = watchErr
 	}
+	// Sets with images of types your saved items are missing, for the Dashboard
+	if recommendedErr := mediaserver.CheckAllRecommendedSets(ctx); Err.Message == "" {
+		Err = recommendedErr
+	}
 	endJob(ctx, action, JobKeyHandleTempIgnoredItems, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()

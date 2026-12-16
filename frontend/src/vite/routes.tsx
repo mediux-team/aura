@@ -29,6 +29,7 @@ export const routes: RouteObject[] = [
       { path: "media-items", lazy: page(() => import("@/app/media-items/page")) },
       { path: "new-sets", lazy: page(() => import("@/app/new-sets/page")) },
       { path: "onboarding", lazy: page(() => import("@/app/onboarding/page")) },
+      { path: "recommended-sets", lazy: page(() => import("@/app/recommended-sets/page")) },
       { path: "sandbox", lazy: page(() => import("@/app/sandbox/page")) },
       { path: "saved-items", lazy: page(() => import("@/app/saved-items/page")) },
       { path: "sets/:set-id", lazy: page(() => import("@/app/sets/[set-id]/page")) },

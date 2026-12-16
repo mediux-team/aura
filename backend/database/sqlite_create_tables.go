@@ -37,6 +37,7 @@ func (s *SQliteDB) CreateTables(ctx context.Context) (Err logging.LogErrorInfo) 
 		v27_CreateAutoDownloadCheckTable,
 		v28_CreateCreatorNamesTable,
 		v30_CreateSavedAssetsTable,
+		v32_CreateRecommendedSetsTable,
 	}
 
 	for _, step := range steps {

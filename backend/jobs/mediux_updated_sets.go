@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	autodownload "aura/download/auto"
 	"aura/logging"
+	"aura/mediaserver"
 	"aura/mediux"
 	"context"
 	"sync"
@@ -23,8 +24,9 @@ var updatedSets = struct {
 }{checked: map[string]time.Time{}}
 
 var (
-	getChangedSets     = mediux.GetChangedSets
-	checkItemsWithSets = autodownload.CheckItemsWithSets
+	getChangedSets          = mediux.GetChangedSets
+	checkItemsWithSets      = autodownload.CheckItemsWithSets
+	checkRecommendedSetsFor = mediaserver.CheckRecommendedSetsForItems
 )
 
 // checkUpdatedSets runs the AutoDownload check for the saved sets updated on MediUX since the last check
@@ -47,11 +49,16 @@ func checkUpdatedSets(ctx context.Context, now time.Time) (checkedItems int, Err
 	}
 
 	setIDs := map[string]bool{}
+	// The movies and shows of the sets, for the Dashboard's recommended sets
+	itemIDs := map[string]bool{}
 	for _, set := range sets {
 		if updatedSets.checked[set.ID].Equal(set.UpdatedAt) {
 			continue
 		}
 		setIDs[set.ID] = true
+		if (set.Type == "movie" || set.Type == "show") && set.ItemTMDB_ID != "" {
+			itemIDs[set.ItemTMDB_ID] = true
+		}
 	}
 
 	if len(setIDs) > 0 {
@@ -63,6 +70,9 @@ func checkUpdatedSets(ctx context.Context, now time.Time) (checkedItems int, Err
 	// With items checked, the check says how they went
 	if checkedItems == 0 && step != nil {
 		step.SetOutcomef("%d sets changed on MediUX, none of them saved with auto download", len(setIDs))
+	}
+	if _, Err := checkRecommendedSetsFor(ctx, itemIDs); Err.Message != "" && step != nil {
+		step.AppendWarning("recommended_sets", "Couldn't check the items for recommended sets: "+Err.Message)
 	}
 
 	for _, set := range sets {

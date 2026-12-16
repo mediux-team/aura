@@ -1,5 +1,5 @@
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
-import { GetHome, GetHomeNewSets } from "@/services/home/get";
+import { GetHome, GetHomeNewSets, GetHomeRecommendedSets } from "@/services/home/get";
 import { SlidersHorizontal } from "lucide-react";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activ
 import { CarouselArrows } from "@/components/home/home-carousel";
 import { FavoritesFirstSwitch, HomeNewSets } from "@/components/home/home-new-sets";
 import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
+import { HomeRecommendedSets } from "@/components/home/home-recommended-sets";
 import { HomeStats, showMediaItems } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { SegmentedControl } from "@/components/shared/filter-panel";
@@ -39,6 +40,7 @@ import type { HomeNewSets as HomeNewSetsData, HomeNewSetsScope } from "@/types/h
 const SECTIONS: { id: HomeSection; label: string }[] = [
   { id: "stats", label: "Numbers" },
   { id: "new_sets", label: "New Sets" },
+  { id: "recommended_sets", label: "Recommended Sets" },
   { id: "recently_added", label: "Recently Added with No Saved Set" },
   { id: "activity", label: "Recent Activity" },
 ];
@@ -91,6 +93,10 @@ export default function DashboardPage() {
   const setHome = useHomeDataStore((state) => state.setHome);
   const newSets = useHomeDataStore((state) => state.newSets);
   const setNewSets = useHomeDataStore((state) => state.setNewSets);
+  const recommendedSets = useHomeDataStore((state) => state.recommendedSets);
+  const setRecommendedSets = useHomeDataStore((state) => state.setRecommendedSets);
+  const [recommendedError, setRecommendedError] = useState("");
+  const [recommendedApi, setRecommendedApi] = useState<CarouselApi>();
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
   const [newSetsApi, setNewSetsApi] = useState<CarouselApi>();
   const [recentApi, setRecentApi] = useState<CarouselApi>();
@@ -116,6 +122,17 @@ export default function DashboardPage() {
     if (response.data) setHome(response.data);
     return true;
   }, [setHome]);
+
+  const loadRecommendedSets = useCallback(async () => {
+    const response = await GetHomeRecommendedSets();
+    if (response.status === "error") {
+      setRecommendedError(response.error?.message || "Unknown error");
+      return false;
+    }
+    setRecommendedError("");
+    if (response.data) setRecommendedSets(response.data);
+    return true;
+  }, [setRecommendedSets]);
 
   // Each scope and order's sets, so switching shows them right away
   const newSetsByView = useRef(new Map<string, HomeNewSetsData>());
@@ -151,7 +168,8 @@ export default function DashboardPage() {
   const load = useCallback(() => {
     void loadHome();
     void loadNewSets();
-  }, [loadHome, loadNewSets]);
+    void loadRecommendedSets();
+  }, [loadHome, loadNewSets, loadRecommendedSets]);
 
   useEffect(() => {
     load();
@@ -180,7 +198,7 @@ export default function DashboardPage() {
 
   // Refresh reads New Sets from MediUX now, instead of the copy kept for 10 minutes
   const [refreshing, refresh] = useRefreshing(
-    async () => (await Promise.all([loadHome(), loadNewSets(true)])).every(Boolean),
+    async () => (await Promise.all([loadHome(), loadNewSets(true), loadRecommendedSets()])).every(Boolean),
     {
       title: "Loading the latest",
       doneTitle: "Dashboard is up to date",
@@ -189,7 +207,7 @@ export default function DashboardPage() {
     }
   );
 
-  // Load again when downloads finish, for Recent Activity and the numbers
+  // Load again when downloads finish, for Recent Activity, the numbers and the types still missing
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reload = () => {
@@ -306,6 +324,48 @@ export default function DashboardPage() {
               <div className={cn(newSetsLoading && "opacity-60 transition-opacity")}>
                 <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
               </div>
+            ) : (
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton
+                    key={i}
+                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Sets with the image types your saved items are missing */}
+        {shown("recommended_sets") && (
+          <section>
+            <SectionHeader
+              title="Recommended Sets"
+              href="/recommended-sets"
+              description={
+                <>
+                  Sets on <MediuxLink /> with image types your saved items are missing.
+                </>
+              }
+              action={
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/recommended-sets"
+                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    See all
+                  </Link>
+                  {recommendedSets && recommendedSets.sets.length > 0 && <CarouselArrows api={recommendedApi} />}
+                </div>
+              }
+            />
+            {recommendedError && !recommendedSets ? (
+              <p className="text-sm text-muted-foreground">
+                Couldn&apos;t get the recommended sets: {recommendedError}
+              </p>
+            ) : recommendedSets ? (
+              <HomeRecommendedSets recommendedSets={recommendedSets} setApi={setRecommendedApi} />
             ) : (
               <div className="flex gap-2 overflow-hidden">
                 {Array.from({ length: 8 }, (_, i) => (

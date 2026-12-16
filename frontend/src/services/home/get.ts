@@ -4,7 +4,7 @@ import { ReturnErrorMessage } from "@/services/api-error-return";
 import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
-import type { Home, HomeNewSets, HomeNewSetsQuery } from "@/types/home";
+import type { Home, HomeNewSets, HomeNewSetsQuery, HomeRecommendedSets, HomeRecommendedSetsQuery } from "@/types/home";
 
 export const GetHome = async (): Promise<APIResponse<Home>> => {
   try {
@@ -41,5 +41,25 @@ export const GetHomeNewSets = async (
   } catch (error) {
     log("ERROR", "API - Dashboard", "Fetch", "Error fetching New Sets", { error });
     return ReturnErrorMessage<HomeNewSets>(error);
+  }
+};
+
+// Sets with images of the types your saved items are missing
+export const GetHomeRecommendedSets = async (
+  query: HomeRecommendedSetsQuery = {}
+): Promise<APIResponse<HomeRecommendedSets>> => {
+  try {
+    log("INFO", "API - Dashboard", "Fetch", "Fetching Recommended Sets", { query });
+    const params = Object.fromEntries(
+      Object.entries(query).filter(([, value]) => value !== undefined && value !== "" && value !== false)
+    );
+    const response = await apiClient.get<APIResponse<HomeRecommendedSets>>(`/home/recommended-sets`, { params });
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error fetching Recommended Sets");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - Dashboard", "Fetch", "Error fetching Recommended Sets", { error });
+    return ReturnErrorMessage<HomeRecommendedSets>(error);
   }
 };

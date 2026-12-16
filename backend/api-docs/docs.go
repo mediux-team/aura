@@ -3748,6 +3748,117 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/home/recommended-sets": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved or types filled since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Get Dashboard Recommended Sets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Only items in this library of the main media server",
+                        "name": "library",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "poster",
+                            "backdrop",
+                            "logo",
+                            "square_art",
+                            "thumb",
+                            "season_poster",
+                            "season_backdrop",
+                            "titlecard"
+                        ],
+                        "type": "string",
+                        "description": "Only sets that fill this image type",
+                        "name": "image_type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "movie",
+                            "show",
+                            "collection"
+                        ],
+                        "type": "string",
+                        "description": "Only sets of this type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only creators whose username has this text",
+                        "name": "creator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only sets by favorite creators",
+                        "name": "favorites",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sets on each page, 24 when not given, at most 100",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/home.RecommendedSets"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/images/media/collection": {
             "get": {
                 "description": "Get a collection item image (poster or backdrop) from the media server by rating key and image type",
@@ -9287,6 +9398,69 @@ const docTemplate = `{
                 "new_episode": {
                     "description": "A show already there that has a new episode",
                     "type": "boolean"
+                }
+            }
+        },
+        "home.RecommendedSet": {
+            "type": "object",
+            "properties": {
+                "favorite_rank": {
+                    "description": "From 1 for the best favorite creator, 0 when the creator isn't one",
+                    "type": "integer"
+                },
+                "fills": {
+                    "description": "The missing image types the set has, like logo",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "found_at": {
+                    "description": "When aura first found the set fills a missing type",
+                    "type": "string"
+                },
+                "image": {
+                    "$ref": "#/definitions/models.ImageFile"
+                },
+                "item": {
+                    "$ref": "#/definitions/library.Item"
+                },
+                "set_creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
+                    "type": "string"
+                },
+                "set_type": {
+                    "description": "movie, show or collection",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "home.RecommendedSets": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
+                "sets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.RecommendedSet"
+                    }
+                },
+                "total": {
+                    "description": "The sets matching the query, on every page",
+                    "type": "integer"
                 }
             }
         },
