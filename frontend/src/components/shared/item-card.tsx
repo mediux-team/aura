@@ -36,8 +36,8 @@ export interface ItemCardSet {
   setID?: string; // Standalone images only have a creator
   href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
-  // Plain labels or annotated types under the set. Empty says none are selected.
-  types?: (string | { key: string; label: React.ReactNode })[];
+  types?: string[]; // The image types selected from the set, under its line. Empty says none are selected.
+  futureTypes?: string[]; // Selected types the set has no image for yet, on their own line
 }
 
 interface ItemCardProps {
@@ -202,19 +202,27 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
     </div>
   );
   if (!set.types) return line;
+  const futureTypes = set.futureTypes ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {line}
-      {/* Lined up with the creator's name, after the avatar */}
-      {set.types.length > 0 ? (
-        <div className="pl-6">
-          <DotList
-            items={set.types.map((type) => (typeof type === "string" ? { key: type, label: type } : type))}
-            className="text-xs leading-relaxed text-muted-foreground"
-          />
+      {/* Lined up with the avatar */}
+      {set.types.length > 0 && (
+        <DotList
+          items={set.types.map((type) => ({ key: type, label: type }))}
+          className="text-xs leading-relaxed text-muted-foreground"
+        />
+      )}
+      {futureTypes.length > 0 && (
+        <div className="flex min-w-0 gap-1 text-xs leading-relaxed text-muted-foreground/60">
+          <span className="shrink-0" title="The set has no image of these types for this item yet">
+            Future:
+          </span>
+          <DotList items={futureTypes.map((type) => ({ key: type, label: type }))} className="min-w-0 flex-1" />
         </div>
-      ) : (
-        <p className="pl-6 text-xs leading-relaxed text-red-400">No selected types</p>
+      )}
+      {set.types.length === 0 && futureTypes.length === 0 && (
+        <p className="text-xs leading-relaxed text-red-400">No selected types</p>
       )}
     </div>
   );

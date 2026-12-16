@@ -8,7 +8,7 @@
 - The Set page now uses a logo image, if present in the set.
 - Added a button to the Media Item page to view the collections a movie belongs to.
 - Added a yellow badge to Settings to let you know when MediUX has signed aura out.
-- Saved Items now highlights future image types in yellow, making it easier to see which selected images aren't available yet.
+- Saved Sets show selected image types a set doesn't have yet on a separate Future line.
 
 ### Fixed
 

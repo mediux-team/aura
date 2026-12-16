@@ -43,33 +43,27 @@ import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 const futureTypeHint = "Future type — this set has no matching image for this item yet.";
 
 export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCardSet[] {
-  return poster_sets.map((set) => ({
-    key: set.id,
-    creator: set.creator,
-    setID: set.id,
-    title: set.title,
-    types: SELECTED_TYPE_LABELS.filter(([type]) => set.selected_types?.[type]).map(([type, label]) => {
-      const available = set.images?.some((image) => isImageAvailable(image, type, media_item));
-      return {
-        key: type,
-        label: available ? (
-          label
-        ) : (
-          <span className="text-yellow-300" title={futureTypeHint}>
-            {label}
-            <span className="sr-only"> (future type)</span>
-          </span>
-        ),
-      };
-    }),
-    href: setPageHref({
-      id: set.id,
-      type: set.type,
-      libraryTitle: media_item.library_title,
-      tmdbID: media_item.tmdb_id,
-      edition: media_item.edition,
-    }),
-  }));
+  return poster_sets.map((set) => {
+    // Selected types the set has an image for now, and the future ones
+    const selected = SELECTED_TYPE_LABELS.filter(([type]) => set.selected_types?.[type]);
+    const isAvailable = ([type]: (typeof selected)[number]) =>
+      set.images?.some((image) => isImageAvailable(image, type, media_item));
+    return {
+      key: set.id,
+      creator: set.creator,
+      setID: set.id,
+      title: set.title,
+      types: selected.filter(isAvailable).map(([, label]) => label),
+      futureTypes: selected.filter((entry) => !isAvailable(entry)).map(([, label]) => label),
+      href: setPageHref({
+        id: set.id,
+        type: set.type,
+        libraryTitle: media_item.library_title,
+        tmdbID: media_item.tmdb_id,
+        edition: media_item.edition,
+      }),
+    };
+  });
 }
 
 export const refreshPosterSet = async ({
