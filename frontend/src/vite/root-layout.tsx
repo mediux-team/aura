@@ -9,6 +9,7 @@ import AppFooter from "@/components/layout/app-footer";
 import { Navbar } from "@/components/layout/app-navbar";
 import { BackgroundTasks } from "@/components/layout/background-tasks";
 import { FloatingButtons } from "@/components/layout/floating-buttons";
+import { KeyboardShortcuts } from "@/components/layout/keyboard-shortcuts";
 import { JumpToTop } from "@/components/shared/jump-to-top";
 import { ViewDensityProvider } from "@/components/shared/view-density-context";
 
@@ -36,6 +37,8 @@ export function RootLayout() {
       {/* Toasts float at the bottom like the save status, just above it */}
       <Toaster theme="dark" position="bottom-center" offset={{ bottom: 72 }} mobileOffset={{ bottom: 72 }} />
       <BackgroundTasks />
+      {/* g then a key goes to a page, ? lists the shortcuts */}
+      <KeyboardShortcuts />
       {/* Floating buttons, a page's Refresh button goes on the right of Jump to Top */}
       <FloatingButtons>
         <JumpToTop />

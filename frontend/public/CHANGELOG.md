@@ -7,7 +7,8 @@
 - Downloads show a progress ring on the Queue icon.
 - The Download Queue moves smoothly as downloads finish or you move one to the top.
 - The enlarged image view goes to the set's next and previous images with the arrows.
-- Pages show placeholders shaped like their content while they load, instead of a spinner
+- Pages show placeholders shaped like their content while they load, instead of a spinner.
+- Keyboard shortcuts: press g then a letter to go to a page, and ? to see them all.
 
 ### Updated
 
