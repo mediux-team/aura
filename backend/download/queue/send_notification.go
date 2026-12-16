@@ -134,12 +134,15 @@ func SendNotification(
 		}
 	}
 
-	ctx, ld := logging.CreateLoggingContext(logging.FollowUp(ctx), "Notification - Send Download Queue Update")
-	logAction := ld.AddAction("Sending Download Queue Notification", logging.LevelInfo)
-	ctx = logging.WithCurrentAction(ctx, logAction)
-	defer ld.Log()
-	defer logAction.Complete()
-	notification.SendToAll(ctx, msg)
+	// Sent in the background, so the job doesn't wait for Discord's rate limit
+	notification.SendInBackground(logging.FollowUp(ctx), func(ctx context.Context) {
+		ctx, ld := logging.CreateLoggingContext(ctx, "Notification - Send Download Queue Update")
+		logAction := ld.AddAction("Sending Download Queue Notification", logging.LevelInfo)
+		ctx = logging.WithCurrentAction(ctx, logAction)
+		defer ld.Log()
+		defer logAction.Complete()
+		notification.SendToAll(ctx, msg)
+	})
 }
 
 // downloadMessage is a set's notification without its text: the item, its set on MediUX, the item's other sets and the creator

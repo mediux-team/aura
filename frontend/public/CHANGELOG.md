@@ -8,6 +8,7 @@
 ### Updated
 
 - Upgrade fills an image type your saved sets are still waiting on from any favorite creator's set that has it
+- Download Queue jobs finish as soon as their images are saved, without waiting for Discord's rate limit on notifications
 
 ---
 
