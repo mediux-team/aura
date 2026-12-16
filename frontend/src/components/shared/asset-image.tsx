@@ -3,10 +3,10 @@ import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
 import { decode, isBlurhashValid } from "blurhash";
-import { Check, Download, Link2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -97,9 +97,150 @@ export function isSingleItemSet(images: ImageFile[]) {
   );
 }
 
-// SingleItemSet tells the images in it whether their set is for only one item
+// SingleItemSet tells the images in it whether their set is for only one item. Their viewer steps through them.
 export function SingleItemSet({ images, children }: { images: ImageFile[]; children: React.ReactNode }) {
-  return <SingleItemSetContext.Provider value={isSingleItemSet(images)}>{children}</SingleItemSetContext.Provider>;
+  return (
+    <SingleItemSetContext.Provider value={isSingleItemSet(images)}>
+      <ViewerGroup images={images}>{children}</ViewerGroup>
+    </SingleItemSetContext.Provider>
+  );
+}
+
+// An image that opens in the viewer, and what the viewer shows for it
+interface ViewerEntry {
+  key: string;
+  element: HTMLElement | null;
+  image: ImageFile;
+  aspect: AspectRatio;
+  itemTitle: string;
+  src: string;
+  thumb: () => string; // The copy the page already shows
+  onDownload?: () => void;
+  includedItems?: { [key: string]: IncludedItem };
+}
+
+// Whether the item in the library has the titlecard's episode
+function hasTitlecardEpisode(image: ImageFile, includedItems: { [key: string]: IncludedItem }) {
+  const season = includedItems[image.item_tmdb_id]?.media_item?.series?.seasons?.find(
+    (s) => s.season_number === image.season_number
+  );
+  return !!season?.episodes?.some((e) => e.episode_number === image.episode_number);
+}
+
+// Titlecards from the latest season and episode back, specials last
+function byLatestEpisode(a: ImageFile, b: ImageFile) {
+  const seasonA = a.season_number || Number.MIN_SAFE_INTEGER;
+  const seasonB = b.season_number || Number.MIN_SAFE_INTEGER;
+  if (seasonA !== seasonB) return seasonB - seasonA;
+  return (b.episode_number ?? 0) - (a.episode_number ?? 0);
+}
+
+// What the viewer shows for a titlecard the page doesn't
+function titlecardEntry(image: ImageFile, includedItems: { [key: string]: IncludedItem }): ViewerEntry {
+  const item = includedItems[image.item_tmdb_id];
+  const library = item?.media_item?.library_title;
+  return {
+    key: `titlecard-${image.id}`,
+    element: null,
+    image,
+    aspect: "titlecard",
+    itemTitle: item?.media_item?.title || item?.mediux_info?.title || "",
+    src: mediuxImageURL(image, "original", library),
+    thumb: () => resizedImage(mediuxImageURL(image, undefined, library), 640),
+    onDownload: item?.media_item?.rating_key ? () => void downloadToItem(image, includedItems) : undefined,
+    includedItems,
+  };
+}
+
+const ViewerGroupContext = createContext<{
+  register: (key: string, entry: React.RefObject<ViewerEntry | null>) => () => void;
+  open: (key: string) => void;
+} | null>(null);
+
+// ViewerGroup opens one viewer for the images in it, which goes to the image before or after.
+// Every titlecard of an episode the item has comes after the other images, as the page shows only some.
+function ViewerGroup({ images, children }: { images: ImageFile[]; children: React.ReactNode }) {
+  const entries = useRef(new Map<string, React.RefObject<ViewerEntry | null>>());
+  // The images in page order when the viewer opened, and which one it shows
+  const [viewer, setViewer] = useState<{ list: ViewerEntry[]; index: number; direction: number; thumb: string } | null>(
+    null
+  );
+
+  const group = useMemo(
+    () => ({
+      register: (key: string, entry: React.RefObject<ViewerEntry | null>) => {
+        entries.current.set(key, entry);
+        return () => {
+          entries.current.delete(key);
+        };
+      },
+      open: (key: string) => {
+        // The images that show on the page, in the order they're in
+        const onPage = [...entries.current.values()]
+          .map((entry) => entry.current)
+          .filter(
+            (entry): entry is ViewerEntry => !!entry?.element?.isConnected && entry.element.getClientRects().length > 0
+          )
+          .sort((a, b) => (a.element!.compareDocumentPosition(b.element!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+        const opened = onPage.find((entry) => entry.key === key);
+        if (!opened) return;
+
+        // Then all the titlecards, using the page's copy where it has one
+        const included = opened.includedItems;
+        const titlecards = included
+          ? images
+              .filter((image) => image.type === "titlecard" && hasTitlecardEpisode(image, included))
+              .sort(byLatestEpisode)
+              .map((image) => onPage.find((entry) => entry.image.id === image.id) ?? titlecardEntry(image, included))
+          : [];
+        const list = titlecards.length
+          ? [...onPage.filter((entry) => entry.image.type !== "titlecard"), ...titlecards]
+          : onPage;
+        const index = list.findIndex((entry) => entry.image.id === opened.image.id);
+        if (index < 0) return;
+        setViewer({ list, index, direction: 0, thumb: list[index].thumb() });
+      },
+    }),
+    [images]
+  );
+
+  const step = (by: number) =>
+    setViewer((prev) => {
+      if (!prev) return prev;
+      const index = prev.index + by;
+      if (index < 0 || index >= prev.list.length) return prev;
+      return { ...prev, index, direction: by, thumb: prev.list[index].thumb() };
+    });
+
+  // Loads the images either side, so stepping to them is quick
+  useEffect(() => {
+    if (!viewer) return;
+    for (const neighbor of [viewer.list[viewer.index - 1], viewer.list[viewer.index + 1]]) {
+      if (neighbor) new Image().src = neighbor.src;
+    }
+  }, [viewer]);
+
+  const current = viewer?.list[viewer.index];
+  return (
+    <ViewerGroupContext.Provider value={group}>
+      {children}
+      {viewer && current && (
+        <ImageViewer
+          image={current.image}
+          thumbSrc={viewer.thumb}
+          src={current.src}
+          aspect={current.aspect}
+          itemTitle={current.itemTitle}
+          onDownload={current.onDownload}
+          onClose={() => setViewer(null)}
+          position={{ index: viewer.index, total: viewer.list.length }}
+          direction={viewer.direction}
+          onPrevious={viewer.index > 0 ? () => step(-1) : undefined}
+          onNext={viewer.index < viewer.list.length - 1 ? () => step(1) : undefined}
+        />
+      )}
+    </ViewerGroupContext.Provider>
+  );
 }
 
 export function AssetImage({
@@ -122,8 +263,12 @@ export function AssetImage({
   const showImageName = useUserPreferencesStore((state) => state.showImageName);
   const singleItemSet = useContext(SingleItemSetContext);
 
-  // The image full screen with its details, opened by double clicking it
+  // The image full screen with its details, opened by double clicking it. In a set, the set's viewer opens instead.
   const [showViewer, setShowViewer] = useState(false);
+  const viewerGroup = useContext(ViewerGroupContext);
+  const viewerKey = useId();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const viewerEntry = useRef<ViewerEntry | null>(null);
   // The copy of the image the page shows, which the full screen image starts with
   const cardImageRef = useRef<HTMLImageElement>(null);
   const [viewerThumb, setViewerThumb] = useState("");
@@ -153,34 +298,18 @@ export function AssetImage({
 
   const handleDoubleClick = () => {
     if (imageType !== "mediux") return;
+    if (viewerGroup) {
+      viewerGroup.open(viewerKey);
+      return;
+    }
     setViewerThumb(cardImageRef.current?.currentSrc || resizedImage(imageSrc, 640));
     setShowViewer(true);
   };
 
   const handleDownloadClick = async () => {
     if (imageType !== "mediux") return;
-    if (!isMediuxImage(image)) return;
-    if (!includedItems?.[image.item_tmdb_id]?.media_item?.rating_key) return;
-
-    const downloadName = imageDownloadName(image, includedItems[image.item_tmdb_id].media_item.title);
-
-    toast.loading(`Downloading ${downloadName}...`, { id: "download", duration: 4000 });
-    try {
-      const resp = await downloadImageFileForMediaItem(
-        image,
-        includedItems[image.item_tmdb_id].media_item,
-        downloadName
-      );
-      if (resp.status === "error") {
-        throw new Error(resp.error?.message || "Unknown error");
-      }
-      toast.success(`Downloaded ${downloadName} successfully!`, { id: "download", duration: 4000 });
-    } catch (error) {
-      toast.error(`Failed to download ${downloadName}: ${error instanceof Error ? error.message : "Unknown error"}`, {
-        id: "download",
-        duration: 4000,
-      });
-    }
+    if (!isMediuxImage(image) || !includedItems) return;
+    await downloadToItem(image, includedItems);
   };
 
   const isMediuxImage = (img: AssetImageProps["image"]): img is ImageFile =>
@@ -253,6 +382,33 @@ export function AssetImage({
   );
 
   const canShowViewer = imageType === "mediux" && isMediuxImage(image) && !!includedItem;
+  // Double clicking opens the viewer for images of an item, not the collection's own
+  const opensViewer =
+    matchedToItem &&
+    imageType === "mediux" &&
+    !!includedItems &&
+    isMediuxImage(image) &&
+    !!includedItems[image.item_tmdb_id] &&
+    !image.type.startsWith("collection");
+
+  // What the set's viewer shows for this image, kept current
+  useEffect(() => {
+    viewerEntry.current =
+      opensViewer && canShowViewer
+        ? {
+            key: viewerKey,
+            element: frameRef.current,
+            image: image as ImageFile,
+            aspect,
+            itemTitle,
+            src: mediuxImageURL(image as ImageFile, "original", includedItem?.media_item?.library_title),
+            thumb: () => cardImageRef.current?.currentSrc || resizedImage(imageSrc, 640),
+            onDownload: itemInLibrary ? () => void handleDownloadClick() : undefined,
+            includedItems,
+          }
+        : null;
+  });
+  useEffect(() => viewerGroup?.register(viewerKey, viewerEntry), [viewerGroup, viewerKey]);
 
   return (
     <div className={className}>
@@ -264,16 +420,8 @@ export function AssetImage({
           getAspectRatioClass(aspect),
           frameClassName
         )}
-        onDoubleClick={
-          matchedToItem &&
-          imageType === "mediux" &&
-          includedItems &&
-          isMediuxImage(image) &&
-          includedItems[image.item_tmdb_id] &&
-          !image.type.startsWith("collection")
-            ? handleDoubleClick
-            : undefined
-        }
+        ref={frameRef}
+        onDoubleClick={opensViewer ? handleDoubleClick : undefined}
       >
         {imageContent}
       </div>
@@ -301,6 +449,28 @@ export function AssetImage({
       )}
     </div>
   );
+}
+
+// downloadToItem downloads the image to its item on the media server
+async function downloadToItem(image: ImageFile, includedItems: { [key: string]: IncludedItem }) {
+  const mediaItem = includedItems[image.item_tmdb_id]?.media_item;
+  if (!mediaItem?.rating_key) return;
+
+  const downloadName = imageDownloadName(image, mediaItem.title);
+
+  toast.loading(`Downloading ${downloadName}...`, { id: "download", duration: 4000 });
+  try {
+    const resp = await downloadImageFileForMediaItem(image, mediaItem, downloadName);
+    if (resp.status === "error") {
+      throw new Error(resp.error?.message || "Unknown error");
+    }
+    toast.success(`Downloaded ${downloadName} successfully!`, { id: "download", duration: 4000 });
+  } catch (error) {
+    toast.error(`Failed to download ${downloadName}: ${error instanceof Error ? error.message : "Unknown error"}`, {
+      id: "download",
+      duration: 4000,
+    });
+  }
 }
 
 // The image's name, like Alien · Poster, or S1 · E8 Titlecard · The episode's title
@@ -373,6 +543,13 @@ function imageDownloadName(image: ImageFile, itemTitle: string) {
   }
 }
 
+// The viewer's buttons to the image before and after, hidden at the ends
+const viewerArrowClass = (side: string) =>
+  cn(
+    "absolute top-1/2 z-10 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/15 transition hover:bg-black/80 disabled:pointer-events-none disabled:opacity-0",
+    side
+  );
+
 // ImageViewer is the image full screen, with its details and actions in a bar under it
 function ImageViewer({
   image,
@@ -382,6 +559,10 @@ function ImageViewer({
   itemTitle,
   onDownload,
   onClose,
+  position,
+  direction = 0,
+  onPrevious,
+  onNext,
 }: {
   image: ImageFile;
   thumbSrc: string; // Shown at once, as the page already has it
@@ -390,9 +571,28 @@ function ImageViewer({
   itemTitle: string;
   onDownload?: () => void;
   onClose: () => void;
+  position?: { index: number; total: number }; // Where the image is in its set
+  direction?: number; // Which way it stepped to this image, for the slide
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const [fullLoaded, setFullLoaded] = useState(false);
+  // The full image that has loaded, which takes the thumbnail's place
+  const [loadedSrc, setLoadedSrc] = useState("");
+  const fullLoaded = loadedSrc === src;
+  // Where a swipe started, and whether the last touch was a swipe, not a tap to close
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+
+  // The arrow keys go to the image before or after
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") onPrevious?.();
+      if (e.key === "ArrowRight") onNext?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onPrevious, onNext]);
 
   const episodeTitle = image.type === "titlecard" ? image.title : "";
   const modified = image.modified ? formatDateAndTime(image.modified) : "";
@@ -422,26 +622,86 @@ function ImageViewer({
         onDoubleClick={(e) => e.stopPropagation()}
       >
         {/* The image as big as fits, the thumbnail shown until the full one loads. Clicking around it closes. */}
-        <div className="relative flex min-h-0 flex-1 items-center justify-center px-10 py-8 sm:p-6" onClick={onClose}>
+        {/* Swiping goes to the image before or after */}
+        <div
+          className="relative flex min-h-0 flex-1 touch-pan-y items-center justify-center px-10 py-8 sm:px-16 sm:py-6"
+          onClick={() => {
+            if (swiped.current) swiped.current = false;
+            else onClose();
+          }}
+          onPointerDown={(e) => {
+            swipeStart.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            const start = swipeStart.current;
+            swipeStart.current = null;
+            if (!start) return;
+            const dx = e.clientX - start.x;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
+            swiped.current = true;
+            if (dx < 0) onNext?.();
+            else onPrevious?.();
+          }}
+        >
+          {/* Slides in from the side it came from */}
           <img
+            key={image.id}
             src={fullLoaded ? src : thumbSrc}
             alt={imageName(image, itemTitle)}
+            draggable={false}
             className={cn(
-              "max-h-full max-w-full rounded-md object-contain",
+              "max-h-full max-w-full rounded-md object-contain animate-in fade-in duration-200 motion-reduce:animate-none",
+              direction > 0 && "slide-in-from-right-8",
+              direction < 0 && "slide-in-from-left-8",
               // A logo shows on the window's own background, with no box around it
               aspect !== "logo" && "shadow-2xl"
             )}
             onClick={(e) => e.stopPropagation()}
           />
           {/* Loads the full image out of sight, then it takes the thumbnail's place */}
-          {!fullLoaded && <img src={src} alt="" className="hidden" onLoad={() => setFullLoaded(true)} />}
+          {!fullLoaded && <img key={src} src={src} alt="" className="hidden" onLoad={() => setLoadedSrc(src)} />}
+          {position && position.total > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous image"
+                disabled={!onPrevious}
+                className={viewerArrowClass("left-2 sm:left-4")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPrevious?.();
+                }}
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next image"
+                disabled={!onNext}
+                className={viewerArrowClass("right-2 sm:right-4")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNext?.();
+                }}
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Its details and actions */}
         <div className="flex flex-col gap-3 border-t border-white/10 bg-black/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="min-w-0">
-              <div className="text-xs font-medium uppercase tracking-wider text-white/60">{imageTypeLabel(image)}</div>
+              <div className="text-xs font-medium uppercase tracking-wider text-white/60">
+                {imageTypeLabel(image)}
+                {position && position.total > 1 && (
+                  <span className="ml-2 normal-case tracking-normal tabular-nums">
+                    {position.index + 1} of {position.total}
+                  </span>
+                )}
+              </div>
               <DialogTitle className="text-base font-semibold leading-tight sm:text-lg">
                 {[itemTitle, episodeTitle].filter(Boolean).join(" · ") || imageTypeLabel(image)}
               </DialogTitle>

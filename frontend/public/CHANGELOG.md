@@ -11,6 +11,7 @@
 - Updated the File, In Database and Collection section to have matching pills.
 - Redesigned the Download modal for desktop and mobile to show images being downloaded.
 - The collection download window matches the media item one.
+- The enlarged image view goes to the set's next and previous images with the arrows.
 
 ### Fixed
 
