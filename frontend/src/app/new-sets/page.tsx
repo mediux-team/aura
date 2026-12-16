@@ -282,7 +282,7 @@ function NewSetsPageContent() {
               onChange={(value) => apply(setFavoritesOnly)(value === "favorites")}
               anyLabel="Anyone"
             />
-            <div className="relative">
+            <div className="relative mt-2">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={creatorText}
