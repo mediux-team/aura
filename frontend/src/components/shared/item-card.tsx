@@ -292,7 +292,7 @@ export function ItemCard({
   return (
     <article
       className={cn(
-        "relative flex min-w-0 gap-3.5 rounded-xl border-b border-border px-1 py-3.5 transition-colors sm:-m-1.5 sm:flex-col sm:gap-2 sm:border-0 sm:p-1.5",
+        "group/card relative flex min-w-0 gap-3.5 rounded-xl border-b border-border px-1 py-3.5 transition-colors sm:-m-1.5 sm:flex-col sm:gap-2 sm:border-0 sm:p-1.5",
         onSelect && "cursor-pointer select-none hover:bg-secondary/40",
         selected && "bg-[var(--primary-dynamic)]/10 ring-2 ring-[var(--primary-dynamic)] max-sm:border-transparent"
       )}
@@ -318,8 +318,8 @@ export function ItemCard({
         </div>
       )}
 
-      {/* Poster */}
-      <div className="w-[112px] shrink-0 self-start overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 sm:w-full">
+      {/* Poster, lifting on hover like the other cards */}
+      <div className="w-[112px] shrink-0 self-start overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 sm:w-full sm:group-hover/card:-translate-y-1 sm:group-hover/card:ring-[var(--primary-dynamic)]/60">
         {poster}
       </div>
 

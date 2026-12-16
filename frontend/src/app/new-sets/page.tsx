@@ -26,7 +26,8 @@ import { useRefreshing } from "@/hooks/use-refreshing";
 import type { HomeNewSets, HomeNewSetsQuery, HomeNewSetsScope } from "@/types/home";
 
 const PER_PAGE = 48;
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8";
+const GRID =
+  "appear-in-turn grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8";
 
 type SetType = NonNullable<HomeNewSetsQuery["type"]>;
 type Sort = "newest" | "favorites";

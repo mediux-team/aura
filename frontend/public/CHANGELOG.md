@@ -12,6 +12,8 @@
 - Redesigned the Download modal for desktop and mobile to show images being downloaded.
 - The collection download window matches the media item one.
 - The enlarged image view goes to the set's next and previous images with the arrows.
+- Cards now appear one after another as a page loads.
+- Saved item posters lift when you hover them.
 
 ### Fixed
 

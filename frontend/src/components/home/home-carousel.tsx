@@ -54,7 +54,7 @@ export function CarouselArrows({ api }: { api: CarouselApi | undefined }) {
 export function HomeCarousel({ setApi, children }: { setApi: (api: CarouselApi) => void; children: React.ReactNode }) {
   return (
     <Carousel opts={{ align: "start", dragFree: true, slidesToScroll: "auto" }} setApi={setApi} className="w-full">
-      <CarouselContent className="mb-0 pt-1 pb-2">{children}</CarouselContent>
+      <CarouselContent className="appear-in-turn mb-0 pt-1 pb-2">{children}</CarouselContent>
     </Carousel>
   );
 }

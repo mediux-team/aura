@@ -234,7 +234,8 @@ export const ResponsiveGrid: React.FC<PropsWithChildren<ResponsiveGridProps>> = 
       )}
       <div
         className={cn(
-          "grid gap-1.5",
+          // The cards appear one after another
+          "appear-in-turn grid gap-1.5",
           ...columnClasses,
           // Item visibility classes - modified to allow infinite scrolling
           // Only apply visibility restrictions when maxItems is provided
