@@ -1,3 +1,4 @@
+import { isImageAvailable } from "@/helper/download-modal/image-availability";
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
@@ -17,7 +18,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import { ItemCardChips, type ItemCardSet, ItemCardSetLine, selectedTypesList } from "@/components/shared/item-card";
+import { ItemCardChips, type ItemCardSet, ItemCardSetLine, SELECTED_TYPE_LABELS } from "@/components/shared/item-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,8 +38,9 @@ import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBPosterSetDetail, DBSavedItem } from "@/types/database/db-poster-set";
-import type { SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
+
+const futureTypeHint = "Future type — this set has no matching image for this item yet.";
 
 export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCardSet[] {
   return poster_sets.map((set) => ({
@@ -47,7 +49,20 @@ export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCar
     setID: set.id,
     alignIDRight: true,
     title: set.title,
-    types: selectedTypesList([set.selected_types]),
+    types: SELECTED_TYPE_LABELS.filter(([type]) => set.selected_types?.[type]).map(([type, label]) => {
+      const available = set.images?.some((image) => isImageAvailable(image, type, media_item));
+      return {
+        key: type,
+        label: available ? (
+          label
+        ) : (
+          <span className="text-yellow-300" title={futureTypeHint}>
+            {label}
+            <span className="sr-only"> (future type)</span>
+          </span>
+        ),
+      };
+    }),
     href: setPageHref({
       id: set.id,
       type: set.type,
@@ -59,7 +74,6 @@ export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCar
 }
 
 export const refreshPosterSet = async ({
-  editSets,
   setEditSets,
   savedSet,
   setIsRefreshing,
@@ -67,7 +81,6 @@ export const refreshPosterSet = async ({
   setRefreshedSets,
   setRefreshedIncludedItems,
 }: {
-  editSets: EditSet[];
   setEditSets: React.Dispatch<React.SetStateAction<EditSet[]>>;
   savedSet: DBSavedItem;
   setIsRefreshing: (v: boolean) => void;
@@ -77,6 +90,8 @@ export const refreshPosterSet = async ({
 }) => {
   try {
     setIsRefreshing(true);
+    // Start each edit with the saved selections, including any future types.
+    setEditSets(savedSet.poster_sets.map((set) => ({ ...set, previousDateUpdated: set.date_updated })));
     setRefreshedSets([]);
     setRefreshedIncludedItems({});
 
@@ -85,7 +100,7 @@ export const refreshPosterSet = async ({
     let errorResponse: APIResponse<unknown> | null = null;
 
     await Promise.all(
-      editSets.map(async (set) => {
+      savedSet.poster_sets.map(async (set) => {
         if (set.id === "ignore") {
           return;
         }
@@ -180,34 +195,10 @@ export const refreshPosterSet = async ({
   }
 };
 
-// The badge for each type a saved item's sets download
-const TYPE_BADGES: [keyof SelectedTypes, string][] = [
-  ["poster", "Poster"],
-  ["backdrop", "Backdrop"],
-  ["logo", "Logo"],
-  ["square_art", "Square Art"],
-  ["thumb", "Thumb"],
-  ["season_poster", "Season Posters"],
-  ["season_backdrop", "Season Backdrops"],
-  ["titlecard", "Titlecard"],
-];
-
-// The name of each type in a saved set's Edit
-const TYPE_LABELS: Record<string, string> = {
-  poster: "Poster",
-  backdrop: "Backdrop",
-  logo: "Logo",
-  square_art: "Square Art",
-  thumb: "Thumb",
-  season_poster: "Season Posters",
-  season_backdrop: "Season Backdrops",
-  titlecard: "Titlecards",
-};
-
 export const renderTypeBadges = (savedSet: DBSavedItem) => {
   // A Download Queue entry with only collection images has no sets
   const badges: React.ReactNode[] = [];
-  for (const [type, label] of TYPE_BADGES) {
+  for (const [type, label] of SELECTED_TYPE_LABELS) {
     if ((savedSet.poster_sets ?? []).some((ps) => ps.selected_types?.[type] === true)) {
       badges.push(
         <Badge key={type} className="bg-primary text-primary-foreground">
@@ -396,27 +387,25 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
   refreshedIncludedItems,
 }) => {
   const mediuxSiteLink = useMediuxSiteLink();
-  // Replace the hard-coded array with dynamically generated list.
-  const renderEditTypeBadges = (editSet: (typeof editSets)[number], index: number) => {
+  const mediaItem = savedSet.media_item;
+
+  const renderEditTypeBadges = (editSet: EditSet, index: number) => {
     const images = editSet.images ?? [];
+    const savedTypes = savedSet.poster_sets.find((set) => set.id === editSet.id)?.selected_types;
 
-    // The types the set has, in the order they're shown. Specials are season 0 of the season images.
-    const availableTypes: string[] = TYPE_BADGES.map(([type]) => type).filter((type) =>
-      images.some((img) => img.type === type)
-    );
+    return SELECTED_TYPE_LABELS.map(([type, label]) => {
+      // Keep a saved future type visible after deselecting it so it can be reselected before saving.
+      if (!savedTypes?.[type] && !images.some((image) => image.type === type)) return null;
 
-    return availableTypes.map((type) => {
-      const isSelected = editSet.selected_types?.[type as keyof SelectedTypes] === true;
-
+      const isSelected = !!editSet.selected_types?.[type];
+      const isFuture = !images.some((image) => isImageAvailable(image, type, mediaItem));
       const isTypeDisabled =
         editSet.to_delete ||
         (!isSelected &&
           editSets.some(
             // A set marked for removal doesn't keep its types from the others
-            (item, j) => j !== index && !item.to_delete && item.selected_types?.[type as keyof SelectedTypes] === true
+            (item, j) => j !== index && !item.to_delete && item.selected_types?.[type]
           ));
-
-      const label = TYPE_LABELS[type] ?? type;
 
       const chip = (
         <button
@@ -427,7 +416,9 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
           className={cn(
             "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors",
             isSelected
-              ? "border-[var(--primary-dynamic)] bg-[var(--primary-dynamic)]/15 text-foreground"
+              ? isFuture
+                ? "border-yellow-400/40 bg-yellow-400/15 text-yellow-300"
+                : "border-[var(--primary-dynamic)] bg-[var(--primary-dynamic)]/15 text-foreground"
               : "border-border text-muted-foreground hover:text-foreground",
             isTypeDisabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
           )}
@@ -436,34 +427,32 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
             setEditSets((prev) =>
               prev.map((item, i) => {
                 if (i !== index) return item;
-                const key = type as keyof SelectedTypes;
                 return {
                   ...item,
-                  selected_types: { ...item.selected_types, [key]: !(item.selected_types?.[key] === true) },
+                  selected_types: { ...item.selected_types, [type]: !item.selected_types?.[type] },
                 };
               })
             );
           }}
         >
-          {isSelected && <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />}
+          {isSelected && (
+            <Check className={cn("h-3.5 w-3.5", !isFuture && "text-[var(--primary-dynamic)]")} strokeWidth={3} />
+          )}
           {label}
         </button>
       );
 
-      // A type another set downloads can't be picked here too
-      if (!isTypeDisabled || editSet.to_delete) return chip;
+      if (!isTypeDisabled && !isFuture) return chip;
       return (
         <Tooltip key={type}>
-          <TooltipTrigger asChild>
-            <span tabIndex={0}>{chip}</span>
-          </TooltipTrigger>
-          <TooltipContent>Another set already downloads {label.toLowerCase()}</TooltipContent>
+          <TooltipTrigger asChild>{isTypeDisabled ? <span tabIndex={0}>{chip}</span> : chip}</TooltipTrigger>
+          <TooltipContent>
+            {isTypeDisabled ? `Another set already has ${label.toLowerCase()} selected` : futureTypeHint}
+          </TooltipContent>
         </Tooltip>
       );
     });
   };
-
-  const mediaItem = savedSet.media_item;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>

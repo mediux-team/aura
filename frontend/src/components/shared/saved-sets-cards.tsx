@@ -16,6 +16,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import { ItemCard, type ItemCardIcon } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import {
+  type EditSet,
   SavedSetDeleteModal,
   SavedSetEditModal,
   onCloseSavedSetsEditDeleteModals,
@@ -133,13 +134,7 @@ const SavedSetsCard: React.FC<{
   const posterSets = useMemo(() => savedSet.poster_sets ?? [], [savedSet.poster_sets]);
   const normalizedSavedSet = useMemo(() => ({ ...savedSet, poster_sets: posterSets }), [savedSet, posterSets]);
 
-  // Initialize edit state from the poster sets array.
-  const [editSets, setEditSets] = useState(() =>
-    posterSets.map((set) => ({
-      ...set,
-      previousDateUpdated: set.date_updated,
-    }))
-  );
+  const [editSets, setEditSets] = useState<EditSet[]>([]);
 
   const [refreshedSets, setRefreshedSets] = useState<SetRef[]>([]);
   const [refreshedIncludedItems, setRefreshedIncludedItems] = useState<{ [tmdb_id: string]: IncludedItem }>({});
@@ -223,7 +218,6 @@ const SavedSetsCard: React.FC<{
               className="cursor-pointer"
               onClick={async () => {
                 await refreshPosterSet({
-                  editSets,
                   setEditSets,
                   savedSet: normalizedSavedSet,
                   setIsRefreshing,

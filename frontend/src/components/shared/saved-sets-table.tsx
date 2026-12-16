@@ -9,6 +9,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import { ItemCardIcons, ItemCardSetLine } from "@/components/shared/item-card";
 import { savedSetIcons } from "@/components/shared/saved-sets-cards";
 import {
+  type EditSet,
   SavedSetDeleteModal,
   SavedSetEditModal,
   onCloseSavedSetsEditDeleteModals,
@@ -56,13 +57,7 @@ const SavedSetsTableRow: React.FC<{
   const posterSets = useMemo(() => savedSet.poster_sets ?? [], [savedSet.poster_sets]);
   const normalizedSavedSet = useMemo(() => ({ ...savedSet, poster_sets: posterSets }), [savedSet, posterSets]);
 
-  // Initialize edit state from the poster sets array.
-  const [editSets, setEditSets] = useState(() =>
-    posterSets.map((set) => ({
-      ...set,
-      previousDateUpdated: set.date_updated,
-    }))
-  );
+  const [editSets, setEditSets] = useState<EditSet[]>([]);
 
   const [refreshedSets, setRefreshedSets] = useState<SetRef[]>([]);
   const [refreshedIncludedItems, setRefreshedIncludedItems] = useState<{ [tmdb_id: string]: IncludedItem }>({});
@@ -193,7 +188,6 @@ const SavedSetsTableRow: React.FC<{
                 className="cursor-pointer"
                 onClick={async () => {
                   await refreshPosterSet({
-                    editSets,
                     setEditSets,
                     savedSet: normalizedSavedSet,
                     setIsRefreshing,

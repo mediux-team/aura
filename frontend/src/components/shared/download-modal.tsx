@@ -1,4 +1,5 @@
 import type { CollectionItem } from "@/app/collections/page";
+import { availableImageCount } from "@/helper/download-modal/image-availability";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { formatImageTypeLabels } from "@/helper/format-image-type";
@@ -230,36 +231,6 @@ const queuedImageCount = (images: ImageFile[], types: string[], mediaItem: Media
         return false;
     }
   }).length;
-
-// availableImageCount is how many of the set's images of the type can be downloaded for the item now.
-// Season images and titlecards need the item's season or episode, when its seasons are loaded. Specials are season 0.
-const availableImageCount = (images: ImageFile[], type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, mediaItem: MediaItem) => {
-  const seasons = mediaItem.series?.seasons;
-  const hasSeason = (n?: number) => !seasons || seasons.some((season) => season.season_number === n);
-  const hasEpisode = (n?: number, e?: number) =>
-    !seasons ||
-    seasons.some((season) => season.season_number === n && season.episodes.some((ep) => ep.episode_number === e));
-  return images.filter((img) => {
-    if (typeof img.item_tmdb_id === "string" && img.item_tmdb_id.trim() && img.item_tmdb_id !== mediaItem.tmdb_id) {
-      return false;
-    }
-    switch (type) {
-      case "poster":
-      case "backdrop":
-      case "logo":
-      case "square_art":
-      case "thumb":
-        return img.type === type;
-      case "season_poster":
-      case "season_backdrop":
-        return img.type === type && hasSeason(img.season_number);
-      case "titlecard":
-        return img.type === "titlecard" && hasEpisode(img.season_number, img.episode_number);
-      default:
-        return false;
-    }
-  }).length;
-};
 
 // Unique key for a media item in the form
 // Some media servers (e.g. Silo) use the same rating key for an item in every library it is in,

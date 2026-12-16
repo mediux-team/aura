@@ -37,7 +37,8 @@ export interface ItemCardSet {
   alignIDRight?: boolean;
   href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
-  types?: string[]; // The image types selected from the set, under its line. Empty says none are selected.
+  // Plain labels or annotated types under the set. Empty says none are selected.
+  types?: (string | { key: string; label: React.ReactNode })[];
 }
 
 interface ItemCardProps {
@@ -67,21 +68,22 @@ const chipTones: Record<NonNullable<ItemCardChip["tone"]>, string> = {
   muted: "bg-secondary text-foreground/80",
 };
 
+export const SELECTED_TYPE_LABELS: [keyof SelectedTypes, string][] = [
+  ["poster", "Poster"],
+  ["backdrop", "Backdrop"],
+  ["logo", "Logo"],
+  ["square_art", "Square Art"],
+  ["thumb", "Thumb"],
+  ["season_poster", "Season Posters"],
+  ["season_backdrop", "Season Backdrops"],
+  ["titlecard", "Titlecards"],
+];
+
 // selectedTypesList is the image types the sets download, like Poster, Backdrop, Titlecards
-export const selectedTypesList = (types: SelectedTypes[], extra: string[] = []) => {
-  const has = (key: keyof SelectedTypes) => types.some((selected) => selected?.[key]);
-  return [
-    has("poster") && "Poster",
-    has("backdrop") && "Backdrop",
-    has("logo") && "Logo",
-    has("square_art") && "Square Art",
-    has("thumb") && "Thumb",
-    has("season_poster") && "Season Posters",
-    has("season_backdrop") && "Season Backdrops",
-    has("titlecard") && "Titlecards",
-    ...extra,
-  ].filter(Boolean) as string[];
-};
+export const selectedTypesList = (types: SelectedTypes[], extra: string[] = []) => [
+  ...SELECTED_TYPE_LABELS.filter(([key]) => types.some((selected) => selected?.[key])).map(([, label]) => label),
+  ...extra.filter(Boolean),
+];
 
 // ImageTypeLines shows the image types with the title's own images on one line, the season images and titlecards on the next
 export function ImageTypeLines({ types, className }: { types: string[]; className?: string }) {
@@ -211,7 +213,7 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
       {set.types.length > 0 ? (
         <div className="pl-6">
           <DotList
-            items={set.types.map((type) => ({ key: type, label: type }))}
+            items={set.types.map((type) => (typeof type === "string" ? { key: type, label: type } : type))}
             className="text-xs leading-relaxed text-muted-foreground"
           />
         </div>
