@@ -1,5 +1,5 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import { ChevronDown, User } from "lucide-react";
+import { ChevronDown, Clock, User } from "lucide-react";
 
 import React, { useState } from "react";
 import { Link } from "react-router";
@@ -213,13 +213,26 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
           className="text-xs leading-relaxed text-muted-foreground"
         />
       )}
+      {/* The clock stays with the first type, so a wrapped line starts at the left edge */}
       {futureTypes.length > 0 && (
-        <div className="flex min-w-0 gap-1 text-xs leading-relaxed text-muted-foreground/60">
-          <span className="shrink-0" title="The set has no image of these types for this item yet">
-            Future:
-          </span>
-          <DotList items={futureTypes.map((type) => ({ key: type, label: type }))} className="min-w-0 flex-1" />
-        </div>
+        <DotList
+          items={futureTypes.map((type, index) => ({
+            key: type,
+            label:
+              index === 0 ? (
+                <span className="inline-flex items-center gap-1">
+                  <span title="Future types, the set has no image of these for this item yet">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    <span className="sr-only">Future:</span>
+                  </span>
+                  {type}
+                </span>
+              ) : (
+                type
+              ),
+          }))}
+          className="text-xs leading-relaxed text-muted-foreground/60"
+        />
       )}
       {set.types.length === 0 && futureTypes.length === 0 && (
         <p className="text-xs leading-relaxed text-red-400">No selected types</p>
