@@ -14,18 +14,23 @@ import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { type DownloadWindowResult, SubmitDownloadWindow } from "@/services/downloads/window-submit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ArrowRightLeft,
   Check,
+  Clock,
   Database,
   DatabaseZap,
   Download,
   Info,
+  Layers,
   Loader,
   OctagonMinus,
   RefreshCcw,
+  Replace,
   TriangleAlert,
   User,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { z } from "zod";
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -355,6 +360,22 @@ export const typeChipClass = (checked: boolean, disabled: boolean) =>
   );
 
 // TypeChipIcon shows how a type's download went, or a check when it's selected
+// How another saved set has a type: already downloaded there, both waiting on it, or this set has it and takes it
+type OtherSetKind = "" | "shared" | "takes";
+
+// otherSetKind is how the other saved set has the type, isFuture when this set has no image of it yet either
+function otherSetKind(set: { image_types?: string[] }, assetType: string, isFuture: boolean): OtherSetKind {
+  const otherWaits = !!set.image_types && !set.image_types.includes(assetType);
+  return !otherWaits ? "" : isFuture ? "shared" : "takes";
+}
+
+// Each kind has its own icon and color, the same on the type chip and its line
+const otherSetStyles: Record<OtherSetKind, { Icon: LucideIcon; color: string }> = {
+  "": { Icon: TriangleAlert, color: "text-amber-300" },
+  shared: { Icon: Clock, color: "text-sky-300" },
+  takes: { Icon: ArrowRightLeft, color: "text-emerald-300" },
+};
+
 export function TypeChipIcon({ status, checked }: { status?: TaskStatus; checked: boolean }) {
   if (status === "completed") return <Check className="h-3.5 w-3.5 text-green-400" strokeWidth={3} />;
   if (status === "failed") return <X className="h-3.5 w-3.5 text-red-400" strokeWidth={3} />;
@@ -1103,7 +1124,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const downloadedSetForType = item.MediaItem?.db_saved_sets?.find(
       (set) => set.id !== item.Set.id && set.selected_types?.[assetType]
     );
-    const isDownloadedInAnotherSet = Boolean(downloadedSetForType);
+    const otherSet = downloadedSetForType
+      ? otherSetStyles[
+          otherSetKind(downloadedSetForType, assetType, getPossibleFutureAssetTypes(item).includes(assetType))
+        ]
+      : undefined;
 
     // Only the images that can be downloaded now, none for a possible future type
     const numberOfAssetType = availableImageCount(item.Set.images, assetType, item.MediaItem);
@@ -1155,7 +1180,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         {numberOfAssetType > 1 && (
           <span className="text-xs text-muted-foreground tabular-nums">{numberOfAssetType}</span>
         )}
-        {isDownloadedInAnotherSet && !status && <TriangleAlert className="h-3.5 w-3.5 text-amber-300" />}
+        {otherSet && !status && <otherSet.Icon className={cn("h-3.5 w-3.5", otherSet.color)} />}
       </button>
     );
   };
@@ -1308,14 +1333,13 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const downloadedElsewhere: {
       set: NonNullable<MediaItem["db_saved_sets"]>[number];
       labels: string[];
-      waiting: "" | "shared" | "takes"; // The other set has no image of the types yet: both wait, or this set has them and takes them
+      waiting: OtherSetKind; // The other set has no image of the types yet: both wait, or this set has them and takes them
     }[] = [];
     for (const assetType of [...existingAssetTypes, ...possibleFutureAssetTypes]) {
       const set = item.MediaItem?.db_saved_sets?.find((s) => s.id !== item.Set.id && s.selected_types?.[assetType]);
       if (!set) continue;
       const label = DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label ?? assetType;
-      const otherWaits = !!set.image_types && !set.image_types.includes(assetType);
-      const waiting = !otherWaits ? "" : possibleFutureAssetTypes.includes(assetType) ? "shared" : "takes";
+      const waiting = otherSetKind(set, assetType, possibleFutureAssetTypes.includes(assetType));
       const group = downloadedElsewhere.find((g) => g.set.id === set.id && g.waiting === waiting);
       if (group) group.labels.push(label);
       else downloadedElsewhere.push({ set, labels: [label], waiting });
@@ -1461,7 +1485,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       <Popover modal={true}>
                         <PopoverTrigger asChild>
                           <button type="button" className={cn(statusChipClass, "bg-amber-400/15 text-amber-300")}>
-                            <TriangleAlert className="h-3 w-3" />
+                            <Layers className="h-3 w-3" />
                             {isDuplicate.selectedType === "movie" ? "In the Movie Set" : "In the Collection Set"}
                           </button>
                         </PopoverTrigger>
@@ -1532,20 +1556,23 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
               {/* Types another saved set downloads */}
               {downloadedElsewhere.length > 0 && (
-                <div className="flex flex-col gap-1 text-xs text-amber-300">
-                  {downloadedElsewhere.map(({ set, labels, waiting }) => (
-                    <p key={`${set.id}-${waiting}`} className="flex items-start gap-1.5">
-                      <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {labels.join(", ")} {waiting ? "waiting in" : "already downloaded in"} set {set.id}
-                        {set.creator ? ` by ${set.creator}` : ""}
-                        {waiting === "shared" &&
-                          `. Pick ${labels.length === 1 ? "it" : "them"} here too and the first set to get one keeps it.`}
-                        {waiting === "takes" &&
-                          `. This set has ${labels.length === 1 ? "it" : "them"}, so saving moves ${labels.length === 1 ? "it" : "them"} here.`}
-                      </span>
-                    </p>
-                  ))}
+                <div className="flex flex-col gap-1 text-xs">
+                  {downloadedElsewhere.map(({ set, labels, waiting }) => {
+                    const { Icon, color } = otherSetStyles[waiting];
+                    return (
+                      <p key={`${set.id}-${waiting}`} className={cn("flex items-start gap-1.5", color)}>
+                        <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {labels.join(", ")} {waiting ? "waiting in" : "already downloaded in"} set {set.id}
+                          {set.creator ? ` by ${set.creator}` : ""}
+                          {waiting === "shared" &&
+                            `. Pick ${labels.length === 1 ? "it" : "them"} here too and the first set to get one keeps it.`}
+                          {waiting === "takes" &&
+                            `. This set has ${labels.length === 1 ? "it" : "them"}, so saving moves ${labels.length === 1 ? "it" : "them"} here.`}
+                        </span>
+                      </p>
+                    );
+                  })}
                 </div>
               )}
 
@@ -1553,7 +1580,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
               {standaloneInSpots.length > 0 && !field.value?.addToDBOnly && (
                 <div className="flex flex-col gap-2 rounded-lg border border-amber-300/40 bg-amber-300/5 p-3">
                   <p className="flex items-start gap-1.5 text-xs text-amber-300">
-                    <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
+                    <Replace className="mt-px h-3.5 w-3.5 shrink-0" />
                     <span>
                       Standalone {makePlural(standaloneInSpots.length, "image")} saved for{" "}
                       {formatImageTypeLabels(

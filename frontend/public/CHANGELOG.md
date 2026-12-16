@@ -1,3 +1,11 @@
+## [1.1.4] - 2026-12-16
+
+### Updated
+
+- The download window's notes under the image types each have their own icon and color.
+
+---
+
 ## [1.1.3] - 2026-12-16
 
 ### Added
