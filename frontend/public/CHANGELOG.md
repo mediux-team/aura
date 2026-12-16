@@ -3,6 +3,7 @@
 ### Updated
 
 - The download window's notes under the image types each have their own icon and color.
+- Change from "Download" to "Redownload" when a set has been saved already.
 
 ---
 

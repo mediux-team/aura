@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { availableImageCount, isImageAvailable } from "@/helper/download-modal/image-availability";
+import { allSavedWithSet } from "@/helper/download-modal/set-to-form-item";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { formatImageTypeLabels } from "@/helper/format-image-type";
@@ -694,17 +695,18 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
   useEffect(() => {
     // If all the form items are set to "Add to Database Only", change button text
-    if (Object.values(watchSelectedOptions).every((option) => option.addToDBOnly || option.types?.length === 0)) {
-      setButtonTexts((prev) => ({
-        ...prev,
-        download: "Add to Database",
-      }));
-    } else {
-      setButtonTexts((prev) => ({
-        ...prev,
-        download: "Download",
-      }));
+    let download = "Add to Database";
+    if (!Object.values(watchSelectedOptions).every((option) => option.addToDBOnly || option.types?.length === 0)) {
+      // The items to download are all saved with this set
+      const downloading = allFormItems.filter((item) => {
+        const option = watchSelectedOptions[getItemFormKey(item.MediaItem)];
+        return option && !option.addToDBOnly && (option.types?.length ?? 0) > 0;
+      });
+      download = allSavedWithSet(downloading) ? "Redownload" : "Download";
     }
+    setButtonTexts((prev) => (prev.download === download ? prev : { ...prev, download }));
+    // Only when the selections change, so a download that marks the items saved keeps its text
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchSelectedOptions]);
 
   // The window's items, which stay the same when a download marks an item saved
@@ -2267,9 +2269,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
                             return (
                               <>
-                                {buttonTexts.download === "Download" ||
-                                buttonTexts.download === "Download Again" ||
-                                buttonTexts.download === "Retry Download" ? (
+                                {buttonTexts.download === "Redownload" ? (
+                                  <RefreshCcw className="h-4 w-4" />
+                                ) : buttonTexts.download === "Download" ||
+                                  buttonTexts.download === "Download Again" ||
+                                  buttonTexts.download === "Retry Download" ? (
                                   <Download className="h-4 w-4" />
                                 ) : buttonTexts.download === "Add to Database" ? (
                                   <DatabaseZap className="h-4 w-4" />

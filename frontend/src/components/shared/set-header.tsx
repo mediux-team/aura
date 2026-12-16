@@ -1,7 +1,7 @@
-import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
+import { allSavedWithSet, setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
 import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
-import { CalendarDays, Download, ExternalLink, Tag, User } from "lucide-react";
+import { CalendarDays, Download, ExternalLink, RefreshCcw, Tag, User } from "lucide-react";
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -100,6 +100,8 @@ export function SetHeader({
     return urls;
   }, [poster, backdropURL, includedItems]);
   useImageTheme(themeImages, poster ? includedItems[poster.item_tmdb_id]?.mediux_info?.accent_color : undefined);
+
+  const formItems = useMemo(() => setRefsToFormItems(posterSets, includedItems), [posterSets, includedItems]);
 
   // The set's logo, shown in place of the title once it loads
   const logo = useMemo(
@@ -229,11 +231,11 @@ export function SetHeader({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <DownloadModal
                 baseSetInfo={baseSetInfo}
-                formItems={setRefsToFormItems(posterSets, includedItems)}
+                formItems={formItems}
                 trigger={
                   <Button className="h-10 gap-2 bg-[var(--primary-dynamic)] px-4 font-semibold text-primary-foreground hover:bg-[var(--primary-dynamic)]/90 cursor-pointer max-sm:flex-1">
-                    <Download className="h-4 w-4" />
-                    Download
+                    {allSavedWithSet(formItems) ? <RefreshCcw className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+                    {allSavedWithSet(formItems) ? "Redownload" : "Download"}
                   </Button>
                 }
               />

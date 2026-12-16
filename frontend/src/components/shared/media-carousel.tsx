@@ -3,7 +3,7 @@ import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-t
 import { collectionImageName, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { setPageHref } from "@/helper/set-page-href";
-import { Check, Download, FolderPlus, User } from "lucide-react";
+import { Check, Download, FolderPlus, RefreshCcw, User } from "lucide-react";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -351,8 +351,8 @@ export function MediaCarousel({
                   tileCard && "sm:flex-1"
                 )}
               >
-                <Download className="h-4 w-4" />
-                Download
+                {isSavedSet ? <RefreshCcw className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+                {isSavedSet ? "Redownload" : "Download"}
               </Button>
             }
           />

@@ -22,6 +22,10 @@ const releasedAt = (item: FormItemDisplay) => item.MediaItem.released_at || item
 
 // sortFormItems puts the item the page is for first, then the same item in other libraries,
 // then the rest newest first. Without a current item, every item is newest first.
+// allSavedWithSet is whether every item is saved with its set, so downloading is a redownload
+export const allSavedWithSet = (items: FormItemDisplay[]): boolean =>
+  items.length > 0 && items.every((item) => item.MediaItem?.db_saved_sets?.some((s) => s.id === item.Set.id));
+
 export const sortFormItems = (items: FormItemDisplay[], current?: MediaItem): FormItemDisplay[] => {
   const rank = (item: FormItemDisplay) => {
     if (!current) return 2;
