@@ -21,8 +21,8 @@ import { CollectionItemDetails } from "@/components/shared/collection-item-detai
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { CollectionItemFilter } from "@/components/shared/filter-collection-item-sets";
-import Loader from "@/components/shared/loader";
 import { NoSetsMessage } from "@/components/shared/no-sets-message";
+import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
@@ -323,8 +323,8 @@ export default function CollectionItemPage() {
 
   if (responseLoading) {
     return (
-      <div className={cn("mt-4 flex flex-col items-center", hasError ? "hidden" : "block")}>
-        <Loader message={loadingMessage} />
+      <div className={cn("mt-4 p-4 lg:p-6", hasError ? "hidden" : "block")}>
+        <SetCardSkeletons message={loadingMessage} />
       </div>
     );
   }
@@ -363,8 +363,8 @@ export default function CollectionItemPage() {
 
           {/* Loading and Error States */}
           {isLoading && (
-            <div className={cn("mt-4 flex flex-col items-center", hasError ? "hidden" : "block")}>
-              <Loader message={loadingMessage} />
+            <div className={cn("mt-4", hasError ? "hidden" : "block")}>
+              <SetCardSkeletons message={loadingMessage} />
             </div>
           )}
           {hasError && error && <ErrorMessage error={error} />}

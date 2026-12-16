@@ -7,6 +7,7 @@ import { useParams, useSearchParams } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
+import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { SetHeader } from "@/components/shared/set-header";
 import { SetImages } from "@/components/shared/set-images";
 
@@ -138,7 +139,14 @@ const SetPageContent = () => {
         </div>
       );
     }
-    return <Loader className="mt-10" message={loading ? "Loading the set..." : "Set not found"} />;
+    if (loading) {
+      return (
+        <div className="p-4 pb-10 lg:p-6">
+          <SetCardSkeletons count={1} message="Loading the set..." />
+        </div>
+      );
+    }
+    return <Loader className="mt-10" message="Set not found" />;
   }
 
   // The included items with their seasons and episodes, once they've loaded

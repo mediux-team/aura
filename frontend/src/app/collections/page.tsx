@@ -9,8 +9,8 @@ import { CollectionSuggestionsModal } from "@/components/shared/collection-sugge
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCollections } from "@/components/shared/filter-collections";
-import Loader from "@/components/shared/loader";
 import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
+import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-card-skeleton";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Button } from "@/components/ui/button";
@@ -299,7 +299,9 @@ export default function CollectionsPage() {
           <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
         </div>
       ) : (
-        <Loader className="mt-20" message="Loading Collection Items" />
+        <div className="mt-6 w-full px-4 sm:px-10">
+          <HomeMediaItemCardSkeletonGrid />
+        </div>
       )}
     </div>
   );

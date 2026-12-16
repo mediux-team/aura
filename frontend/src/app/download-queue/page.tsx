@@ -17,8 +17,8 @@ import DownloadEntryCard from "@/components/shared/download-entry";
 import { DownloadQueueProgressPanel } from "@/components/shared/download-queue-progress";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
-import Loader from "@/components/shared/loader";
 import { MovingCards } from "@/components/shared/moving-cards";
+import { ItemCardSkeletonGrid } from "@/components/shared/page-skeletons";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -380,7 +380,7 @@ const DownloadQueuePage: React.FC = () => {
 
         <TabsContent value="queue" className="w-full">
           {queueLoading ? (
-            <Loader className="mt-10" message="Loading download queue entries..." />
+            <ItemCardSkeletonGrid className="mt-4" count={8} />
           ) : queueError ? (
             <div className="flex flex-col items-center p-6 gap-4">
               <ErrorMessage error={queueError} />
@@ -460,7 +460,7 @@ const DownloadQueuePage: React.FC = () => {
 
         <TabsContent value="history" className="w-full">
           {historyLoading ? (
-            <Loader className="mt-10" message="Loading failed downloads..." />
+            <ItemCardSkeletonGrid className="mt-4" count={8} />
           ) : historyError ? (
             <div className="flex flex-col items-center p-6 gap-4">
               <ErrorMessage error={historyError} />

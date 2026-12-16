@@ -10,7 +10,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
-import Loader from "@/components/shared/loader";
+import { ItemCardSkeletonGrid } from "@/components/shared/page-skeletons";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Button } from "@/components/ui/button";
 import {
@@ -106,7 +106,7 @@ export function SavedStandalone() {
   };
 
   if (error) return <ErrorMessage error={error} />;
-  if (!assets) return <Loader message="Loading saved standalone images..." />;
+  if (!assets) return <ItemCardSkeletonGrid />;
   if (items.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">

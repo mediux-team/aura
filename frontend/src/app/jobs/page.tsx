@@ -14,7 +14,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ConfigSaveStatus } from "@/components/settings-onboarding/ConfigSaveStatus";
 import { ErrorMessage } from "@/components/shared/error-message";
-import Loader from "@/components/shared/loader";
+import { JobCardsSkeleton } from "@/components/shared/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -410,7 +410,7 @@ export default function JobsPage() {
       </div>
 
       {loading && jobs.length === 0 ? (
-        <Loader />
+        <JobCardsSkeleton />
       ) : error ? (
         <ErrorMessage error={error} />
       ) : jobs.length === 0 ? (

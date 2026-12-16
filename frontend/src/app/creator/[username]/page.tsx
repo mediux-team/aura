@@ -19,8 +19,8 @@ import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
-import Loader from "@/components/shared/loader";
 import { MediuxLink } from "@/components/shared/mediux-link";
+import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
@@ -284,8 +284,8 @@ export default function CreatorPage() {
 
       {/* First load, while the sets are fetched from MediUX */}
       {!data && !error && (
-        <div className="flex justify-center mt-4">
-          <Loader message={`Loading sets for ${username}`} />
+        <div className="mt-4">
+          <SetCardSkeletons message={`Loading sets for ${username}`} />
         </div>
       )}
 
@@ -373,8 +373,8 @@ export default function CreatorPage() {
           </div>
 
           {!libraryLoaded ? (
-            <div className="flex justify-center mt-4">
-              <Loader message={library ? `Matching sets to ${library}` : `Loading sets for ${username}`} />
+            <div className="mt-4">
+              <SetCardSkeletons message={library ? `Matching sets to ${library}` : `Loading sets for ${username}`} />
             </div>
           ) : !libraryHasSets ? (
             <div className="flex justify-center mt-8">

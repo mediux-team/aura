@@ -8,7 +8,7 @@ import { Link } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import Loader from "@/components/shared/loader";
+import { StatisticsSkeleton } from "@/components/shared/page-skeletons";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { DownloadsChart, type DownloadsMetric, GrowthChart, HistoryChart } from "@/components/statistics/charts";
@@ -174,7 +174,7 @@ export default function StatisticsPage() {
       </div>
 
       {error && <ErrorMessage error={error} />}
-      {!stats && loading && <Loader />}
+      {!stats && loading && <StatisticsSkeleton />}
 
       {stats && (
         <>

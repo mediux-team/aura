@@ -32,6 +32,7 @@ import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
 import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
 import { NoSetsMessage } from "@/components/shared/no-sets-message";
+import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
@@ -790,8 +791,8 @@ const MediaItemPage = () => {
 
           {/* Loading and Error States */}
           {isLoading && (
-            <div className={cn("mt-4 flex flex-col items-center", hasError ? "hidden" : "block")}>
-              <Loader message={loadingMessage} />
+            <div className={cn("mt-4", hasError ? "hidden" : "block")}>
+              <SetCardSkeletons message={loadingMessage} />
             </div>
           )}
           {hasError && error && <ErrorMessage error={error} />}

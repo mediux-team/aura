@@ -87,6 +87,21 @@ function SectionHeader({
 }
 
 // The Dashboard: the numbers, new sets for your items, what was added lately, and what was downloaded lately
+// The placeholder for a carousel of cards while it loads, a poster and title lines for each
+function CarouselSkeleton() {
+  return (
+    <div className="flex gap-2 overflow-hidden" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="flex w-1/2 shrink-0 flex-col gap-2 sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8">
+          <Skeleton className="aspect-[2/3] w-full rounded-xl" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   // The last results are shown right away, and replaced as each request comes back
   const home = useHomeDataStore((state) => state.home);
@@ -325,14 +340,7 @@ export default function DashboardPage() {
                 <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
               </div>
             ) : (
-              <div className="flex gap-2 overflow-hidden">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton
-                    key={i}
-                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
-                  />
-                ))}
-              </div>
+              <CarouselSkeleton />
             )}
           </section>
         )}
@@ -367,14 +375,7 @@ export default function DashboardPage() {
             ) : recommendedSets ? (
               <HomeRecommendedSets recommendedSets={recommendedSets} setApi={setRecommendedApi} />
             ) : (
-              <div className="flex gap-2 overflow-hidden">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton
-                    key={i}
-                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
-                  />
-                ))}
-              </div>
+              <CarouselSkeleton />
             )}
           </section>
         )}
@@ -396,14 +397,7 @@ export default function DashboardPage() {
             {home ? (
               <HomeRecentlyAdded recentlyAdded={home.recently_added} setApi={setRecentApi} />
             ) : (
-              <div className="flex gap-2 overflow-hidden">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton
-                    key={i}
-                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
-                  />
-                ))}
-              </div>
+              <CarouselSkeleton />
             )}
           </section>
         )}

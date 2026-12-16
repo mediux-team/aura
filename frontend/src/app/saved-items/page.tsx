@@ -34,7 +34,7 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { SegmentedControl } from "@/components/shared/filter-panel";
 import { FilterSavedSets } from "@/components/shared/filter-saved-sets";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
-import Loader from "@/components/shared/loader";
+import { ItemCardSkeletonGrid } from "@/components/shared/page-skeletons";
 import { RecheckResults } from "@/components/shared/recheck-results";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -373,7 +373,7 @@ const SavedSetsPage: React.FC = () => {
   }, [bulkTask, fetchSavedSets]);
 
   if (loading && !refreshing && !loadedOnce) {
-    return <Loader className="mt-10" message="Loading saved sets..." />;
+    return <ItemCardSkeletonGrid className="w-full px-4 pt-24 pb-4 sm:px-10" />;
   }
 
   if (error) {
