@@ -19,7 +19,7 @@ import {
   Delete,
   Edit,
   FileText,
-  LayoutGrid,
+  Library,
   MoreHorizontal,
   RefreshCcw,
   RefreshCwOff,
@@ -303,7 +303,7 @@ export function SavedCollections() {
   if (collections.length === 0) {
     return (
       <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 text-center">
-        <LayoutGrid className="h-10 w-10 text-muted-foreground" />
+        <Library className="h-10 w-10 text-muted-foreground" />
         <p className="text-lg font-medium">No saved collections yet</p>
         <p className="text-sm text-muted-foreground">
           Download a collection set&apos;s poster or backdrop, and the collection will appear here.

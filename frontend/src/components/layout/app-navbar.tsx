@@ -10,7 +10,7 @@ import {
   FileCog as FileCogIcon,
   FlaskConical,
   LayoutDashboard,
-  LayoutGrid,
+  Library,
   ListOrdered,
   LogOutIcon,
   Logs,
@@ -381,7 +381,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     {
       href: "/collections",
       label: "Collections",
-      icon: LayoutGrid,
+      icon: Library,
       active: pathName.startsWith("/collections") || isCollectionItemPage,
     },
     {
