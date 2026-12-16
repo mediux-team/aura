@@ -141,7 +141,7 @@ var jobDefinitions = []jobDefinition{
 		Key:         JobKeyUpgradeSavedSets,
 		Name:        "Upgrade Saved Sets",
 		LogName:     "Upgrade Saved Sets",
-		Description: "When Automatically Upgrade Sets is on in User Preferences, replaces saved sets with a set from a higher ranked favorite creator. Sets with Auto Upgrade off are kept.",
+		Description: "When Automatically Upgrade Sets is on in User Preferences, replaces saved sets with a set from a higher ranked favorite creator. An image type your saved sets only wait on, with no image of it yet, is filled from any favorite creator's set that has it. Sets with Auto Upgrade off are kept.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.UpgradeSavedSets },
 		Default:     config.JobDefaults.UpgradeSavedSets,
 		Start:       StartUpgradeSavedSetsJob,

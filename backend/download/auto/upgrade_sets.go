@@ -48,7 +48,7 @@ func UpgradeSavedSets(ctx context.Context) (result UpgradeSavedSetsResult, Err l
 }
 
 // UpgradeSets moves the image types of saved sets to a set from a higher ranked favorite creator, for the items given or every saved item.
-// Any favorite creator ranks above a creator who isn't one. Each image type moves on its own, to the best ranked creator with a set
+// Any favorite creator ranks above a creator who isn't one, and a type the saved sets only wait on ranks last. Each image type moves on its own, to the best ranked creator with a set
 // that has it, so the types a creator doesn't have stay with the saved set. A set with Auto Upgrade off keeps its types.
 // The Download Defaults the item doesn't have yet are added too. The new sets have Auto Download on.
 // Saving them clears the types on the other sets, and a set with no types left is removed. source is what started it.
@@ -194,18 +194,33 @@ func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites
 }
 
 // upgradeItemTypes returns the sets to save for the image types that a higher ranked favorite creator has, in each type's own order.
+// A type the saved sets only wait on, with no image of it yet, ranks last like a Download Default the item doesn't have.
 // A set that's already saved keeps its other types.
 func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, order models.FavoriteOrder, favorites []string,
 	setsByRank []map[string][]models.SetRef) []models.DBPosterSetDetail {
-	// The creator rank of each type the item has, the set that has it, and the types of sets with Auto Upgrade off
+	// The creator rank of each type the item has an image of, the set that has it, the sets waiting on each type,
+	// and the types of sets with Auto Upgrade off
 	heldRank := map[string]int{}
 	heldBy := map[string]int{}
+	waitingOn := map[string][]int{}
 	kept := map[string]bool{}
 	for i, set := range item.PosterSets {
+		hasImages := setImageTypes(item.MediaItem, set.PosterSet)
 		for _, imageType := range typeNames(set.SelectedTypes) {
-			heldRank[imageType] = order.Rank(imageType, set.Creator)
-			heldBy[imageType] = i
 			kept[imageType] = kept[imageType] || set.NoAutoUpgrade
+			if hasImages.Has(imageType) {
+				heldRank[imageType] = order.Rank(imageType, set.Creator)
+				heldBy[imageType] = i
+			} else {
+				waitingOn[imageType] = append(waitingOn[imageType], i)
+			}
+		}
+	}
+
+	// A type only waited on ranks last, so any favorite creator's set with an image of it fills it
+	for imageType := range waitingOn {
+		if _, held := heldRank[imageType]; !held {
+			heldRank[imageType] = order.Rank(imageType, "")
 		}
 	}
 
@@ -243,15 +258,26 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, or
 		}
 		upgrades[i].SelectedTypes = selectedTypes(append(typeNames(upgrades[i].SelectedTypes), imageType))
 
-		// Why the set got the type, for the notification
+		// Why the set got the type, for the notification. A type only waited on is added, as the item had no image of it.
 		reason := models.TypeUpgrade{Type: imageType}
-		if from, had := heldBy[imageType]; had {
+		from, had := heldBy[imageType]
+		if had {
 			reason.FromCreator = item.PosterSets[from].Creator
 			reason.FromFavorite = rank < order.Rank(imageType, "")
 			_, reason.TypeList = order.ByType[imageType]
-			moved[from] = append(moved[from], imageType)
-			if len(moved[from]) == len(typeNames(item.PosterSets[from].SelectedTypes)) && item.PosterSets[from].ID != best.ID {
-				upgrades[i].RemovedSets = append(upgrades[i].RemovedSets, reason.FromCreator)
+		}
+		// Saving the set clears the type on the sets that had it or waited on it, a set with no types left is removed
+		losers := waitingOn[imageType]
+		if had {
+			losers = append([]int{from}, losers...)
+		}
+		for _, loser := range losers {
+			if item.PosterSets[loser].ID == best.ID {
+				continue
+			}
+			moved[loser] = append(moved[loser], imageType)
+			if len(moved[loser]) == len(typeNames(item.PosterSets[loser].SelectedTypes)) {
+				upgrades[i].RemovedSets = append(upgrades[i].RemovedSets, item.PosterSets[loser].Creator)
 			}
 		}
 		upgrades[i].Upgrades = append(upgrades[i].Upgrades, reason)

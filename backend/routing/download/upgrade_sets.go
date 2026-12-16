@@ -14,7 +14,7 @@ type UpgradeSets_Request struct {
 
 // UpgradeSets godoc
 // @Summary      Upgrade Saved Sets
-// @Description  Replaces saved sets with a set from a higher ranked favorite creator, for the items given or every saved item. Runs even when Automatically Upgrade Sets is off. Sets with Auto Upgrade off are kept. The new sets are added to the Download Queue.
+// @Description  Replaces saved sets with a set from a higher ranked favorite creator, for the items given or every saved item. Runs even when Automatically Upgrade Sets is off. A type the saved sets only wait on, with no image of it yet, is filled from any favorite creator's set that has it. Sets with Auto Upgrade off are kept. The new sets are added to the Download Queue.
 // @Tags         Download
 // @Accept       json
 // @Produce      json

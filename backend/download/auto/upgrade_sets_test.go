@@ -87,12 +87,23 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	return &queued
 }
 
+// savedSet is a saved set with a saved image of each type it selects
 func savedSet(id, creator, setType string, keep bool, types models.SelectedTypes) models.DBPosterSetDetail {
-	return models.DBPosterSetDetail{
+	return waitingSet(id, creator, setType, keep, types, models.SelectedTypes{})
+}
+
+// waitingSet is a saved set with images of the types it has, that also selects the types it waits on
+func waitingSet(id, creator, setType string, keep bool, has, waits models.SelectedTypes) models.DBPosterSetDetail {
+	set := models.DBPosterSetDetail{
 		PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Creator: creator, Type: setType}},
-		SelectedTypes: types,
+		SelectedTypes: has.Or(waits),
 		NoAutoUpgrade: keep,
 	}
+	// Saved images don't say their item
+	for _, imageType := range has.Names() {
+		set.Images = append(set.Images, models.ImageFile{ID: id + "-saved-" + imageType, Type: imageType})
+	}
+	return set
 }
 
 func savedItem(tmdbID, itemType string, sets ...models.DBPosterSetDetail) models.DBSavedItem {
@@ -555,5 +566,66 @@ func TestUpgradeSavedSetsMovesTheLogo(t *testing.T) {
 	got := queuedByID(*queued)
 	if len(got["20"].PosterSets) != 1 || got["20"].PosterSets[0].ID != "first-20" || got["20"].PosterSets[0].SelectedTypes != (models.SelectedTypes{Poster: true, Logo: true}) {
 		t.Fatalf("queued = %+v", *queued)
+	}
+}
+
+// A type the best favorite's saved set only waits on goes to a lower ranked favorite's set that has an image of it
+func TestUpgradeSavedSetsFillsWaitingTypes(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	secondMovie := withImages(testSet("second-1", "second", "movie", 0, day, "1"), "1", "poster", "backdrop")
+	creatorSets := map[string]models.CreatorSetsResponse{"second": {MovieSets: []models.SetRef{secondMovie}}}
+	// The best favorite's set has a poster and waits on a backdrop
+	saved := []models.DBSavedItem{savedItem("1", "movie",
+		waitingSet("first-1", "first", "movie", false, models.SelectedTypes{Poster: true}, models.SelectedTypes{Backdrop: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := queuedByID(*queued)["1"]
+	if len(got.PosterSets) != 1 {
+		t.Fatalf("queued = %+v", *queued)
+	}
+	set := got.PosterSets[0]
+	// Only the backdrop moves, the best favorite keeps its poster, and the notification says it was added
+	if set.ID != "second-1" || set.SelectedTypes != (models.SelectedTypes{Backdrop: true}) || len(set.RemovedSets) != 0 ||
+		!slices.Equal(set.Upgrades, []models.TypeUpgrade{{Type: "backdrop"}}) {
+		t.Errorf("upgrade = %+v", set)
+	}
+
+	// Once the best favorite adds a backdrop, a lower ranked favorite doesn't take it
+	saved = []models.DBSavedItem{savedItem("1", "movie", savedSet("first-1", "first", "movie", false, models.SelectedTypes{Poster: true, Backdrop: true}))}
+	*queued = nil
+	if result, _ := UpgradeSavedSets(testContext()); result.Upgraded != 0 {
+		t.Errorf("nothing should change, queued %+v", *queued)
+	}
+
+	// A set with Auto Upgrade off keeps waiting
+	saved = []models.DBSavedItem{savedItem("1", "movie",
+		waitingSet("first-1", "first", "movie", true, models.SelectedTypes{Poster: true}, models.SelectedTypes{Backdrop: true}))}
+	*queued = nil
+	if result, _ := UpgradeSavedSets(testContext()); result.Upgraded != 0 {
+		t.Errorf("a kept set changed, queued %+v", *queued)
+	}
+}
+
+// Sets that only wait on the type lose it, and one left with no types is removed
+func TestUpgradeSavedSetsRemovesSetsOnlyWaiting(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	secondShow := withImages(testSet("second-10", "second", "show", 0, day, "10"), "10", "titlecard")
+	creatorSets := map[string]models.CreatorSetsResponse{"second": {ShowSets: []models.SetRef{secondShow}}}
+	saved := []models.DBSavedItem{savedItem("10", "show",
+		waitingSet("first-10", "first", "show", false, models.SelectedTypes{Poster: true, Backdrop: true}, models.SelectedTypes{Titlecard: true}),
+		// Its other types went to other sets, only the titlecards it waits on are left
+		waitingSet("other-10", "someone", "show", false, models.SelectedTypes{}, models.SelectedTypes{Titlecard: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := queuedByID(*queued)["10"]
+	if len(got.PosterSets) != 1 || got.PosterSets[0].SelectedTypes != (models.SelectedTypes{Titlecard: true}) ||
+		!slices.Equal(got.PosterSets[0].RemovedSets, []string{"someone"}) {
+		t.Errorf("queued = %+v", *queued)
 	}
 }

@@ -5,6 +5,10 @@
 - Added a new "Recommended Set" to the Dashboard page that will show you sets that have image types your Saved Sets are waiting on.
 - Added a new "Recommended Sets" page that shows the same info as above, but with pagination and filters.
 
+### Updated
+
+- Upgrade fills an image type your saved sets are still waiting on from any favorite creator's set that has it
+
 ---
 
 ## [1.1.2] - 2026-12-15

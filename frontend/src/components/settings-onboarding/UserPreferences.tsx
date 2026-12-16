@@ -235,7 +235,7 @@ export function UserPreferencesCard() {
         <PreferenceSwitch
           label="Auto Upgrade"
           description="Automatically upgrade sets to a higher ranked favorite creator."
-          help="A higher ranked favorite creator can replace the set's images later, while Automatically Upgrade Sets is on."
+          help="A higher ranked favorite creator can replace the set's images later, while Automatically Upgrade Sets is on. An image type your saved sets are still waiting on is filled from any favorite creator's set that has it."
           checked={defaultAutoUpgrade}
           onCheckedChange={setDefaultAutoUpgrade}
         />
