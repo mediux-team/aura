@@ -4,6 +4,9 @@
 
 - Added the creator avatar and favorite rank to the Saved Sets popover in the Download modal.
 - Added a count up animation to the Statistics page.
+- Downloads show a progress ring on the Queue icon.
+- The Download Queue moves smoothly as downloads finish or you move one to the top.
+- The enlarged image view goes to the set's next and previous images with the arrows.
 
 ### Updated
 
@@ -12,11 +15,8 @@
 - Updated the File, In Database and Collection section to have matching pills.
 - Redesigned the Download modal for desktop and mobile to show images being downloaded.
 - The collection download window matches the media item one.
-- The enlarged image view goes to the set's next and previous images with the arrows.
 - Cards now appear one after another as a page loads.
 - Saved item posters lift when you hover them.
-- Downloads show a progress ring on the Queue icon.
-- The Download Queue moves smoothly as downloads finish or you move one to the top.
 
 ### Fixed
 
