@@ -305,3 +305,53 @@ func TestRecentlyAdded(t *testing.T) {
 		t.Errorf("items = %+v", items)
 	}
 }
+
+// A saved set MediUX updated after it was last downloaded is in Your Items, one downloaded since isn't
+func TestNewSetsUpdatedSavedSets(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	previous := cache.LibraryStore
+	t.Cleanup(func() { cache.LibraryStore = previous })
+	cache.LibraryStore = cache.Cache_NewLibraryCache()
+	cache.LibraryStore.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			{RatingKey: "1", TMDB_ID: "130853", Type: "show", Title: "Bad Monkey", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{
+				{ID: "updated", LastDownloaded: now.AddDate(0, 0, -5)},
+				{ID: "current", LastDownloaded: now.Add(-time.Minute)},
+				{ID: "never", LastDownloaded: time.Time{}},
+			}},
+		},
+	})
+	testFeed(t, now, []mediux.ChangedSet{
+		{ID: "updated", Type: "show", ItemTMDB_ID: "130853", Creator: "sharivari", UpdatedAt: now.Add(-time.Hour)},
+		{ID: "current", Type: "show", ItemTMDB_ID: "130853", Creator: "someone", UpdatedAt: now.Add(-time.Hour)},
+		{ID: "never", Type: "show", ItemTMDB_ID: "130853", Creator: "someone", UpdatedAt: now.Add(-time.Hour)},
+		{ID: "other", Type: "show", ItemTMDB_ID: "130853", Creator: "gregorsmith", UpdatedAt: now.Add(-time.Hour)},
+	})
+	previousCreators := getFollowedAndHidden
+	t.Cleanup(func() { getFollowedAndHidden = previousCreators })
+	getFollowedAndHidden = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return nil, logging.LogErrorInfo{}
+	}
+	feedCache.hidden = hiddenCreators(context.Background())
+	testCovers(t)
+
+	saved := func(query NewSetsQuery) map[string]bool {
+		got := map[string]bool{}
+		for _, set := range newSets(context.Background(), now, query).Sets {
+			got[set.SetID] = set.Saved
+		}
+		return got
+	}
+	if got := saved(NewSetsQuery{}); len(got) != 2 || !got["updated"] || got["other"] || !hasSet(got, "other") {
+		t.Errorf("your items = %v, want the updated saved set and the other set", got)
+	}
+	if got := saved(NewSetsQuery{All: true}); len(got) != 4 || !got["updated"] || !got["current"] || !got["never"] || got["other"] {
+		t.Errorf("everything = %v, want every set", got)
+	}
+}
+
+func hasSet(sets map[string]bool, id string) bool {
+	_, ok := sets[id]
+	return ok
+}

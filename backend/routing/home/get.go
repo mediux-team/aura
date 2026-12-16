@@ -34,7 +34,7 @@ func GetHome(w http.ResponseWriter, r *http.Request) {
 
 // GetHomeNewSets godoc
 // @Summary      Get Dashboard New Sets
-// @Description  The sets made or updated on MediUX in the last 7 days, for items on the main media server that don't have them saved, or with scope=all every set. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.
+// @Description  The sets made or updated on MediUX in the last 7 days, for items on the main media server that don't have them saved or had them saved before the update, or with scope=all every set. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.
 // @Tags         Dashboard
 // @Produce      json
 // @Param        refresh         query  bool    false  "Read MediUX's feed now instead of using the kept copy"

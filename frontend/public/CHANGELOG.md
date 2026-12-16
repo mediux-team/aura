@@ -28,6 +28,7 @@
 - Removed the redundant Standalone label from standalone image cards on the Saved Items page.
 - Updated the frontend dependencies to latest versions for better security and performance.
 - Updated the backend dependencies to latest versions for better security and performance.
+- New Sets for your items now lists saved sets that MediUX updated since they were downloaded, and shows a yellow Saved badge when an item is saved with another set.
 
 ---
 

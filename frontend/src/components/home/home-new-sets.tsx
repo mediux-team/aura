@@ -111,6 +111,9 @@ function NewSetTitleLink({ set, children }: { set: HomeNewSet; children: ReactNo
   );
 }
 
+// The item has a saved set, but not this one
+const savedInAnotherSet = (set: HomeNewSet) => !set.saved && (set.item?.db_saved_sets?.length ?? 0) > 0;
+
 const badgeClass =
   "inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold backdrop-blur-sm";
 
@@ -123,7 +126,15 @@ export function NewSetCard({ set }: { set: HomeNewSet }) {
       <NewSetImage set={set} />
       <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1">
         {set.set_type === "collection" && <span className={cn(badgeClass, "text-violet-300")}>Collection Set</span>}
-        {set.saved && <span className={cn(badgeClass, "text-green-400")}>Saved</span>}
+        {set.saved ? (
+          <span className={cn(badgeClass, "text-green-400")}>Saved</span>
+        ) : (
+          savedInAnotherSet(set) && (
+            <span className={cn(badgeClass, "text-yellow-300")} title="The item is saved with another set">
+              Saved
+            </span>
+          )
+        )}
         {!inLibrary(set) && <span className={cn(badgeClass, "text-amber-300")}>Not in library</span>}
       </div>
     </div>

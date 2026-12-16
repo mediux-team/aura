@@ -33,7 +33,7 @@ type NewSets struct {
 
 // NewSetsQuery is which new sets are wanted
 type NewSetsQuery struct {
-	All          bool   // Every set in MediUX's feed, not only sets for the main media server's items that don't have them saved
+	All          bool   // Every set in MediUX's feed, not only sets for the main media server's items that don't have them saved or were updated since
 	Type         string // movie, show or collection, empty for every type
 	NotInLibrary bool   // Only sets for items not on the main media server
 	Creator      string // Part of the creator's username
@@ -207,9 +207,9 @@ func refreshFeed() {
 }
 
 // newSets is the movie, show and collection sets from MediUX's feed, for the main media server's items or for every item.
-// Sets by creators you hide on MediUX are left out. For your items only, sets already saved for the item and items
-// that are always ignored are left out too.
-// A collection set is shown for the first of its movies on the media server that doesn't have it saved.
+// Sets by creators you hide on MediUX are left out. For your items only, sets saved for the item and not updated since
+// they were last downloaded, and items that are always ignored, are left out too.
+// A collection set is shown for the first of its movies on the media server that doesn't have it saved, then one it was updated for.
 // Favorite creators come first, then the newest.
 func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 	if query.Page < 1 {
@@ -239,10 +239,10 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		var cover *models.ImageFile
 		switch set.Type {
 		case "movie", "show":
-			item = setItem(set.ItemTMDB_ID, set.Type, set.ID, query.All)
+			item = setItem(set.ItemTMDB_ID, set.Type, set.ID, set.UpdatedAt, query.All)
 		case "collection":
 			collection := collections[set.ID]
-			item = collectionItem(collection.movieIDs, set.ID, query.All)
+			item = collectionItem(collection.movieIDs, set.ID, set.UpdatedAt, query.All)
 			cover = collection.cover
 		}
 		if (item == nil && !query.All) || (item != nil && query.NotInLibrary) {
@@ -292,17 +292,26 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 }
 
 // setItem is the movie or show the set is for. With all, an item that has the set saved or is always ignored is used too.
-func setItem(tmdbID, itemType, setID string, all bool) *models.MediaItem {
-	if item := unsavedItem(tmdbID, itemType, setID); item != nil || !all {
+func setItem(tmdbID, itemType, setID string, updatedAt time.Time, all bool) *models.MediaItem {
+	if item := unsavedItem(tmdbID, itemType, setID); item != nil {
+		return item
+	}
+	if item := updatedSavedItem(tmdbID, itemType, setID, updatedAt); item != nil || !all {
 		return item
 	}
 	return anyItem(tmdbID, itemType)
 }
 
-// collectionItem is the first of a collection set's movies on the media server, one without the set saved first
-func collectionItem(movieIDs []string, setID string, all bool) *models.MediaItem {
+// collectionItem is the first of a collection set's movies on the media server, one without the set saved first,
+// then one the set was updated for since it was last downloaded
+func collectionItem(movieIDs []string, setID string, updatedAt time.Time, all bool) *models.MediaItem {
 	for _, movieID := range movieIDs {
 		if item := unsavedItem(movieID, "movie", setID); item != nil {
+			return item
+		}
+	}
+	for _, movieID := range movieIDs {
+		if item := updatedSavedItem(movieID, "movie", setID, updatedAt); item != nil {
 			return item
 		}
 	}
@@ -346,6 +355,28 @@ func unsavedItem(tmdbID, itemType, setID string) *models.MediaItem {
 			continue
 		}
 		return &item
+	}
+	return nil
+}
+
+// updatedSavedItem is the item in the first library that has the set saved and last downloaded before MediUX updated it,
+// nil when there's none. Items that are always ignored are left out.
+func updatedSavedItem(tmdbID, itemType, setID string, updatedAt time.Time) *models.MediaItem {
+	if tmdbID == "" {
+		return nil
+	}
+	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
+	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
+	for _, item := range items {
+		if item.Type != itemType || (item.IgnoredInDB && item.IgnoredMode == "always") {
+			continue
+		}
+		// A set never downloaded has no date to compare, so it isn't counted as updated
+		for _, saved := range item.DBSavedSets {
+			if saved.ID == setID && !saved.LastDownloaded.IsZero() && updatedAt.After(saved.LastDownloaded) {
+				return &item
+			}
+		}
 	}
 	return nil
 }
