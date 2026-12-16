@@ -24,6 +24,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 import { DynamicSearch } from "@/components/layout/app-search-bar";
 import { AuraLogo } from "@/components/layout/aura-logo";
+import { QueueProgressRing, useQueueProgress } from "@/components/layout/queue-progress-ring";
 import { MediuxSignedOutBadge } from "@/components/shared/mediux-signed-out-badge";
 import { ViewDensitySlider } from "@/components/shared/view-density-context";
 import { Button } from "@/components/ui/button";
@@ -271,6 +272,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   // Jobs waiting to download, counted again shortly after the queue changes so a busy queue asks once
   const waitingCount = useQueueWaitingStore((state) => state.waitingCount);
   const refreshWaitingCount = useQueueWaitingStore((state) => state.refreshWaitingCount);
+  // How far the downloads are, as a ring round the Queue icon
+  const queueProgress = useQueueProgress(appReady && isAuthed);
   useEffect(() => {
     if (!appReady || !isAuthed) return;
     void refreshFailedCount();
@@ -456,7 +459,12 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <span className="relative inline-flex">
+                  <Icon className="h-4 w-4" />
+                  {href === "/download-queue" && (
+                    <QueueProgressRing progress={queueProgress} className="-inset-1.5 size-7" />
+                  )}
+                </span>
                 <span className="hidden xl:inline">{label}</span>
                 {href === "/settings" && needsReconnect && reconnectBadge}
                 {!!waiting && (
@@ -523,6 +531,10 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                 className="relative h-9 w-9 cursor-pointer text-muted-foreground hover:text-foreground"
               >
                 <MenuIcon className="h-5 w-5" />
+                {/* The Queue link is in the menu on smaller screens */}
+                <span className="contents lg:hidden">
+                  <QueueProgressRing progress={queueProgress} className="inset-0.5 size-8" />
+                </span>
                 {needsReconnect && (
                   <span className={homePage.href === "/settings" ? "lg:hidden" : "contents"}>{reconnectBadge}</span>
                 )}
@@ -548,6 +560,11 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                       <Icon />
                       <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
                       {href === "/settings" && needsReconnect && <MediuxSignedOutBadge showName />}
+                      {href === "/download-queue" && queueProgress !== null && (
+                        <span className="text-xs font-medium text-primary tabular-nums">
+                          {Math.round(queueProgress * 100)}%
+                        </span>
+                      )}
                       {!!waiting && <span className="text-xs font-medium text-primary">{waiting} waiting</span>}
                       {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
                     </DropdownMenuItem>

@@ -27,6 +27,8 @@ import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
+import { POP_IN_CLASS, useBecameTrue } from "@/hooks/use-became-true";
+
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { CollectionItemImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 import { DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
@@ -141,6 +143,8 @@ export function MediaCarousel({
   // The collection's own images saved from this set
   const savedCollectionTypes = set.saved_collection_types ?? [];
   const isSavedCollection = savedCollectionTypes.length > 0;
+  // The Saved badge pops in when a download saves the set
+  const savedJustNow = useBecameTrue(isSavedSet || isSavedCollection, mediaItem?.rating_key);
   // How many times the set was downloaded on MediUX, on its own line under the image counts
   const downloadCountLine = showDownloadCount ? (
     <p className="text-sm text-muted-foreground">
@@ -213,7 +217,10 @@ export function MediaCarousel({
             {/* The collection's images saved from this set */}
             {!isSavedSet && isSavedCollection && (
               <span
-                className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground"
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground",
+                  savedJustNow && POP_IN_CLASS
+                )}
                 title={`The collection's ${joinNames(savedCollectionTypes.map(collectionImageName))} from this set ${
                   savedCollectionTypes.length > 1 ? "are" : "is"
                 } saved`}
@@ -229,7 +236,10 @@ export function MediaCarousel({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground cursor-pointer"
+                    className={cn(
+                      "inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground cursor-pointer",
+                      savedJustNow && POP_IN_CLASS
+                    )}
                   >
                     <Check className="h-3 w-3" strokeWidth={3} />
                     Saved

@@ -14,6 +14,7 @@
 - The enlarged image view goes to the set's next and previous images with the arrows.
 - Cards now appear one after another as a page loads.
 - Saved item posters lift when you hover them.
+- Downloads show a progress ring on the Queue icon.
 
 ### Fixed
 
