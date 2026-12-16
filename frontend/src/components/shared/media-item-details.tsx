@@ -7,6 +7,7 @@ import {
   BellOff,
   Check,
   ChevronDown,
+  ChevronRight,
   Database,
   EyeClosedIcon,
   EyeOffIcon,
@@ -14,7 +15,7 @@ import {
   FolderInput,
   FolderPlus,
   ImageIcon,
-  LayoutGrid,
+  Library,
   RefreshCcw,
   Star,
   Trash2,
@@ -61,6 +62,14 @@ const formatRuntime = (ms: number) => {
 const formatFileSize = (bytes: number) =>
   bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${(bytes / 1024 ** 2).toFixed(0)} MB`;
 
+// The header's pills, like In database, the file and the collection
+const headerPillClass = "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-sm font-medium";
+const collectionPillClass = cn(
+  headerPillClass,
+  // Solid, so it stays readable over a bright backdrop
+  "bg-[color-mix(in_oklab,var(--primary-dynamic)_18%,var(--background))] text-[var(--primary-dynamic)] hover:bg-[color-mix(in_oklab,var(--primary-dynamic)_28%,var(--background))] cursor-pointer transition-colors"
+);
+
 function CollectionButton({ collections }: { collections: CollectionItem[] }) {
   const setCollectionItem = useCollectionStore((state) => state.setCollectionItem);
   const navigate = useNavigate();
@@ -72,26 +81,27 @@ function CollectionButton({ collections }: { collections: CollectionItem[] }) {
   if (collections.length === 1) {
     const [collection] = collections;
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-auto min-h-8 max-w-full cursor-pointer whitespace-normal"
+      <button
+        type="button"
+        className={collectionPillClass}
+        title={`View ${collection.title}`}
         onClick={() => openCollection(collection)}
       >
-        <LayoutGrid />
-        <span className="text-left [overflow-wrap:anywhere]">View {collection.title}</span>
-      </Button>
+        <Library size={14} className="shrink-0" />
+        <span className="truncate">{collection.title}</span>
+        <ChevronRight size={14} className="-mr-1 shrink-0" />
+      </button>
     );
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="cursor-pointer">
-          <LayoutGrid />
-          Collections ({collections.length})
-          <ChevronDown />
-        </Button>
+        <button type="button" className={collectionPillClass}>
+          <Library size={14} className="shrink-0" />
+          {collections.length} Collections
+          <ChevronDown size={14} className="-mr-1 shrink-0" />
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-w-[min(90vw,360px)]">
         {[...collections]
@@ -497,50 +507,73 @@ export function MediaItemDetails({
 
           {/* Status, library and actions */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {/* The status badges, on their own line on a phone */}
-            {!withoutTMDB && (
-              <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
-                {mediaItem && isIgnoredLocal ? (
-                  <span
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
-                      ignoreModeLocal === "always"
-                        ? "bg-red-500/15 text-red-400"
-                        : ignoreModeLocal === "until-set-available"
-                          ? "bg-orange-500/15 text-orange-400"
-                          : "bg-yellow-500/15 text-yellow-400"
-                    )}
-                  >
-                    {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
-                    {ignoreModeLocal === "always"
-                      ? "Always ignored"
+            {/* The file, the status badges and the collection, on their own line on a phone */}
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
+              {mediaItemType === "movie" && mediaItem?.movie?.file?.path && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className={cn(
+                        headerPillClass,
+                        "bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                      )}
+                    >
+                      <FileIcon size={14} />
+                      File
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[min(90vw,420px)] space-y-2 text-sm">
+                    <p className="break-all text-foreground">{moviePath}</p>
+                    <p className="text-muted-foreground">
+                      {[movieSize ? formatFileSize(movieSize) : "", movieDuration ? formatRuntime(movieDuration) : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </PopoverContent>
+                </Popover>
+              )}
+              {!withoutTMDB && mediaItem && isIgnoredLocal ? (
+                <span
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
+                    ignoreModeLocal === "always"
+                      ? "bg-red-500/15 text-red-400"
                       : ignoreModeLocal === "until-set-available"
-                        ? "Ignored until a set is available"
-                        : "Ignored until a new set is available"}
-                  </span>
-                ) : mediaItem && isInDBLocal ? (
-                  <button
-                    type="button"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
-                    onClick={handleSavedSetsPageClick}
-                  >
-                    <Check size={14} />
-                    In database
-                  </button>
-                ) : mediaItem ? (
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
-                    <Database size={14} />
-                    Not in database
-                  </span>
-                ) : null}
-                {mediaItem && isWatchingLocal && (
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
-                    <Bell size={14} />
-                    Notifying on new sets
-                  </span>
-                )}
-              </div>
-            )}
+                        ? "bg-orange-500/15 text-orange-400"
+                        : "bg-yellow-500/15 text-yellow-400"
+                  )}
+                >
+                  {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
+                  {ignoreModeLocal === "always"
+                    ? "Always ignored"
+                    : ignoreModeLocal === "until-set-available"
+                      ? "Ignored until a set is available"
+                      : "Ignored until a new set is available"}
+                </span>
+              ) : !withoutTMDB && mediaItem && isInDBLocal ? (
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
+                  onClick={handleSavedSetsPageClick}
+                >
+                  <Check size={14} />
+                  In database
+                </button>
+              ) : !withoutTMDB && mediaItem ? (
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
+                  <Database size={14} />
+                  Not in database
+                </span>
+              ) : null}
+              {!withoutTMDB && mediaItem && isWatchingLocal && (
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
+                  <Bell size={14} />
+                  Notifying on new sets
+                </span>
+              )}
+              {collections.length > 0 && <CollectionButton collections={collections} />}
+            </div>
 
             {otherMediaItem && (
               <span className="text-sm text-muted-foreground">
@@ -557,31 +590,6 @@ export function MediaItemDetails({
                 </Link>
               </span>
             )}
-
-            {mediaItemType === "movie" && mediaItem?.movie?.file?.path && (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 gap-1.5 px-2 text-muted-foreground cursor-pointer max-sm:px-0 max-sm:hover:bg-transparent"
-                  >
-                    <FileIcon className="h-4 w-4" />
-                    File
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-[min(90vw,420px)] space-y-2 text-sm">
-                  <p className="break-all text-foreground">{moviePath}</p>
-                  <p className="text-muted-foreground">
-                    {[movieSize ? formatFileSize(movieSize) : "", movieDuration ? formatRuntime(movieDuration) : ""]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </PopoverContent>
-              </Popover>
-            )}
-
-            {collections.length > 0 && <CollectionButton collections={collections} />}
 
             {/* Saving, ignoring and the other actions need a TMDB ID */}
             {!withoutTMDB && (

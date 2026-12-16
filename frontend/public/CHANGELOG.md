@@ -8,6 +8,7 @@
 
 - The download window's notes under the image types each have their own icon and color.
 - Change from "Download" to "Redownload" when a set has been saved already.
+- Updated the File, In Database and Collection section to have matching pills.
 
 ### Fixed
 
