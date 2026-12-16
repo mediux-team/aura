@@ -17,13 +17,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowRightLeft,
   Check,
+  ChevronDown,
   Clock,
   Database,
   DatabaseZap,
   Download,
   Info,
   Layers,
+  Library,
   Loader,
+  Minus,
   OctagonMinus,
   RefreshCcw,
   Replace,
@@ -34,15 +37,17 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { z } from "zod";
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import React from "react";
 import type { ControllerRenderProps } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { DownloadPreview, type PreviewItem } from "@/components/shared/download-modal-preview";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
+import { SegmentedControl } from "@/components/shared/filter-panel";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -71,6 +76,7 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { downloadDefaultsFor, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSavesOnly } from "@/hooks/use-saves-only";
 
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
@@ -346,6 +352,9 @@ const findDuplicateMediaItems = (items: FormItemDisplay[]): DuplicateMap => {
 
 // The look of the window's panels, labels and chips
 const panelClass = "flex flex-col gap-4 rounded-xl border p-4 transition-colors";
+// The footer's note pills on a wide screen
+const footerPillClass =
+  "inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer";
 // The pick for the collection aura creates
 const NEW_COLLECTION_KEY = "new";
 export const sectionLabelClass = "text-xs font-medium tracking-wider text-muted-foreground uppercase";
@@ -448,6 +457,72 @@ function SettingSwitch({
   );
 }
 
+// A setting as a pill that turns on and off, like the type chips. count shows when only some items have it on.
+function SettingPill({
+  label,
+  checked,
+  disabled = false,
+  count,
+  className,
+  onCheckedChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  count?: string;
+  className?: string;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={checked}
+      disabled={disabled}
+      className={cn(
+        typeChipClass(checked, disabled),
+        count && "border-[var(--primary-dynamic)]/50 text-foreground",
+        className
+      )}
+      onClick={() => onCheckedChange(!checked)}
+    >
+      {checked ? (
+        <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />
+      ) : count ? (
+        <Minus className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />
+      ) : null}
+      {label}
+      {count && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+    </button>
+  );
+}
+
+// The Settings heading, with one help icon for every setting, and the pills under it
+function SettingsGroup({
+  help,
+  children,
+}: {
+  help: { label: string; description: string }[];
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1">
+        <span className={sectionLabelClass}>Settings</span>
+        <HelpIcon label="Settings">
+          <div className="flex flex-col gap-1.5">
+            {help.map(({ label, description }) => (
+              <span key={label}>
+                <span className="font-medium text-foreground">{label}:</span> {description}
+              </span>
+            ))}
+          </div>
+        </HelpIcon>
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
 const DownloadModal: React.FC<DownloadModalProps> = ({
   baseSetInfo,
   formItems: allFormItems,
@@ -497,8 +572,26 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // to another library), so each item's card can be labeled with which library it belongs to.
   const showLibraryNames = new Set(formItems.map((item) => item.MediaItem.library_title)).size > 1;
 
-  // With more than one item the settings show their descriptions from a help icon
-  const compact = formItems.length > 1;
+  // On a wide screen the window shows what downloads beside the options
+  const wide = useMediaQuery("(min-width: 1024px)");
+  // On a phone the window is a sheet from the bottom
+  const phone = useMediaQuery("(max-width: 639px)");
+  // Several items are rows under one card for all of them, each opening to its own options
+  const useRows = formItems.length > 1;
+  // Below a wide screen, the options and what downloads are two views
+  const [view, setView] = useState<"options" | "images">("options");
+  // How far the sheet is dragged down by its handle
+  const [dragY, setDragY] = useState<number | null>(null);
+  const dragStartRef = useRef(0);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [openRows, setOpenRows] = useState<Set<string>>(new Set());
+  const toggleRow = (key: string) =>
+    setOpenRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   // Download Progress
   const [progress, setProgress] = useState<DownloadProgress>({
@@ -627,6 +720,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       download: "Download",
     });
     form.reset();
+    setOpenRows(new Set());
+    setView("options");
   };
 
   // Function - Handle Link Click
@@ -1101,6 +1196,42 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     setIsMounted(false);
   }, [queuingDone, waitingJobs]);
 
+  type ItemOptions = z.infer<typeof formSchema>["selectedOptionsByItem"][string];
+
+  // Whether the item is picked in the box set's other set, so its options here are off
+  const itemDisabled = (item: FormItemDisplay) => {
+    const isDuplicate = duplicates[getItemFormKey(item.MediaItem)];
+    return Boolean(isDuplicate && isDuplicate.selectedType && isDuplicate.selectedType !== item.Set.type);
+  };
+
+  // The item's options with new types. Picking a type picks this set for an item in both of a box set's sets.
+  const withTypes = (
+    item: FormItemDisplay,
+    value: AssetTypeFormValues | undefined,
+    newTypes: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[],
+    checked: boolean
+  ): ItemOptions => {
+    const key = getItemFormKey(item.MediaItem);
+    if (duplicates[key]) {
+      const selectedType = checked ? (item.Set.type as "movie" | "collection") : "";
+      setDuplicates((prev) => ({ ...prev, [key]: { ...prev[key], selectedType } }));
+    }
+    return {
+      ...(value ?? {}),
+      types: newTypes,
+      autodownload: newTypes.length === 0 ? false : value?.autodownload,
+      addToDBOnly: newTypes.length === 0 ? false : value?.addToDBOnly,
+      source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
+    };
+  };
+
+  // Sets an item's options from outside its own card
+  const setItemOptions = (item: FormItemDisplay, value: ItemOptions) =>
+    form.setValue(`selectedOptionsByItem.${getItemFormKey(item.MediaItem)}`, value, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+
   const renderFormItemAssetType = (
     field: ControllerRenderProps<
       { selectedOptionsByItem: Record<string, AssetTypeFormValues> },
@@ -1148,33 +1279,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         onClick={() => {
           const checked = !isChecked;
           const newTypes = checked ? [...types, assetType] : types.filter((type: string) => type !== assetType);
-
-          // Update duplicates tracking
-          if (checked && isDuplicate) {
-            setDuplicates((prev) => ({
-              ...prev,
-              [getItemFormKey(item.MediaItem)]: {
-                ...prev[getItemFormKey(item.MediaItem)],
-                selectedType: item.Set.type as "movie" | "collection",
-              },
-            }));
-          } else if (!checked && isDuplicate) {
-            setDuplicates((prev) => ({
-              ...prev,
-              [getItemFormKey(item.MediaItem)]: {
-                ...prev[getItemFormKey(item.MediaItem)],
-                selectedType: "",
-              },
-            }));
-          }
-
-          field.onChange({
-            ...(field.value ?? {}),
-            types: newTypes,
-            autodownload: newTypes.length === 0 ? false : field.value?.autodownload,
-            addToDBOnly: newTypes.length === 0 ? false : field.value?.addToDBOnly,
-            source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
-          });
+          field.onChange(withTypes(item, field.value, newTypes, checked));
         }}
       >
         <TypeChipIcon status={status} checked={isChecked} />
@@ -1324,7 +1429,208 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     );
   };
 
-  const renderFormItem = (item: FormItemDisplay) => {
+  const optionsOf = (item: FormItemDisplay) => watchSelectedOptions?.[getItemFormKey(item.MediaItem)];
+  const typeLabel = (type: string) => DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label ?? type;
+
+  // The items the All card sets, once each, leaving out the ones picked in a box set's other set
+  const allCardItems = (): FormItemDisplay[] => {
+    const byKey = new Map<string, FormItemDisplay>();
+    for (const item of formItems) {
+      const key = getItemFormKey(item.MediaItem);
+      if (!itemDisabled(item) && !byKey.has(key)) byKey.set(key, item);
+    }
+    return [...byKey.values()];
+  };
+
+  // Each type and switch of the All card: the items it's for, how many have it on, and which way most of them are
+  const allSettings = () => {
+    const items = allCardItems();
+    const types = DOWNLOAD_IMAGE_TYPE_OPTIONS.flatMap(({ value: type }) => {
+      const holders = items.filter(
+        (item) => computeAssetTypes(item).includes(type) || getPossibleFutureAssetTypes(item).includes(type)
+      );
+      if (holders.length === 0) return [];
+      const isOn = (item: FormItemDisplay) => optionsOf(item)?.types?.includes(type) ?? false;
+      const on = holders.filter(isOn).length;
+      const future = holders.every((item) => getPossibleFutureAssetTypes(item).includes(type));
+      return [{ type, future, holders, on, majority: on * 2 >= holders.length, isOn }];
+    });
+    // The switches are only for the items with types picked
+    const picked = items.filter((item) => (optionsOf(item)?.types?.length ?? 0) > 0);
+    const switches = (["addToDBOnly", "autodownload", "autoupgrade"] as const)
+      .filter((name) => name !== "autoupgrade" || autoUpgradeSets)
+      .map((name) => {
+        const isOn = (item: FormItemDisplay) =>
+          name === "autoupgrade" ? optionsOf(item)?.autoupgrade !== false : !!optionsOf(item)?.[name];
+        const on = picked.filter(isOn).length;
+        return { name, holders: picked, on, majority: on * 2 >= picked.length, isOn };
+      });
+    return { items, types, switches };
+  };
+
+  // Whether another saved set downloads the type for the item, so it starts off here
+  const takenElsewhere = (item: FormItemDisplay, type: string) =>
+    !!item.MediaItem.db_saved_sets?.some(
+      (set) => set.id !== item.Set.id && set.selected_types?.[type as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS]
+    );
+
+  // Whether the item's options differ from most of the other items, leaving out types another saved set has
+  const isCustom = (item: FormItemDisplay, settings: ReturnType<typeof allSettings>) =>
+    [...settings.types.filter((setting) => !takenElsewhere(item, setting.type)), ...settings.switches].some(
+      (setting) =>
+        setting.on > 0 &&
+        setting.on < setting.holders.length &&
+        setting.holders.includes(item) &&
+        setting.isOn(item) !== setting.majority
+    );
+
+  // Sets the item's options to what most of the other items have
+  const matchOthers = (item: FormItemDisplay, settings: ReturnType<typeof allSettings>) => {
+    const value = optionsOf(item);
+    const newTypes = settings.types
+      .filter((setting) =>
+        setting.holders.includes(item) && !takenElsewhere(item, setting.type) ? setting.majority : setting.isOn(item)
+      )
+      .map((setting) => setting.type);
+    const next = withTypes(item, value, newTypes, newTypes.length > 0);
+    if (newTypes.length > 0) {
+      for (const setting of settings.switches) next[setting.name] = setting.majority;
+    }
+    setItemOptions(item, next);
+  };
+
+  // What the items are called on the All card
+  const itemsNoun = (items: FormItemDisplay[]) =>
+    items.every((item) => item.MediaItem.type === "movie")
+      ? "movies"
+      : items.every((item) => item.MediaItem.type === "show")
+        ? "shows"
+        : "items";
+
+  const switchText = {
+    addToDBOnly: { label: "Add to Database Only", description: "Save the sets without downloading any images now" },
+    autodownload: {
+      label: "Auto Download",
+      description: "Check these sets for new images and image updates on your Auto Download schedule",
+    },
+    autoupgrade: {
+      label: "Auto Upgrade",
+      description: "Replace these sets with a favorite creator's set when there is one",
+    },
+  };
+
+  // The card that sets every item's types and switches at once
+  const renderAllItemsCard = (settings: ReturnType<typeof allSettings>) => {
+    if (settings.items.length < 2) return null;
+    const noun = itemsNoun(settings.items);
+
+    const setType = (setting: (typeof settings.types)[number], checked: boolean) => {
+      for (const item of setting.holders) {
+        const value = optionsOf(item);
+        const types = value?.types ?? [];
+        const newTypes = checked ? [...new Set([...types, setting.type])] : types.filter((t) => t !== setting.type);
+        setItemOptions(item, withTypes(item, value, newTypes, checked));
+      }
+    };
+    const setSwitch = (setting: (typeof settings.switches)[number], checked: boolean) => {
+      for (const item of setting.holders) setItemOptions(item, { ...optionsOf(item), [setting.name]: checked });
+    };
+
+    const renderType = (setting: (typeof settings.types)[number]) => {
+      const all = setting.on === setting.holders.length;
+      const mixed = setting.on > 0 && !all;
+      return (
+        <button
+          key={setting.type}
+          type="button"
+          aria-pressed={all}
+          disabled={isMounted}
+          className={cn(typeChipClass(all, isMounted), mixed && "border-[var(--primary-dynamic)]/50 text-foreground")}
+          onClick={() => setType(setting, !all)}
+        >
+          {all ? (
+            <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />
+          ) : mixed ? (
+            <Minus className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />
+          ) : null}
+          {typeLabel(setting.type)}
+          {mixed && (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {setting.on}/{setting.holders.length}
+            </span>
+          )}
+        </button>
+      );
+    };
+
+    const nowTypes = settings.types.filter((setting) => !setting.future);
+    const futureTypes = settings.types.filter((setting) => setting.future);
+
+    return (
+      <section
+        className={cn(
+          panelClass,
+          "border-[color-mix(in_oklab,var(--primary-dynamic)_35%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_8%,transparent)]"
+        )}
+      >
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-semibold">
+            All {settings.items.length} {noun}
+          </span>
+          <span className="text-[13px] text-muted-foreground">Changes here apply to every one of them below</span>
+        </div>
+        {nowTypes.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className={sectionLabelClass}>Image types</span>
+            <div className="flex flex-wrap gap-2">{nowTypes.map(renderType)}</div>
+          </div>
+        )}
+        {futureTypes.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className={sectionLabelClass}>Possible future types</span>
+            <div className="flex flex-wrap gap-2">{futureTypes.map(renderType)}</div>
+          </div>
+        )}
+        <SettingsGroup help={settings.switches.map((setting) => switchText[setting.name])}>
+          {settings.switches.map((setting) => {
+            const all = setting.holders.length > 0 && setting.on === setting.holders.length;
+            return (
+              <SettingPill
+                key={setting.name}
+                label={switchText[setting.name].label}
+                checked={all}
+                count={setting.on > 0 && !all ? `${setting.on}/${setting.holders.length}` : undefined}
+                disabled={setting.holders.length === 0 || isMounted}
+                onCheckedChange={(checked) => setSwitch(setting, checked)}
+              />
+            );
+          })}
+        </SettingsGroup>
+      </section>
+    );
+  };
+
+  // The items' images for the preview, and which of them download
+  const previewItems = (): PreviewItem[] =>
+    formItems.map((item) => {
+      const options = optionsOf(item);
+      const disabled = itemDisabled(item);
+      const types = disabled ? [] : (options?.types ?? []);
+      const downloadTypes: string[] = DOWNLOAD_IMAGE_TYPE_OPTIONS.map((opt) => opt.value);
+      return {
+        key: `${getItemFormKey(item.MediaItem)}-${item.Set.id}`,
+        title: item.MediaItem.title,
+        images: item.Set.images.filter(
+          (image) =>
+            downloadTypes.includes(image.type) &&
+            isImageAvailable(image, image.type as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, item.MediaItem)
+        ),
+        selected: options?.addToDBOnly ? [] : types,
+        waiting: getPossibleFutureAssetTypes(item).filter((type) => types.includes(type)),
+      };
+    });
+
+  const renderFormItem = (item: FormItemDisplay, allState?: ReturnType<typeof allSettings>) => {
     const isDuplicate = duplicates[getItemFormKey(item.MediaItem)];
     const existingAssetTypes = computeAssetTypes(item);
     const possibleFutureAssetTypes = getPossibleFutureAssetTypes(item);
@@ -1387,6 +1693,29 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         itemProgress.tasks.every((t) => t.status === "completed" || t.status === "skipped")
       : false;
 
+    // As a row, the item shows what it downloads and opens to its options
+    const asRow = !!allState;
+    const open = !asRow || openRows.has(itemKey);
+    const custom = !!allState && !isDisabled && isCustom(item, allState);
+    const options = watchSelectedOptions?.[itemKey];
+    const pickedNow = isDisabled ? [] : existingAssetTypes.filter((type) => options?.types?.includes(type));
+    const pickedFuture = isDisabled ? [] : possibleFutureAssetTypes.filter((type) => options?.types?.includes(type));
+    const summary = isDisabled
+      ? "Picked in the other set"
+      : pickedNow.length + pickedFuture.length === 0
+        ? "Nothing picked"
+        : [
+            pickedNow.length > 3 ? `${pickedNow.length} types` : pickedNow.map(typeLabel).join(", "),
+            pickedFuture.length > 0 ? `${pickedFuture.length} future` : "",
+            options?.addToDBOnly ? "database only" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+    // The notes the row hides until it's opened
+    const rowNotes = [...new Set(downloadedElsewhere.map((group) => group.waiting))].map(
+      (kind) => otherSetStyles[kind]
+    );
+
     return (
       <FormField
         key={`${getItemFormKey(item.MediaItem)}-${item.Set.type}`}
@@ -1397,17 +1726,29 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           return (
             <section
               className={cn(
-                panelClass,
+                asRow
+                  ? "flex flex-col gap-4 border-b border-border px-4 py-3 transition-colors last:border-b-0"
+                  : panelClass,
                 hasErrorTasks
                   ? "border-red-500/40 bg-red-500/5"
                   : allSuccessful
                     ? "border-green-500/40 bg-green-500/5"
-                    : "border-border bg-secondary/30"
+                    : asRow
+                      ? open && "bg-secondary/40"
+                      : "border-border bg-secondary/30"
               )}
             >
-              {/* The item, and whether it's saved already */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
+              {/* The item, and whether it's saved already. As a row, it opens and closes the item's options. */}
+              <div
+                className={cn("flex flex-wrap items-center gap-3", asRow && "cursor-pointer max-sm:gap-y-1.5")}
+                onClick={asRow ? () => toggleRow(itemKey) : undefined}
+              >
+                <div
+                  className={cn(
+                    "shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5",
+                    asRow ? "w-8" : "w-10"
+                  )}
+                >
                   {downloadedJobID ? (
                     <AssetImage
                       image={`/api/images/media/item?rating_key=${item.MediaItem.rating_key}&image_type=poster&cb=${downloadedJobID}`}
@@ -1424,7 +1765,10 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   <Link
                     to="/media-item/"
                     className="line-clamp-2 w-fit font-semibold leading-snug [overflow-wrap:anywhere] hover:text-[var(--primary-dynamic)] hover:underline"
-                    onClick={() => setMediaItem(item.MediaItem)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMediaItem(item.MediaItem);
+                    }}
                   >
                     {item.MediaItem.title}
                   </Link>
@@ -1434,8 +1778,28 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       .join(" · ")}
                   </span>
                 </div>
+                {/* What the row downloads, and whether its options differ from the other items. Under the title on a phone. */}
+                {asRow && <span aria-hidden="true" className="hidden h-0 basis-full max-sm:order-1 max-sm:block" />}
+                {asRow && (
+                  <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground max-sm:order-2 max-sm:pl-11">
+                    {rowNotes.map(({ Icon, color }) => (
+                      <Icon key={color} className={cn("h-3.5 w-3.5", color)} />
+                    ))}
+                    {standaloneInSpots.length > 0 && !options?.addToDBOnly && (
+                      <Replace className="h-3.5 w-3.5 text-amber-300" />
+                    )}
+                    <span className={cn(pickedNow.length > 0 && "text-foreground")}>{summary}</span>
+                    {custom && <span className="text-amber-300">· custom</span>}
+                  </span>
+                )}
                 {/* On a phone the chips go on their own line, under the poster */}
-                <div className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:basis-full max-sm:justify-start max-sm:empty:hidden">
+                <div
+                  className={cn(
+                    "flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:basis-full max-sm:justify-start max-sm:empty:hidden",
+                    asRow && "max-sm:order-2 max-sm:ml-auto max-sm:basis-auto"
+                  )}
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {isInDatabase && (
                     <Popover modal={true}>
                       <PopoverTrigger asChild>
@@ -1524,135 +1888,169 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       </Popover>
                     )}
                 </div>
-              </div>
-
-              {/* Image types */}
-              <div className="flex flex-col gap-2">
-                <span className={sectionLabelClass}>Image types</span>
-                <div className="flex flex-wrap gap-2">
-                  {existingAssetTypes.map((assetType) =>
-                    renderFormItemAssetType(
-                      field as ControllerRenderProps<
-                        {
-                          selectedOptionsByItem: Record<string, AssetTypeFormValues>;
-                        },
-                        `selectedOptionsByItem.${string}`
-                      >,
-                      assetType,
-                      item
-                    )
-                  )}
-                </div>
-              </div>
-
-              {possibleFutureAssetTypes.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-1">
-                    <span className={sectionLabelClass}>Possible future types</span>
-                    <HelpIcon label="Possible future types">
-                      These image types aren&apos;t in this set yet, or your media server doesn&apos;t have their
-                      seasons or episodes yet. Selecting them saves the type for this set, so Auto Download can download
-                      them when they&apos;re added.
-                    </HelpIcon>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {possibleFutureAssetTypes.map((assetType) =>
-                      renderFormItemAssetType(
-                        field as ControllerRenderProps<
-                          {
-                            selectedOptionsByItem: Record<string, AssetTypeFormValues>;
-                          },
-                          `selectedOptionsByItem.${string}`
-                        >,
-                        assetType,
-                        item
-                      )
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Types another saved set downloads */}
-              {downloadedElsewhere.length > 0 && (
-                <div className="flex flex-col gap-1 text-xs">
-                  {downloadedElsewhere.map(({ set, labels, waiting }) => {
-                    const { Icon, color } = otherSetStyles[waiting];
-                    return (
-                      <p key={`${set.id}-${waiting}`} className={cn("flex items-start gap-1.5", color)}>
-                        <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
-                        <span>
-                          {labels.join(", ")} {waiting ? "waiting in" : "already downloaded in"} set {set.id}
-                          {set.creator ? ` by ${set.creator}` : ""}
-                          {waiting === "shared" &&
-                            `. Pick ${labels.length === 1 ? "it" : "them"} here too and the first set to get one keeps it.`}
-                          {waiting === "takes" &&
-                            `. This set has ${labels.length === 1 ? "it" : "them"}, so saving moves ${labels.length === 1 ? "it" : "them"} here.`}
-                        </span>
-                      </p>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Saved standalone images this set would replace */}
-              {standaloneInSpots.length > 0 && !field.value?.addToDBOnly && (
-                <div className="flex flex-col gap-2 rounded-lg border border-amber-300/40 bg-amber-300/5 p-3">
-                  <p className="flex items-start gap-1.5 text-xs text-amber-300">
-                    <Replace className="mt-px h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      Standalone {makePlural(standaloneInSpots.length, "image")} saved for{" "}
-                      {formatImageTypeLabels(
-                        standaloneInSpots.map((asset) => ({
-                          image_type: asset.type,
-                          season_number: asset.season_number,
-                          episode_number: asset.episode_number,
-                        }))
-                      ).join(", ")}
-                      . This set replaces {standaloneInSpots.length === 1 ? "it" : "them"} unless you keep{" "}
-                      {standaloneInSpots.length === 1 ? "it" : "them"}.
-                    </span>
-                  </p>
-                  <SettingSwitch
-                    label="Keep Standalone Images"
-                    description="Keep the standalone images in their spots, this set downloads the rest"
-                    compact={compact}
-                    checked={keepAssets[itemKey] ?? false}
-                    disabled={optionsDisabled}
-                    onCheckedChange={(checked) => setKeepAssets((prev) => ({ ...prev, [itemKey]: checked }))}
-                  />
-                </div>
-              )}
-
-              {/* Settings */}
-              <div className="flex flex-col gap-3 border-t border-border pt-4">
-                <SettingSwitch
-                  label="Add to Database Only"
-                  description="Save the set without downloading any images now"
-                  compact={compact}
-                  checked={optionsDisabled ? false : field.value?.addToDBOnly || false}
-                  disabled={optionsDisabled}
-                  onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), addToDBOnly: checked })}
-                />
-                <SettingSwitch
-                  label="Auto Download"
-                  description="Check this set for new images and image updates on your Auto Download schedule"
-                  compact={compact}
-                  checked={optionsDisabled ? false : field.value?.autodownload || false}
-                  disabled={optionsDisabled}
-                  onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autodownload: checked })}
-                />
-                {/* Only does something while Automatically Upgrade Sets is on */}
-                {autoUpgradeSets && (
-                  <SettingSwitch
-                    label="Auto Upgrade"
-                    description="Replace this set with a favorite creator's set when there is one"
-                    compact={compact}
-                    checked={optionsDisabled ? false : field.value?.autoupgrade !== false}
-                    disabled={optionsDisabled}
-                    onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autoupgrade: checked })}
-                  />
+                {asRow && (
+                  <button
+                    type="button"
+                    aria-label={
+                      open ? `Close ${item.MediaItem.title}'s options` : `Open ${item.MediaItem.title}'s options`
+                    }
+                    aria-expanded={open}
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                  >
+                    <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+                  </button>
                 )}
               </div>
+
+              {open && (
+                <>
+                  {/* Image types */}
+                  <div className="flex flex-col gap-2">
+                    <span className={sectionLabelClass}>Image types</span>
+                    <div className="flex flex-wrap gap-2">
+                      {existingAssetTypes.map((assetType) =>
+                        renderFormItemAssetType(
+                          field as ControllerRenderProps<
+                            {
+                              selectedOptionsByItem: Record<string, AssetTypeFormValues>;
+                            },
+                            `selectedOptionsByItem.${string}`
+                          >,
+                          assetType,
+                          item
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  {possibleFutureAssetTypes.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-1">
+                        <span className={sectionLabelClass}>Possible future types</span>
+                        <HelpIcon label="Possible future types">
+                          These image types aren&apos;t in this set yet, or your media server doesn&apos;t have their
+                          seasons or episodes yet. Selecting them saves the type for this set, so Auto Download can
+                          download them when they&apos;re added.
+                        </HelpIcon>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {possibleFutureAssetTypes.map((assetType) =>
+                          renderFormItemAssetType(
+                            field as ControllerRenderProps<
+                              {
+                                selectedOptionsByItem: Record<string, AssetTypeFormValues>;
+                              },
+                              `selectedOptionsByItem.${string}`
+                            >,
+                            assetType,
+                            item
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Types another saved set downloads */}
+                  {downloadedElsewhere.length > 0 && (
+                    <div className="flex flex-col gap-1 text-xs">
+                      {downloadedElsewhere.map(({ set, labels, waiting }) => {
+                        const { Icon, color } = otherSetStyles[waiting];
+                        return (
+                          <p key={`${set.id}-${waiting}`} className={cn("flex items-start gap-1.5", color)}>
+                            <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {labels.join(", ")} {waiting ? "waiting in" : "already downloaded in"} set {set.id}
+                              {set.creator ? ` by ${set.creator}` : ""}
+                              {waiting === "shared" &&
+                                `. Pick ${labels.length === 1 ? "it" : "them"} here too and the first set to get one keeps it.`}
+                              {waiting === "takes" &&
+                                `. This set has ${labels.length === 1 ? "it" : "them"}, so saving moves ${labels.length === 1 ? "it" : "them"} here.`}
+                            </span>
+                          </p>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Saved standalone images this set would replace */}
+                  {standaloneInSpots.length > 0 && !field.value?.addToDBOnly && (
+                    <div className="flex flex-col gap-2 rounded-lg border border-amber-300/40 bg-amber-300/5 p-3">
+                      <p className="flex items-start gap-1.5 text-xs text-amber-300">
+                        <Replace className="mt-px h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Standalone {makePlural(standaloneInSpots.length, "image")} saved for{" "}
+                          {formatImageTypeLabels(
+                            standaloneInSpots.map((asset) => ({
+                              image_type: asset.type,
+                              season_number: asset.season_number,
+                              episode_number: asset.episode_number,
+                            }))
+                          ).join(", ")}
+                          . This set replaces {standaloneInSpots.length === 1 ? "it" : "them"} unless you keep{" "}
+                          {standaloneInSpots.length === 1 ? "it" : "them"}.
+                        </span>
+                      </p>
+                      <SettingPill
+                        label="Keep Standalone Images"
+                        className="self-start"
+                        checked={keepAssets[itemKey] ?? false}
+                        disabled={optionsDisabled}
+                        onCheckedChange={(checked) => setKeepAssets((prev) => ({ ...prev, [itemKey]: checked }))}
+                      />
+                    </div>
+                  )}
+
+                  {/* Settings as pills */}
+                  <SettingsGroup
+                    help={[
+                      { label: "Add to Database Only", description: "Save the set without downloading any images now" },
+                      {
+                        label: "Auto Download",
+                        description: "Check this set for new images and image updates on your Auto Download schedule",
+                      },
+                      ...(autoUpgradeSets
+                        ? [
+                            {
+                              label: "Auto Upgrade",
+                              description: "Replace this set with a favorite creator's set when there is one",
+                            },
+                          ]
+                        : []),
+                    ]}
+                  >
+                    <SettingPill
+                      label="Add to Database Only"
+                      checked={optionsDisabled ? false : field.value?.addToDBOnly || false}
+                      disabled={optionsDisabled}
+                      onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), addToDBOnly: checked })}
+                    />
+                    <SettingPill
+                      label="Auto Download"
+                      checked={optionsDisabled ? false : field.value?.autodownload || false}
+                      disabled={optionsDisabled}
+                      onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autodownload: checked })}
+                    />
+                    {/* Only does something while Automatically Upgrade Sets is on */}
+                    {autoUpgradeSets && (
+                      <SettingPill
+                        label="Auto Upgrade"
+                        checked={optionsDisabled ? false : field.value?.autoupgrade !== false}
+                        disabled={optionsDisabled}
+                        onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autoupgrade: checked })}
+                      />
+                    )}
+                  </SettingsGroup>
+                  {custom && allState && (
+                    <button
+                      type="button"
+                      className="self-end text-xs text-[var(--primary-dynamic)] hover:underline cursor-pointer"
+                      onClick={() => matchOthers(item, allState)}
+                    >
+                      Match the other {itemsNoun(allState.items)}
+                    </button>
+                  )}
+                </>
+              )}
             </section>
           );
         }}
@@ -1956,6 +2354,16 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     }
   };
 
+  // The All card's settings, when the items are rows
+  const allState = useRows ? allSettings() : undefined;
+
+  // The items only added to the database, for the footer's pill
+  const dbOnlyTitles = formItems
+    .filter((item) => watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly)
+    .map((item) =>
+      showLibraryNames ? `${item.MediaItem.title} (${item.MediaItem.library_title})` : item.MediaItem.title
+    );
+
   return (
     <Dialog
       onOpenChange={(open) => {
@@ -1964,6 +2372,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           form.reset(defaultFormValues());
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
           setPickedCollectionKey(null);
+          setDragY(null);
           setHideSaved(hideSavedDefault);
           setKeepAssets({});
           const onlyItem = allFormItems.length === 1 ? allFormItems[0].MediaItem : undefined;
@@ -1987,8 +2396,43 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       <DialogPortal>
         <DialogOverlay />
         {/* Tinted by the item's color, much darker. Mixed in oklab so the hue is the item's, not one between it and the base */}
-        <DialogContent className="z-50 max-h-[90dvh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto border-[color-mix(in_oklab,var(--primary-dynamic)_20%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_9%,oklch(0.12_0.005_270))] p-4 sm:max-w-[640px] sm:p-6 [&>*]:min-w-0">
-          <DialogHeader className="gap-1 pr-6 text-left">
+        {/* The header and footer stay put and the middle scrolls */}
+        <DialogContent
+          className={cn(
+            "z-50 flex max-h-[90dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden border-[color-mix(in_oklab,var(--primary-dynamic)_20%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_9%,oklch(0.12_0.005_270))] p-0 sm:max-w-[640px] [&>*]:min-w-0",
+            wide &&
+              "max-h-[min(880px,90dvh)] sm:max-w-[1200px] 2xl:max-h-[min(1040px,90dvh)] 2xl:max-w-[1480px] 3xl:max-h-[min(1200px,90dvh)] 3xl:max-w-[1760px] 4xl:max-h-[min(1400px,90dvh)] 4xl:max-w-[2240px]",
+            // On a phone it's a sheet from the bottom
+            phone &&
+              "top-auto bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-[1rem_1rem_0_0] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100! data-[state=open]:zoom-in-100!",
+            phone && dragY === null && "transition-[translate]"
+          )}
+          style={phone && dragY !== null ? { translate: `0 ${dragY}px` } : undefined}
+        >
+          {/* Drag the handle down to close the sheet */}
+          {phone && (
+            <div
+              aria-hidden="true"
+              className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 select-none"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dragStartRef.current = e.clientY;
+                setDragY(0);
+              }}
+              onPointerMove={(e) => {
+                if (dragY !== null) setDragY(Math.max(0, e.clientY - dragStartRef.current));
+              }}
+              onPointerUp={() => {
+                if ((dragY ?? 0) > 100) closeRef.current?.click();
+                else setDragY(null);
+              }}
+              onPointerCancel={() => setDragY(null)}
+            >
+              <span className="h-1 w-10 rounded-full bg-muted-foreground/40" />
+            </div>
+          )}
+          <DialogClose ref={closeRef} className="hidden" />
+          <DialogHeader className="shrink-0 gap-1 border-b border-border px-4 py-3 pr-12 text-left max-sm:pt-1 sm:px-6 sm:py-4">
             <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
               {baseSetInfo.title}
             </DialogTitle>
@@ -2015,197 +2459,221 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 </Link>
               </div>
             </DialogDescription>
+            {!wide && allFormItems.length > 0 && (
+              <SegmentedControl
+                ariaLabel="Show"
+                className="mt-2 -mr-8 sm:-mr-6"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "options", label: "Options" },
+                  {
+                    value: "images",
+                    label: `Images${selectedSizes.fileCount > 0 ? ` (${selectedSizes.fileCount})` : ""}`,
+                  },
+                ]}
+              />
+            )}
           </DialogHeader>
 
           {allFormItems.length > 0 ? (
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
-                {/* Hide the items already saved from the creator, or from a higher ranked one */}
-                {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
-                  <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
-                    {savedAtOpen.size > 0 && (
-                      <SettingSwitch
-                        label="Hide Already Saved"
-                        description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
-                        checked={hideSaved}
-                        disabled={isMounted}
-                        onCheckedChange={setHideSaved}
+              <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
+                {/* On a wide screen, what downloads is on the left and the options on the right. Otherwise one of them. */}
+                <div
+                  className={
+                    !wide
+                      ? "flex min-h-0 flex-1 flex-col"
+                      : cn(
+                          "grid min-h-0 flex-1",
+                          // With several items the options need the room, with one the images do
+                          useRows
+                            ? "grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[440px_minmax(0,1fr)] 3xl:grid-cols-[520px_minmax(0,1fr)] 4xl:grid-cols-[640px_minmax(0,1fr)]"
+                            : "grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_560px] 2xl:grid-cols-[minmax(0,1fr)_640px] 3xl:grid-cols-[minmax(0,1fr)_720px] 4xl:grid-cols-[minmax(0,1fr)_860px]"
+                        )
+                  }
+                >
+                  {(wide || view === "images") && (
+                    <aside
+                      className={
+                        wide
+                          ? "min-h-0 overflow-y-auto border-r border-border p-5"
+                          : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+                      }
+                    >
+                      <DownloadPreview
+                        roomy={wide ? !useRows : !phone}
+                        items={previewItems()}
+                        collection={
+                          collectionImages && collectionImageTypes.length > 0 && targetCollection
+                            ? {
+                                title: targetCollection.title,
+                                images: collectionImages.images,
+                                selected: watchCollectionTypes ?? [],
+                              }
+                            : undefined
+                        }
                       />
-                    )}
-                    {higherRankedAtOpen.size > 0 && (
-                      <SettingSwitch
-                        label="Hide Already Saved from Higher Ranked Creator"
-                        description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
-                        checked={hideHigherRanked}
-                        disabled={isMounted}
-                        onCheckedChange={setHideHigherRanked}
-                      />
-                    )}
-                  </div>
-                )}
-                {formItems.length === 0 && (
-                  <p className="py-2 text-center text-sm text-muted-foreground">
-                    Everything in this box set is already saved from {baseSetInfo.creator}
-                    {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
-                  </p>
-                )}
-                {/* The collection's own poster and backdrop */}
-                {collectionImages &&
-                  collectionImageTypes.length > 0 &&
-                  targetCollection &&
-                  renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
-
-                {/* Form Items */}
-                {formItems.map(renderFormItem)}
-
-                {/* If the all items have no types selected, show a message */}
-                {formItems.every(
-                  (item) =>
-                    !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
-                    !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                ) &&
-                  !watchCollectionTypes?.length && (
-                    <div className="text-sm text-red-400">
-                      No image types selected for download. Please select at least one image type to download.
-                    </div>
+                    </aside>
                   )}
+                  <div
+                    className={cn(
+                      "flex min-h-0 flex-col gap-3 overflow-y-auto",
+                      wide ? "p-5" : "flex-1 p-4 sm:p-6",
+                      !wide && view === "images" && "hidden"
+                    )}
+                  >
+                    {/* Hide the items already saved from the creator, or from a higher ranked one */}
+                    {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
+                      <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
+                        {savedAtOpen.size > 0 && (
+                          <SettingSwitch
+                            label="Hide Already Saved"
+                            description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
+                            checked={hideSaved}
+                            disabled={isMounted}
+                            onCheckedChange={setHideSaved}
+                          />
+                        )}
+                        {higherRankedAtOpen.size > 0 && (
+                          <SettingSwitch
+                            label="Hide Already Saved from Higher Ranked Creator"
+                            description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
+                            checked={hideHigherRanked}
+                            disabled={isMounted}
+                            onCheckedChange={setHideHigherRanked}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {formItems.length === 0 && (
+                      <p className="py-2 text-center text-sm text-muted-foreground">
+                        Everything in this box set is already saved from {baseSetInfo.creator}
+                        {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
+                      </p>
+                    )}
+                    {allState && renderAllItemsCard(allState)}
 
-                {/* Auto Add New Collection Items 
+                    {/* The collection's own poster and backdrop */}
+                    {collectionImages &&
+                      collectionImageTypes.length > 0 &&
+                      targetCollection &&
+                      renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
+
+                    {/* Form Items, as rows under the All card on a wide screen */}
+                    {allState ? (
+                      <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-secondary/30">
+                        {formItems.map((item) => renderFormItem(item, allState))}
+                      </div>
+                    ) : (
+                      formItems.map((item) => renderFormItem(item))
+                    )}
+
+                    {/* If the all items have no types selected, show a message */}
+                    {formItems.every(
+                      (item) =>
+                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
+                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                    ) &&
+                      !watchCollectionTypes?.length && (
+                        <div className="text-sm text-red-400">
+                          No image types selected for download. Please select at least one image type to download.
+                        </div>
+                      )}
+
+                    {/* Auto Add New Collection Items 
 									Only show this button if the set is a collection and all of the items are movies that have Autodownload enabled and not set to Add to DB Only
 								*/}
-                {baseSetInfo.type === "collection" &&
-                  formItems.every(
-                    (item) =>
-                      item.MediaItem.type === "movie" &&
-                      watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
-                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                  ) && (
-                    <section className={cn(panelClass, "border-border bg-secondary/30")}>
-                      <SettingSwitch
-                        label="Auto Add New Collection Items"
-                        description="Download the images for movies added to this collection later"
-                        checked={autoAddNewCollectionItems}
-                        onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
-                      />
-                    </section>
-                  )}
+                    {baseSetInfo.type === "collection" &&
+                      formItems.every(
+                        (item) =>
+                          item.MediaItem.type === "movie" &&
+                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
+                          !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                      ) && (
+                        <section className={cn(panelClass, "border-border bg-secondary/30")}>
+                          <SettingSwitch
+                            label="Auto Add New Collection Items"
+                            description="Download the images for movies added to this collection later"
+                            checked={autoAddNewCollectionItems}
+                            onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
+                          />
+                        </section>
+                      )}
+                  </div>
+                </div>
 
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
-                  {/* Silo uses one item for every library it is in, so the images apply to all of them */}
-                  {sharedLibraryTitles.length > 1 && (
-                    <div>
-                      * This will apply to all versions of this item in all libraries ({sharedLibraryTitles.join(", ")})
-                    </div>
-                  )}
+                <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 py-3 empty:hidden sm:px-6">
+                  {/* Progress Bar */}
+                  {Object.values(progress.items).some((i) => i.tasks.length > 0) &&
+                    (() => {
+                      const overall = getOverallProgress(progress, jobProgress);
+                      const errors = getErrorsByItem(progress);
+                      const hasErrors = errors.length > 0;
 
-                  {/* Always show the database-only message if any item is set to Add to DB Only or has types selected */}
-                  {formItems.some((item) => watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                    <div>
-                      * Will add{" "}
+                      return (
+                        <DownloadProgressBar
+                          value={overall}
+                          label={progress.currentText}
+                          shortLabel={progress.currentShortText}
+                          hasErrors={hasErrors}
+                        />
+                      );
+                    })()}
+
+                  {/* Errors */}
+                  {getErrorsByItem(progress).length > 0 && (
+                    <div className="my-2">
                       {(() => {
-                        const titles = formItems
-                          .filter((item) => watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly)
-                          .map((item) =>
-                            showLibraryNames
-                              ? `${item.MediaItem.title} (${item.MediaItem.library_title})`
-                              : item.MediaItem.title
-                          );
-
-                        if (titles.length === 0) return "";
-                        if (titles.length === 1)
-                          return <span className="font-medium text-amber-300">{`'${titles[0]}' `}</span>;
-                        if (titles.length === 2)
-                          return (
-                            <>
-                              <span className="font-medium text-amber-300">{`'${titles[0]}'`}</span>
-                              {" and "}
-                              <span className="font-medium text-amber-300">{`'${titles[1]}' `}</span>
-                            </>
-                          );
+                        const grouped = getErrorsByItem(progress);
+                        const errorCount = grouped.reduce((acc, g) => acc + g.errors.length, 0);
 
                         return (
-                          <>
-                            {titles.slice(0, -1).map((title, idx) => (
-                              <Fragment key={title}>
-                                <span className="font-medium text-amber-300">{`'${title}'`}</span>
-                                {idx < titles.length - 2 ? ", " : ""}
-                              </Fragment>
-                            ))}
-                            {" and "}
-                            <span className="font-medium text-amber-300">{`'${titles[titles.length - 1]}' `}</span>
-                          </>
+                          <Accordion type="single" collapsible>
+                            <AccordionItem value="errors">
+                              <AccordionTrigger className={cn("text-destructive justify-start gap-2 [&>svg]:ml-0")}>
+                                Errors ({errorCount})
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="flex flex-col space-y-2">
+                                  {grouped.map((g) => (
+                                    <div key={g.itemKey} className="flex flex-col space-y-2">
+                                      {g.errors.map((t) => (
+                                        <div key={t.id} className="flex items-center text-destructive">
+                                          {t.payload.kind !== "note" ? (
+                                            <button
+                                              type="button"
+                                              className="mr-2 h-4 w-4 text-yellow-500 cursor-pointer"
+                                              onClick={() => retryTask(t.id)}
+                                              aria-label="Retry"
+                                            >
+                                              <RefreshCcw className="h-4 w-4" />
+                                            </button>
+                                          ) : (
+                                            <span className="mr-1 h-4 w-4">
+                                              <X className="h-4 w-4" />
+                                            </span>
+                                          )}
+                                          <span>{t.error || t.label}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ))}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
                         );
                       })()}
-                      to database without downloading any images.
                     </div>
                   )}
                 </div>
 
-                {/* Progress Bar */}
-                {Object.values(progress.items).some((i) => i.tasks.length > 0) &&
-                  (() => {
-                    const overall = getOverallProgress(progress, jobProgress);
-                    const errors = getErrorsByItem(progress);
-                    const hasErrors = errors.length > 0;
-
-                    return (
-                      <DownloadProgressBar
-                        value={overall}
-                        label={progress.currentText}
-                        shortLabel={progress.currentShortText}
-                        hasErrors={hasErrors}
-                      />
-                    );
-                  })()}
-
-                {/* Errors */}
-                {getErrorsByItem(progress).length > 0 && (
-                  <div className="my-2">
-                    {(() => {
-                      const grouped = getErrorsByItem(progress);
-                      const errorCount = grouped.reduce((acc, g) => acc + g.errors.length, 0);
-
-                      return (
-                        <Accordion type="single" collapsible>
-                          <AccordionItem value="errors">
-                            <AccordionTrigger className={cn("text-destructive justify-start gap-2 [&>svg]:ml-0")}>
-                              Errors ({errorCount})
-                            </AccordionTrigger>
-                            <AccordionContent>
-                              <div className="flex flex-col space-y-2">
-                                {grouped.map((g) => (
-                                  <div key={g.itemKey} className="flex flex-col space-y-2">
-                                    {g.errors.map((t) => (
-                                      <div key={t.id} className="flex items-center text-destructive">
-                                        {t.payload.kind !== "note" ? (
-                                          <button
-                                            type="button"
-                                            className="mr-2 h-4 w-4 text-yellow-500 cursor-pointer"
-                                            onClick={() => retryTask(t.id)}
-                                            aria-label="Retry"
-                                          >
-                                            <RefreshCcw className="h-4 w-4" />
-                                          </button>
-                                        ) : (
-                                          <span className="mr-1 h-4 w-4">
-                                            <X className="h-4 w-4" />
-                                          </span>
-                                        )}
-                                        <span>{t.error || t.label}</span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ))}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        </Accordion>
-                      );
-                    })()}
-                  </div>
-                )}
-
-                <DialogFooter className="flex-row flex-nowrap items-center gap-2 border-t border-border pt-4 sm:justify-between sm:gap-3">
+                <DialogFooter
+                  className={cn(
+                    "shrink-0 flex-row flex-wrap items-center gap-2 border-t border-border px-4 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:justify-between sm:gap-3 sm:px-6 sm:py-4"
+                  )}
+                >
                   {/* The count and size, on two lines on a phone */}
                   {selectedSizes.fileCount > 0 &&
                     formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
@@ -2227,6 +2695,48 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                         )}
                       </span>
                     )}
+                  {/* The notes, as pills that open to the whole note. On their own line on a phone. */}
+                  {(sharedLibraryTitles.length > 1 || dbOnlyTitles.length > 0) && (
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:order-first max-sm:basis-full">
+                      {sharedLibraryTitles.length > 1 && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button type="button" className={footerPillClass}>
+                              <Library className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" />
+                              Applies in {sharedLibraryTitles.length} libraries
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent side="top" align="start" className="w-72 text-xs leading-snug">
+                            This applies to all versions of this item in all libraries: {sharedLibraryTitles.join(", ")}
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                      {dbOnlyTitles.length > 0 && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button type="button" className={footerPillClass}>
+                              <DatabaseZap className="h-3.5 w-3.5 text-amber-300" />
+                              {dbOnlyTitles.length === 1 && formItems.length === 1
+                                ? "Database only"
+                                : `${dbOnlyTitles.length} database only`}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            side="top"
+                            align="start"
+                            className="flex w-72 flex-col gap-1.5 text-xs leading-snug"
+                          >
+                            <span>Added to the database without downloading any images:</span>
+                            <ul className="flex flex-col gap-0.5 font-medium text-amber-300">
+                              {dbOnlyTitles.map((title) => (
+                                <li key={title}>{title}</li>
+                              ))}
+                            </ul>
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </div>
+                  )}
                   <div className="ml-auto flex shrink-0 gap-2">
                     {/* Cancel button to close the modal */}
                     <DialogClose asChild>
