@@ -47,7 +47,6 @@ export function savedSetLines({ media_item, poster_sets }: DBSavedItem): ItemCar
     key: set.id,
     creator: set.creator,
     setID: set.id,
-    alignIDRight: true,
     title: set.title,
     types: SELECTED_TYPE_LABELS.filter(([type]) => set.selected_types?.[type]).map(([type, label]) => {
       const available = set.images?.some((image) => isImageAvailable(image, type, media_item));
@@ -505,7 +504,6 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                         key: editSet.id,
                         creator: editSet.creator,
                         setID: editSet.id,
-                        alignIDRight: true,
                         title: editSet.title,
                         href: setPageHref({
                           id: editSet.id,

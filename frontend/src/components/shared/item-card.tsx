@@ -34,7 +34,6 @@ export interface ItemCardSet {
   key: string;
   creator: string;
   setID?: string; // Standalone images only have a creator
-  alignIDRight?: boolean;
   href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
   // Plain labels or annotated types under the set. Empty says none are selected.
@@ -174,7 +173,8 @@ export function DownloadedDate({ date }: { date: string }) {
 
 // ItemCardSetLine is a set's creator and ID, with the types selected from it under them
 export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
-  const idClass = cn("shrink-0 text-[var(--primary-dynamic)]", set.alignIDRight && "ml-auto tabular-nums");
+  // The set ID sits at the right end of the line
+  const idClass = "ml-auto shrink-0 tabular-nums text-[var(--primary-dynamic)]";
   const line = (
     <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
       <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
@@ -189,20 +189,16 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </Link>
       )}
       <FavoriteRankBadge username={set.creator} />
-      {set.setID && (
-        <>
-          {set.creator && !set.alignIDRight && <span aria-hidden="true">·</span>}
-          {set.href ? (
-            <Link to={set.href} title={set.title} className={cn(idClass, "hover:underline")}>
-              {set.setID}
-            </Link>
-          ) : (
-            <span title={set.title} className={idClass}>
-              {set.setID}
-            </span>
-          )}
-        </>
-      )}
+      {set.setID &&
+        (set.href ? (
+          <Link to={set.href} title={set.title} className={cn(idClass, "hover:underline")}>
+            {set.setID}
+          </Link>
+        ) : (
+          <span title={set.title} className={idClass}>
+            {set.setID}
+          </span>
+        ))}
     </div>
   );
   if (!set.types) return line;

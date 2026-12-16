@@ -241,10 +241,22 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
               </p>
             )}
             {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
-            <div>
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
                 {busy ? "Getting a code..." : "Sign In to MediUX"}
               </Button>
+              {/* Signing out clears the saved lists */}
+              {account?.needs_reconnect && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!editing || busy}
+                  onClick={signOut}
+                  className="cursor-pointer"
+                >
+                  Sign Out
+                </Button>
+              )}
             </div>
           </div>
         )}

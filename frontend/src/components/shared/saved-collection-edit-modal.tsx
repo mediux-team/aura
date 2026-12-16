@@ -217,9 +217,7 @@ export function SavedCollectionEditModal({
                   >
                     {set.title || `Set ${set.id}`}
                   </Link>
-                  <ItemCardSetLine
-                    set={{ key: set.id, creator: set.creator, setID: set.id, alignIDRight: true, title: set.title }}
-                  />
+                  <ItemCardSetLine set={{ key: set.id, creator: set.creator, setID: set.id, title: set.title }} />
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className={sectionLabelClass}>Collection images</span>
