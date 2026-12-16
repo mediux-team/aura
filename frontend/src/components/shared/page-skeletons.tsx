@@ -130,3 +130,60 @@ export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
     </div>
   );
 }
+
+// SettingsSkeleton is shaped like the Settings page: the section list on the left, the section's cards on the right
+export function SettingsSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <Skeleton className="mb-6 h-9 w-36" />
+      <div className="md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8">
+        {/* The section list */}
+        <div className="hidden space-y-5 md:block">
+          {[4, 3, 3].map((items, i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="mx-3 mb-2 h-3 w-20" />
+              {Array.from({ length: items }, (_, j) => (
+                <Skeleton key={j} className="h-8 w-full rounded-md" />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="min-w-0">
+          {/* The section picker on a phone */}
+          <Skeleton className="mb-3 h-10 w-full rounded-md md:hidden" />
+          <div className="mb-5 space-y-2">
+            <Skeleton className="hidden h-6 w-40 md:block" />
+            <Skeleton className="h-4 w-80 max-w-full" />
+          </div>
+          <div className="space-y-4">
+            {[3, 2].map((rows, i) => (
+              <div key={i} className="rounded-xl border border-primary/25 bg-card">
+                <div className="flex items-start gap-3 border-b border-border/60 px-4 py-3.5 sm:px-5">
+                  <Skeleton className="size-8 shrink-0 rounded-lg" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-64 max-w-full" />
+                  </div>
+                  <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
+                </div>
+                {Array.from({ length: rows }, (_, j) => (
+                  <div
+                    key={j}
+                    className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0 sm:px-5"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <Skeleton className="h-3.5 w-32" />
+                      <Skeleton className="h-3 w-56 max-w-full" />
+                    </div>
+                    <Skeleton className="h-9 w-40 shrink-0 rounded-md max-sm:w-24" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

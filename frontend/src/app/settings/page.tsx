@@ -42,8 +42,8 @@ import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-o
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
-import Loader from "@/components/shared/loader";
 import { MediuxSignedOutBadge } from "@/components/shared/mediux-signed-out-badge";
+import { SettingsSkeleton } from "@/components/shared/page-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -681,7 +681,7 @@ function SettingsPageContent() {
   return (
     <div className="container mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
       {loading ? (
-        <Loader message="Loading configuration..." />
+        <SettingsSkeleton />
       ) : error ? (
         <ErrorMessage error={error} />
       ) : (
