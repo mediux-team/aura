@@ -3,6 +3,7 @@
 ### Added
 
 - Added the creator avatar and favorite rank to the Saved Sets popover in the Download modal.
+- Added a count up animation to the Statistics page.
 
 ### Updated
 

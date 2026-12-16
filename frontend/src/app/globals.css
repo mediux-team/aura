@@ -292,3 +292,14 @@ html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]
 		animation: none;
 	}
 }
+
+/* A bar on the Statistics page grows to its length when it shows */
+@theme {
+	--animate-grow-in: grow-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+
+	@keyframes grow-in {
+		from {
+			transform: scaleX(0);
+		}
+	}
+}

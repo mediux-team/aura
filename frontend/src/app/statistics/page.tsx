@@ -12,7 +12,8 @@ import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { DownloadsChart, type DownloadsMetric, GrowthChart, HistoryChart } from "@/components/statistics/charts";
-import { formatBytes, formatNumber, formatPercent, imageTypeLabel, sourceLabel } from "@/components/statistics/format";
+import { CountUp } from "@/components/statistics/count-up";
+import { formatBytes, formatNumber, imageTypeLabel, sourceLabel } from "@/components/statistics/format";
 import { BarRow, CoverageRow, MediaServerCard, Section, StatTile, countsText } from "@/components/statistics/sections";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -181,22 +182,31 @@ export default function StatisticsPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile
               label="Media items"
-              value={formatNumber(stats.library.totals.items)}
+              value={stats.library.totals.items}
               detail={countsText(stats.library.totals, false)}
             />
             <StatTile
               label="With saved sets"
-              value={formatPercent(stats.sets_applied.items_with_sets, stats.sets_applied.items)}
+              value={
+                <CountUp
+                  value={
+                    stats.sets_applied.items > 0
+                      ? (stats.sets_applied.items_with_sets / stats.sets_applied.items) * 100
+                      : 0
+                  }
+                  format={(percent) => `${percent}%`}
+                />
+              }
               detail={`${formatNumber(stats.sets_applied.items_with_sets)} of ${formatNumber(stats.sets_applied.items)} items`}
             />
             <StatTile
               label="Sets downloaded"
-              value={formatNumber(stats.downloads.in_range.sets)}
+              value={stats.downloads.in_range.sets}
               detail={`${formatNumber(stats.downloads.all_time.sets)} all time`}
             />
             <StatTile
               label="Images downloaded"
-              value={formatNumber(stats.downloads.in_range.images)}
+              value={stats.downloads.in_range.images}
               detail={`${formatNumber(stats.downloads.all_time.images)} all time`}
             />
           </div>
@@ -321,24 +331,24 @@ export default function StatisticsPage() {
               }
             >
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <StatTile label="Sets" value={formatNumber(stats.downloads.in_range.sets)} />
-                <StatTile label="Images" value={formatNumber(stats.downloads.in_range.images)} />
+                <StatTile label="Sets" value={stats.downloads.in_range.sets} />
+                <StatTile label="Images" value={stats.downloads.in_range.images} />
                 <StatTile
                   label="Downloaded again"
-                  value={formatNumber(stats.downloads.in_range.redownloads)}
+                  value={stats.downloads.in_range.redownloads}
                   detail="The same set for an item"
                 />
                 <StatTile
                   label="Updated"
-                  value={formatNumber(stats.downloads.in_range.updates)}
+                  value={stats.downloads.in_range.updates}
                   detail={`${formatNumber(stats.downloads.in_range.updated_images)} images`}
                 />
                 <StatTile
                   label="Applied again"
-                  value={formatNumber(stats.downloads.in_range.reapplies)}
+                  value={stats.downloads.in_range.reapplies}
                   detail="After a refresh or upgrade"
                 />
-                <StatTile label="Failed" value={formatNumber(stats.downloads.in_range.images_failed)} detail="Images" />
+                <StatTile label="Failed" value={stats.downloads.in_range.images_failed} detail="Images" />
               </div>
               <DownloadsChart timeline={stats.downloads.timeline} period={stats.period} metric={metric} />
               {stats.downloads.image_types.length > 0 && (
@@ -413,7 +423,7 @@ export default function StatisticsPage() {
                 </div>
               )}
               <div className="grid grid-cols-3 gap-2 border-t pt-3">
-                <StatTile label="Failed" value={formatNumber(stats.failures.images_failed)} />
+                <StatTile label="Failed" value={stats.failures.images_failed} />
                 <StatTile label="Failure rate" value={`${(stats.failures.failure_rate * 100).toFixed(1)}%`} />
                 <StatTile
                   label="Still failing"
@@ -454,12 +464,12 @@ export default function StatisticsPage() {
                 />
                 <StatTile
                   label="Collections"
-                  value={formatNumber(stats.collections.collections)}
+                  value={stats.collections.collections}
                   detail={`${formatNumber(stats.collections.with_images)} with their own images`}
                 />
                 <StatTile
                   label="Collection sets saved"
-                  value={formatNumber(stats.collections.saved_collection_sets)}
+                  value={stats.collections.saved_collection_sets}
                   detail={`${formatNumber(stats.collections.collection_images)} collection images`}
                 />
               </div>

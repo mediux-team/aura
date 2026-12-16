@@ -2,6 +2,7 @@ import { Crown, Server } from "lucide-react";
 
 import type { ReactNode } from "react";
 
+import { CountUp } from "@/components/statistics/count-up";
 import { formatNumber, formatPercent } from "@/components/statistics/format";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +13,14 @@ import { cn } from "@/lib/cn";
 
 import type { ItemCounts, ItemRef, MediaServerStats } from "@/types/statistics";
 
-// StatTile is one number with a label, and an optional line under it
-export function StatTile({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
+// StatTile is one number with a label, and an optional line under it. A number counts up to itself.
+export function StatTile({ label, value, detail }: { label: string; value: ReactNode | number; detail?: ReactNode }) {
   return (
     <div className="rounded-lg border bg-card p-3 sm:p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</div>
+      <div className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
+        {typeof value === "number" ? <CountUp value={value} /> : value}
+      </div>
       {detail && <div className="mt-0.5 text-xs text-muted-foreground">{detail}</div>}
     </div>
   );
@@ -77,7 +80,10 @@ export function CoverageRow({ label, value, total }: { label: string; value: num
           {formatNumber(value)} / {formatNumber(total)} · {formatPercent(value, total)}
         </span>
       </div>
-      <Progress value={total > 0 ? (value / total) * 100 : 0} className="h-2" />
+      <Progress
+        value={total > 0 ? (value / total) * 100 : 0}
+        className="h-2 [&>*]:origin-left [&>*]:animate-grow-in motion-reduce:[&>*]:animate-none"
+      />
     </div>
   );
 }
@@ -102,7 +108,7 @@ export function BarRow({
       </div>
       <div className="h-1.5 rounded-full bg-muted">
         <div
-          className="h-1.5 rounded-full bg-[var(--primary-dynamic)]"
+          className="h-1.5 origin-left animate-grow-in rounded-full bg-[var(--primary-dynamic)] motion-reduce:animate-none"
           style={{ width: `${max > 0 ? Math.max((value / max) * 100, 2) : 0}%` }}
         />
       </div>
@@ -170,15 +176,21 @@ export function MediaServerCard({
         <>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-md bg-muted/50 p-2">
-              <div className="text-lg font-semibold tabular-nums">{formatNumber(server.matched)}</div>
+              <div className="text-lg font-semibold tabular-nums">
+                <CountUp value={server.matched} />
+              </div>
               <div className="text-xs text-muted-foreground">In both</div>
             </div>
             <div className="rounded-md bg-muted/50 p-2">
-              <div className="text-lg font-semibold tabular-nums">{formatNumber(server.only_in_main_count)}</div>
+              <div className="text-lg font-semibold tabular-nums">
+                <CountUp value={server.only_in_main_count} />
+              </div>
               <div className="text-xs text-muted-foreground">Only in {mainName}</div>
             </div>
             <div className="rounded-md bg-muted/50 p-2">
-              <div className="text-lg font-semibold tabular-nums">{formatNumber(server.only_in_server_count)}</div>
+              <div className="text-lg font-semibold tabular-nums">
+                <CountUp value={server.only_in_server_count} />
+              </div>
               <div className="text-xs text-muted-foreground">Only in {server.name}</div>
             </div>
           </div>
