@@ -1450,14 +1450,16 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                           {isInDatabaseWithSet ? "Saved" : "Saved in another set"}
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="flex w-72 flex-col gap-2 p-3">
-                        <span className="text-sm font-medium">Already in your saved sets</span>
-                        <div className="flex flex-col gap-1">
+                      <PopoverContent align="end" className="flex w-auto min-w-48 max-w-80 flex-col gap-1 p-1.5">
+                        <span className="px-2 pt-1 pb-0.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                          Your saved sets
+                        </span>
+                        <div className="flex flex-col">
                           {item.MediaItem.db_saved_sets?.map((set) => (
                             <button
                               key={set.id}
                               type="button"
-                              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-secondary cursor-pointer"
+                              className="flex items-center justify-between gap-4 rounded-md px-2 py-1 text-left text-[13px] hover:bg-secondary cursor-pointer"
                               aria-label={`View saved set ${set.id} ${set.creator ? `by ${set.creator}` : ""}`}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1467,12 +1469,26 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                                 navigate("/saved-items");
                               }}
                             >
-                              <span className="truncate">
-                                {set.creator ? `${set.creator} · ` : ""}
-                                <span className="text-[var(--primary-dynamic)]">{set.id}</span>
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                {set.creator && (
+                                  <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
+                                    <AvatarImage
+                                      src={`/api/images/mediux/avatar?username=${encodeURIComponent(set.creator)}`}
+                                    />
+                                    <AvatarFallback>
+                                      <User className="h-3 w-3" />
+                                    </AvatarFallback>
+                                  </Avatar>
+                                )}
+                                <span className="truncate">{set.creator}</span>
+                                {set.creator && <FavoriteRankBadge username={set.creator} />}
+                                {set.creator && <span className="shrink-0 text-muted-foreground">·</span>}
+                                <span className="shrink-0 text-[var(--primary-dynamic)]">{set.id}</span>
                               </span>
                               {set.id.toString() === item.Set.id.toString() && (
-                                <span className="text-xs text-green-400">This set</span>
+                                <span className="shrink-0 rounded-full bg-green-500/15 px-1.5 py-px text-[11px] text-green-400">
+                                  This set
+                                </span>
                               )}
                             </button>
                           ))}

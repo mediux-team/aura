@@ -1,9 +1,17 @@
 ## [1.1.4] - 2026-12-16
 
+### Added
+
+- Added the creator avatar and favorite rank to the Saved Sets popover in the Download modal.
+
 ### Updated
 
 - The download window's notes under the image types each have their own icon and color.
 - Change from "Download" to "Redownload" when a set has been saved already.
+
+### Fixed
+
+- Fixed issue where the popover for Saved Sets in the Download modal would be too large.
 
 ---
 
