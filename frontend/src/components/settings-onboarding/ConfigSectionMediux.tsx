@@ -29,6 +29,7 @@ import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hid
 
 interface ConfigSectionMediuxProps {
   value: AppConfigMediux;
+  reconnectRequired?: boolean; // The account status changed while Settings was open
   editing: boolean;
   showActions?: boolean; // Show actions hidden while editing, as Settings is always editable
   hideEmptyFieldErrors?: boolean; // Don't turn the card red for empty fields during setup
@@ -50,6 +51,7 @@ const SIGN_IN_POLL_MS = 3000;
 
 export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   value,
+  reconnectRequired,
   editing,
   hideEmptyFieldErrors = false,
   onConnectionVerifiedChange,
@@ -94,7 +96,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
 
   useEffect(() => {
     void loadAccount();
-  }, [loadAccount]);
+  }, [loadAccount, reconnectRequired]);
 
   // Signing in is optional, so the card is checked once the account is loaded
   useEffect(() => {

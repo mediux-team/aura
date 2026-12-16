@@ -43,6 +43,7 @@ import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/se
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
+import { MediuxSignedOutBadge } from "@/components/shared/mediux-signed-out-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +61,7 @@ import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import { useConfigAutosave } from "@/hooks/use-config-autosave";
+import { useMediuxNeedsReconnect } from "@/hooks/use-mediux-needs-reconnect";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { AppConfig, NotificationTemplateVariablesCatalog } from "@/types/config/config";
@@ -154,6 +156,7 @@ type ValidationErrors = Partial<Record<AppConfigSection, Record<string, string>>
 
 function SettingsPageContent() {
   const navigate = useNavigate();
+  const needsReconnect = useMediuxNeedsReconnect();
   const [searchParams, setSearchParams] = useSearchParams();
   const isMounted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -426,6 +429,7 @@ function SettingsPageContent() {
         return (
           <ConfigSectionMediux
             value={draftConfig.mediux}
+            reconnectRequired={needsReconnect}
             editing={true}
             showActions={true}
             configAlreadyLoaded={true}
@@ -717,6 +721,7 @@ function SettingsPageContent() {
                             >
                               <Icon className="h-4 w-4 shrink-0" />
                               <span className="flex-1 truncate">{section.label}</span>
+                              {section.id === "mediux" && needsReconnect && <MediuxSignedOutBadge />}
                               {indicator && (
                                 <span
                                   className={cn(
@@ -744,6 +749,7 @@ function SettingsPageContent() {
                   value={activeSection.id}
                   onChange={selectSection}
                   indicator={sectionIndicator}
+                  needsReconnect={needsReconnect}
                 />
               </div>
 
@@ -913,12 +919,14 @@ function SettingsSectionPicker({
   value,
   onChange,
   indicator,
+  needsReconnect,
 }: {
   sections: SettingsSection[];
   groups: string[];
   value: string;
   onChange: (sectionId: string) => void;
   indicator: (section: SettingsSection) => "error" | "unsaved" | null;
+  needsReconnect: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [maxHeight, setMaxHeight] = useState(0);
@@ -954,7 +962,7 @@ function SettingsSectionPicker({
     <div ref={pickerRef} className="relative" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
       <button
         type="button"
-        aria-label="Settings section"
+        aria-label={needsReconnect ? "Settings section, MediUX signed out" : "Settings section"}
         aria-expanded={open}
         aria-controls="settings-section-list"
         onClick={toggle}
@@ -963,6 +971,7 @@ function SettingsSectionPicker({
         <span className="flex items-center gap-2">
           <PickedIcon className="h-4 w-4 text-primary" />
           <span className="font-medium">{pickedSection.label}</span>
+          {pickedSection.id === "mediux" && needsReconnect && <MediuxSignedOutBadge />}
         </span>
         <ChevronDown className={cn("h-4 w-4 opacity-50 transition-transform", open && "rotate-180")} />
       </button>
@@ -999,6 +1008,7 @@ function SettingsSectionPicker({
                     >
                       <Icon className="h-4 w-4 text-muted-foreground" />
                       {section.label}
+                      {section.id === "mediux" && needsReconnect && <MediuxSignedOutBadge />}
                       {dot && (
                         <span
                           className={cn("ml-1 h-2 w-2 rounded-full", dot === "error" ? "bg-red-500" : "bg-amber-500")}

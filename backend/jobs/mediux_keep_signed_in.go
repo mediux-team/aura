@@ -37,6 +37,7 @@ var mediuxSignedIn = func() bool { return mediux.IsSignedIn(context.Background()
 // The job only runs while aura is signed in to MediUX
 func init() {
 	mediux.SignInChanged = func() {
+		config.NotifyStatusChanged()
 		if err := StartKeepMediuxSignedInJob(); err != nil {
 			logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Keep MediUX Signed In cron job")
 		}

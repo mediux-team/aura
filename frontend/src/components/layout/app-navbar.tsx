@@ -24,6 +24,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 import { DynamicSearch } from "@/components/layout/app-search-bar";
 import { AuraLogo } from "@/components/layout/aura-logo";
+import { MediuxSignedOutBadge } from "@/components/shared/mediux-signed-out-badge";
 import { ViewDensitySlider } from "@/components/shared/view-density-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,6 +53,7 @@ import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { useAppVersion } from "@/hooks/app-version";
 import { useHomePage } from "@/hooks/home-page";
+import { useMediuxNeedsReconnect } from "@/hooks/use-mediux-needs-reconnect";
 
 type AppNavbarProps = {
   version?: string;
@@ -252,6 +254,16 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const hasNewVersion = !appLoading && isNewerVersion(latestVersion ?? "", version);
   const showLogout = !appLoading && isAuthed && !!status?.current_setup.auth.enabled && !status?.auth_disabled_by_env;
   const menuHasItems = appReady || hasNewVersion || showLogout;
+  const needsReconnect = useMediuxNeedsReconnect(appReady && isAuthed);
+  const reconnectBadge = (
+    <span
+      aria-hidden="true"
+      title="MediUX signed out"
+      className="absolute -top-0.5 -left-0.5 inline-flex size-4 items-center justify-center rounded-full bg-yellow-400 text-xs font-bold text-black"
+    >
+      !
+    </span>
+  );
 
   // Failed downloads, kept current as Download Queue jobs finish
   const failedCount = useFailedDownloadsStore((state) => state.failedCount);
@@ -435,8 +447,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                 to={href}
                 onClick={(e) => handleNavLinkClick(e, href)}
                 aria-current={active ? "page" : undefined}
-                aria-label={label}
-                title={label}
+                aria-label={href === "/settings" && needsReconnect ? "Settings, MediUX signed out" : label}
+                title={href === "/settings" && needsReconnect ? "Settings, MediUX signed out" : label}
                 className={cn(
                   "relative inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors",
                   active
@@ -446,6 +458,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
               >
                 <Icon className="h-4 w-4" />
                 <span className="hidden xl:inline">{label}</span>
+                {href === "/settings" && needsReconnect && reconnectBadge}
                 {!!waiting && (
                   <span
                     className="absolute -top-0.5 -left-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground tabular-nums"
@@ -499,16 +512,20 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={
-                  hasNewVersion
-                    ? "Menu, a new version is available"
-                    : failedCount > 0
-                      ? `Menu, ${failedCount} failed downloads`
-                      : "Menu"
-                }
+                aria-label={[
+                  "Menu",
+                  needsReconnect && "MediUX signed out",
+                  hasNewVersion && "a new version is available",
+                  failedCount > 0 && `${failedCount} failed downloads`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
                 className="relative h-9 w-9 cursor-pointer text-muted-foreground hover:text-foreground"
               >
                 <MenuIcon className="h-5 w-5" />
+                {needsReconnect && (
+                  <span className={homePage.href === "/settings" ? "lg:hidden" : "contents"}>{reconnectBadge}</span>
+                )}
                 {/* Failed downloads, shown on the Queue link on bigger screens */}
                 {appReady && failedCount > 0 && (
                   <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background lg:hidden" />
@@ -530,6 +547,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                     >
                       <Icon />
                       <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
+                      {href === "/settings" && needsReconnect && <MediuxSignedOutBadge showName />}
                       {!!waiting && <span className="text-xs font-medium text-primary">{waiting} waiting</span>}
                       {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
                     </DropdownMenuItem>
@@ -547,7 +565,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                     .map(({ href, label, icon: Icon }) => (
                       <DropdownMenuItem key={href} className="cursor-pointer" onClick={() => navigate(href)}>
                         <Icon />
-                        {label}
+                        <span className="flex-1">{label}</span>
+                        {href === "/settings" && needsReconnect && <MediuxSignedOutBadge showName />}
                       </DropdownMenuItem>
                     ))}
                   {isWideScreen && (

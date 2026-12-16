@@ -3514,7 +3514,7 @@
                         "SessionCookie": []
                     }
                 ],
-                "description": "Server-Sent Events stream of everything the app shows live, so a page needs one connection. Each event has its source: queue (Download Queue events, like GET /api/download/queue/stream), tasks (background tasks) library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream) or logs (each log entry as it's written). Sends a snapshot of the queue, tasks and library on connect.",
+                "description": "Server-Sent Events for the Download Queue, background tasks, library progress, MediUX reconnect status and logs. Sends a snapshot of each source except logs on connect.",
                 "produces": [
                     "text/event-stream"
                 ],

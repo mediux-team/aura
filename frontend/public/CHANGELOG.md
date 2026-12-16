@@ -7,6 +7,7 @@
 - The Set page now takes its colors from the set's poster, like the Media Item page.
 - The Set page now uses a logo image, if present in the set.
 - Added a button to the Media Item page to view the collections a movie belongs to.
+- Added a yellow badge to Settings to let you know when MediUX has signed aura out.
 
 ### Updated
 

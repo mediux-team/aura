@@ -14,6 +14,7 @@ interface AppEvents {
   queue: DownloadQueueEvent;
   tasks: BackgroundTaskEvent;
   library: LibraryProgress;
+  mediux: { needs_reconnect: boolean };
   logs: LogStreamEvent;
 }
 type Source = keyof AppEvents;
@@ -23,6 +24,7 @@ const listeners: { [S in Source]: Set<Listener<S>> } = {
   queue: new Set(),
   tasks: new Set(),
   library: new Set(),
+  mediux: new Set(),
   logs: new Set(),
 };
 
@@ -30,6 +32,7 @@ const listeners: { [S in Source]: Set<Listener<S>> } = {
 const queueProgress = new Map<number, DownloadQueueEvent[]>(); // The progress events of each downloading job
 const tasks = new Map<string, BackgroundTask>();
 let library: LibraryProgress | null = null;
+let mediux: AppEvents["mediux"] | null = null;
 
 let es: EventSource | null = null;
 let retry: ReturnType<typeof setTimeout> | undefined;
@@ -40,7 +43,9 @@ const RETRY_DELAY_MS = 3000;
 const remember = (source: Source, event: AppEvents[Source]) => {
   // A new log entry isn't kept, the Logs page loads again to show it
   if (source === "logs") return;
-  if (source === "library") {
+  if (source === "mediux") {
+    mediux = event as AppEvents["mediux"];
+  } else if (source === "library") {
     library = event as LibraryProgress;
   } else if (source === "tasks") {
     const tasksEvent = event as BackgroundTaskEvent;
@@ -142,7 +147,9 @@ export const subscribeToAppEvents = <S extends Source>(source: S, listener: List
   addPageEvents();
 
   // Catch up with the stream, if it's already open
-  if (source === "library" && library) {
+  if (source === "mediux" && mediux) {
+    (listener as Listener<"mediux">)(mediux);
+  } else if (source === "library" && library) {
     (listener as Listener<"library">)(library);
   } else if (source === "tasks" && es) {
     (listener as Listener<"tasks">)({ type: "snapshot", tasks: [...tasks.values()] });

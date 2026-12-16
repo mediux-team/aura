@@ -1,10 +1,12 @@
 package routes_events
 
 import (
+	"aura/config"
 	"aura/database"
 	downloadqueue "aura/download/queue"
 	"aura/logging"
 	"aura/mediaserver"
+	"aura/mediux"
 	"aura/tasks"
 	"aura/utils/httpx"
 	"context"
@@ -16,8 +18,14 @@ const (
 	SourceQueue   = "queue"
 	SourceTasks   = "tasks"
 	SourceLibrary = "library"
+	SourceMediux  = "mediux"
 	SourceLogs    = "logs"
 )
+
+// Only the reconnect flag belongs in the shared stream, not the account or sign-in code.
+type MediuxEvent struct {
+	NeedsReconnect bool `json:"needs_reconnect"`
+}
 
 // LogEvent is a log entry that was just written, for the Logs page
 type LogEvent struct {
@@ -33,13 +41,13 @@ func isLogsPageRequest(entry logging.WrittenEntry) bool {
 
 // Event is an event from one part of aura
 type Event struct {
-	Source string `json:"source"` // queue, tasks, library or logs
-	Event  any    `json:"event"`  // A downloadqueue.QueueEvent, tasks.Event, mediaserver.LibraryProgress or LogEvent
+	Source string `json:"source"` // queue, tasks, library, mediux or logs
+	Event  any    `json:"event"`
 }
 
 // StreamEvents godoc
 // @Summary      Stream App Events
-// @Description  Server-Sent Events stream of everything the app shows live, so a page needs one connection. Each event has its source: queue (Download Queue events, like GET /api/download/queue/stream), tasks (background tasks) library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream) or logs (each log entry as it's written). Sends a snapshot of the queue, tasks and library on connect.
+// @Description  Server-Sent Events for the Download Queue, background tasks, library progress, MediUX reconnect status and logs. Sends a snapshot of each source except logs on connect.
 // @Tags         Events
 // @Produce      text/event-stream
 // @Security     SessionCookie
@@ -62,6 +70,11 @@ func StreamEvents(w http.ResponseWriter, r *http.Request) {
 	defer mediaserver.UnsubscribeLibraryProgress(libraryProgress)
 	writtenLogs := logging.SubscribeWritten()
 	defer logging.UnsubscribeWritten(writtenLogs)
+	statusChanges := config.SubscribeStatus()
+	defer config.UnsubscribeStatus(statusChanges)
+	mediuxStatus := func() Event {
+		return Event{Source: SourceMediux, Event: MediuxEvent{NeedsReconnect: mediux.GetAccountStatus(ctx).NeedsReconnect}}
+	}
 
 	// The Download Queue snapshot has the job IDs, the Download Queue page gets the jobs a page at a time
 	jobIDs, Err := database.GetDownloadQueueJobIDs(ctx)
@@ -75,6 +88,7 @@ func StreamEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	stream.Send(Event{Source: SourceTasks, Event: tasks.Event{Type: "snapshot", Tasks: tasks.List()}})
 	stream.Send(Event{Source: SourceLibrary, Event: library})
+	stream.Send(mediuxStatus())
 
 	// Each source keeps its order, the sources are sent as their events come
 	ctx, cancel := context.WithCancel(ctx)
@@ -89,6 +103,7 @@ func StreamEvents(w http.ResponseWriter, r *http.Request) {
 	go forward(ctx, libraryProgress, events, func(progress mediaserver.LibraryProgress) Event {
 		return Event{Source: SourceLibrary, Event: progress}
 	})
+	go forward(ctx, statusChanges, events, func(struct{}) Event { return mediuxStatus() })
 	go forward(ctx, writtenLogs, events, func(entry logging.WrittenEntry) Event {
 		if isLogsPageRequest(entry) {
 			return Event{}

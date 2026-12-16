@@ -1,6 +1,8 @@
 package routes_events
 
 import (
+	"aura/config"
+	"aura/database"
 	downloadqueue "aura/download/queue"
 	"aura/logging"
 	"aura/tasks"
@@ -10,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +26,16 @@ type testEvent struct {
 }
 
 func TestStreamEventsSendsEverySourceOnOneStream(t *testing.T) {
+	t.Setenv(config.DatabasePathEnv, filepath.Join(t.TempDir(), "events.db"))
+	previousDB := database.Client
+	t.Cleanup(func() {
+		database.Close(context.Background())
+		database.Client = previousDB
+	})
+	if _, Err := database.Init(context.Background()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+
 	// Log entries are only sent once they're written
 	previousLogger := logging.LOGGER
 	logger := zerolog.New(io.Discard).Level(zerolog.TraceLevel)
@@ -71,18 +84,32 @@ func TestStreamEventsSendsEverySourceOnOneStream(t *testing.T) {
 
 	// A snapshot of each source when the stream connects
 	snapshots := map[string]bool{}
-	for range 3 {
+	for range 4 {
 		event := next()
 		snapshots[event.Source] = true
-		if event.Source != SourceLibrary && event.Event["type"] != "snapshot" {
+		if event.Source == SourceMediux {
+			if event.Event["needs_reconnect"] != false || len(event.Event) != 1 {
+				t.Errorf("unexpected MediUX status: %v", event.Event)
+			}
+		} else if event.Source != SourceLibrary && event.Event["type"] != "snapshot" {
 			t.Errorf("first %s event = %v, want the snapshot", event.Source, event.Event)
 		}
 	}
-	if !snapshots[SourceQueue] || !snapshots[SourceTasks] || !snapshots[SourceLibrary] {
-		t.Fatalf("snapshots = %v, want queue, tasks and library", snapshots)
+	if !snapshots[SourceQueue] || !snapshots[SourceTasks] || !snapshots[SourceLibrary] || !snapshots[SourceMediux] {
+		t.Fatalf("snapshots = %v, want queue, tasks, library and MediUX", snapshots)
 	}
 
 	// Then the changes of each source
+	for _, reconnect := range []bool{true, false} {
+		account := database.MediuxConnection{UserID: "viewer", NeedsReconnect: reconnect}
+		if Err := database.SaveMediuxConnection(ctx, account); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+		config.NotifyStatusChanged()
+		if event := next(); event.Source != SourceMediux || event.Event["needs_reconnect"] != reconnect {
+			t.Fatalf("expected needs_reconnect=%v, got %v", reconnect, event)
+		}
+	}
 	downloadqueue.QueueBroadcaster.Publish(downloadqueue.QueueEvent{Type: "queue_reordered"})
 	tasks.Start(tasks.KindSavedSetsBulk, "Test task", 1, func(task *tasks.Handle) {})
 	// The Logs page loading isn't sent, or it would load again for its own entry
