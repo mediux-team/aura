@@ -59,6 +59,21 @@ export function NoSetsMessage({
           </a>
         </Button>
       )}
+
+      {tmdbID && (
+        <>
+          <Lead className="mt-2 text-sm text-muted-foreground">
+            Want to help? Create your own set and share it with the MediUX community.
+          </Lead>
+
+          {/* <Button asChild variant="outline" className="mt-4">
+            <a href={mediuxTitleURL(site, itemType, tmdbID)} target="_blank" rel="noopener noreferrer">
+              <MediuxLogo className="size-3.5" />
+              Check on MediUX
+            </a>
+          </Button> */}
+        </>
+      )}
     </div>
   );
 }
