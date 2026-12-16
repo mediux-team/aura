@@ -138,6 +138,16 @@ func wantShared(t *testing.T, what string, got, want map[string][]string) {
 	}
 }
 
+// setResult is the set's result and reason
+func setResult(result AutoDownloadResult, setID string) string {
+	for _, set := range result.Sets {
+		if set.ID == setID {
+			return set.Result + "|" + set.Reason
+		}
+	}
+	return ""
+}
+
 func setReason(result AutoDownloadResult, setID string) string {
 	for _, set := range result.Sets {
 		if set.ID == setID {
@@ -175,8 +185,9 @@ func TestCheckBothSetsGetTheTypeFavoriteWins(t *testing.T) {
 	result, queued, after := runSharedCheck(t, ctx, show)
 	wantShared(t, "queued", queued, map[string][]string{"a": {"poster"}, "b": {"logo"}})
 	wantShared(t, "saved", after, map[string][]string{"a": {"poster"}, "b": {"backdrop", "logo"}})
-	if reason := setReason(result, "a"); !strings.Contains(reason, "Logo went to set b by bravo") {
-		t.Errorf("set a's reason = %q, want where the logo went", reason)
+	// Set a still downloads its poster, and its result no longer counts the logo
+	if got, want := setResult(result, "a"), "success|1 images queued to download\nImage Updated: Poster\nLogo went to set b by bravo, it got one in the same check"; got != want {
+		t.Errorf("set a's result = %q, want %q", got, want)
 	}
 }
 
@@ -193,8 +204,12 @@ func TestCheckBothSetsGetTheTypeEarlierWins(t *testing.T) {
 	result, queued, after := runSharedCheck(t, ctx, show)
 	wantShared(t, "queued", queued, map[string][]string{"a": {"logo"}})
 	wantShared(t, "saved", after, map[string][]string{"a": {"poster", "logo"}, "b": {"backdrop"}})
-	if reason := setReason(result, "b"); !strings.Contains(reason, "Logo went to set a by alpha") {
-		t.Errorf("set b's reason = %q, want where the logo went", reason)
+	// Set b has nothing left to download, so it's skipped
+	if got, want := setResult(result, "b"), "skipped|No images to download\nLogo went to set a by alpha, it got one in the same check"; got != want {
+		t.Errorf("set b's result = %q, want %q", got, want)
+	}
+	if result.OverallResult != "success" || result.OverallMessage != "1 sets were successful, 1 sets were skipped" {
+		t.Errorf("overall = %s %q", result.OverallResult, result.OverallMessage)
 	}
 }
 
