@@ -15,6 +15,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 
 import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/components/shared/boxset-display";
+import { CreatorLinks } from "@/components/shared/creator-links";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
@@ -273,6 +274,8 @@ export default function CreatorPage() {
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
+          {/* The creator's links from their MediUX profile */}
+          <CreatorLinks links={data?.links ?? []} className="mt-1" />
           <LoadTimingBadge
             label="Creator"
             startedAt={timing.startedAt}

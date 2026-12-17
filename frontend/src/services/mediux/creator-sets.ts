@@ -21,6 +21,13 @@ export interface CreatorTabCounts {
   box_sets: number;
 }
 
+// A link on the creator's MediUX profile, like their Instagram
+export interface CreatorLink {
+  platform: string; // Like instagram or website, MediUX may add more
+  handle: string; // The creator's name there, or the address of a website
+  url: string; // Empty when MediUX has no address for it
+}
+
 export interface CreatorBoxset extends BoxsetRef {
   sets: SetRef[]; // Only the sets with an item in the library
 }
@@ -49,6 +56,7 @@ export interface CreatorSets_Response {
   page: number;
   per_page: number;
   total_pages: number;
+  links?: CreatorLink[]; // The creator's links from their MediUX profile
 }
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Unknown error");

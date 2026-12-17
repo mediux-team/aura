@@ -99,4 +99,12 @@ type CreatorSetsResponse struct {
 	CollectionSets []SetRef                `json:"collection_sets"` // List of collection sets
 	Boxsets        []BoxsetRef             `json:"boxsets"`         // List of boxsets
 	IncludedItems  map[string]IncludedItem `json:"included_items"`  // Map of included items by TMDB ID
+	Links          []CreatorLink           `json:"links"`           // The creator's links from their MediUX profile
+}
+
+// CreatorLink is a link on a creator's MediUX profile, like their Instagram
+type CreatorLink struct {
+	Platform string `json:"platform"` // Like instagram or website, MediUX may add more
+	Handle   string `json:"handle"`   // The creator's name there, or the address of a website
+	URL      string `json:"url"`      // Empty when MediUX has no address for it
 }

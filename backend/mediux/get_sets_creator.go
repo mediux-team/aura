@@ -34,6 +34,11 @@ type apiBoxset struct {
 }
 
 type apiCreatorProfile struct {
+	Links []struct {
+		Platform string  `json:"platform"`
+		Handle   string  `json:"handle"`
+		URL      *string `json:"url"`
+	} `json:"links"`
 	Content struct {
 		Boxsets struct{ TotalPages int } `json:"boxsets"`
 	} `json:"content"`
@@ -60,7 +65,7 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 
 	creatorSets = models.CreatorSetsResponse{
 		ShowSets: []models.SetRef{}, MovieSets: []models.SetRef{}, CollectionSets: []models.SetRef{},
-		Boxsets: []models.BoxsetRef{}, IncludedItems: map[string]models.IncludedItem{},
+		Boxsets: []models.BoxsetRef{}, IncludedItems: map[string]models.IncludedItem{}, Links: []models.CreatorLink{},
 	}
 
 	// Creators are addressed by their current username in lowercase, old mediux.pro usernames are mapped first
@@ -81,6 +86,18 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		}
 		logAction.SetErrorFromInfo(Err)
 		return creatorSets, *logAction.Error
+	}
+
+	// The creator's links, like their Instagram
+	for _, link := range profile.Links {
+		if link.Handle == "" && link.URL == nil {
+			continue
+		}
+		creatorLink := models.CreatorLink{Platform: link.Platform, Handle: link.Handle}
+		if link.URL != nil {
+			creatorLink.URL = *link.URL
+		}
+		creatorSets.Links = append(creatorSets.Links, creatorLink)
 	}
 
 	// The sets are listed by kind

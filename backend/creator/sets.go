@@ -193,16 +193,20 @@ type Result struct {
 	Page          int                            `json:"page"`
 	PerPage       int                            `json:"per_page"`
 	TotalPages    int                            `json:"total_pages"`
+	Links         []models.CreatorLink           `json:"links"` // The creator's links from their MediUX profile
 }
 
 const defaultPerPage = 20
 
 // Find matches a creator's sets against a library and returns one page of a tab
 func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (Result, logging.LogErrorInfo) {
-	result := Result{Libraries: []LibrarySummary{}, Sets: []models.SetRef{}, Boxsets: []Boxset{}, IncludedItems: map[string]models.IncludedItem{}, Tab: q.Tab}
+	result := Result{Libraries: []LibrarySummary{}, Sets: []models.SetRef{}, Boxsets: []Boxset{}, IncludedItems: map[string]models.IncludedItem{}, Links: []models.CreatorLink{}, Tab: q.Tab}
 	sets, Err := creatorSets(ctx, q.Username, q.Refresh)
 	if Err.Message != "" {
 		return result, Err
+	}
+	if sets.Links != nil {
+		result.Links = sets.Links
 	}
 	result.Totals = TabCounts{ShowSets: len(sets.ShowSets), MovieSets: len(sets.MovieSets), CollectionSets: len(sets.CollectionSets), BoxSets: len(sets.Boxsets)}
 

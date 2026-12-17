@@ -1,5 +1,9 @@
 ## [1.1.5] - 2026-12-17
 
+### Added
+
+- The creator page shows the creator's links from their MediUX profile. [#165](https://github.com/mediux-team/aura/issues/165)
+
 ### Fixed
 
 - Movie sets that a creator turns into a collection set on MediUX keep working, and are saved as collection sets from then on. [#165](https://github.com/mediux-team/aura/issues/165)

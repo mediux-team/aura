@@ -8,8 +8,9 @@ import (
 func TestGetAllCreatorSets(t *testing.T) {
 	creator := `"creator":{"id":"u1","username":"Maker"}`
 	fakeAPI(t, map[string]string{
-		"/config":      testConfig,
-		"/users/maker": `{"data":{"username":"Maker","content":{"sets":{"totalItems":4},"boxsets":{"totalItems":1,"totalPages":1}}}}`,
+		"/config": testConfig,
+		"/users/maker": `{"data":{"username":"Maker","links":[{"platform":"instagram","handle":"maker","url":"https://instagram.com/maker"},
+{"platform":"discord","handle":"maker#1","url":null},{"platform":"website","handle":"","url":null}],"content":{"sets":{"totalItems":4},"boxsets":{"totalItems":1,"totalPages":1}}}}`,
 		"/users/maker/sets": `{"data":[{"kind":"showSet","path":"/users/maker/sets/show-sets/pages/1","totalItems":1,"totalPages":1},
 {"kind":"movieSet","path":"/users/maker/sets/movie-sets/pages/1","totalItems":1,"totalPages":1},
 {"kind":"collectionSet","path":"/users/maker/sets/collection-sets/pages/1","totalItems":2,"totalPages":1},
@@ -32,6 +33,11 @@ func TestGetAllCreatorSets(t *testing.T) {
 	sets, Err := GetAllCreatorSets(testContext(), "Maker")
 	if Err.Message != "" {
 		t.Fatal(Err.Message)
+	}
+	// The profile's links, an empty one is left out
+	if len(sets.Links) != 2 || sets.Links[0] != (models.CreatorLink{Platform: "instagram", Handle: "maker", URL: "https://instagram.com/maker"}) ||
+		sets.Links[1] != (models.CreatorLink{Platform: "discord", Handle: "maker#1"}) {
+		t.Errorf("links = %+v", sets.Links)
 	}
 	if len(sets.ShowSets) != 1 || len(sets.MovieSets) != 1 || len(sets.CollectionSets) != 1 || len(sets.Boxsets) != 1 {
 		t.Fatalf("sets = %+v", sets)
