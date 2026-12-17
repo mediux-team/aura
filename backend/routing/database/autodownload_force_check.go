@@ -102,7 +102,7 @@ func AutoDownloadForceCheck(w http.ResponseWriter, r *http.Request) {
 				posterSet.PosterSet = showSet.PosterSet
 				fullSets = append(fullSets, posterSet)
 			case "movie":
-				movieSet, _, Err := mediux.GetMovieSetByID(ctx, posterSet.ID, req.Item.MediaItem.LibraryTitle, req.Item.MediaItem.Edition)
+				movieSet, _, Err := mediux.GetMovieSetByID(ctx, posterSet.ID, req.Item.MediaItem.TMDB_ID, req.Item.MediaItem.LibraryTitle, req.Item.MediaItem.Edition)
 				if Err.Message != "" {
 					httpx.SendResponse(w, ld, response)
 					return

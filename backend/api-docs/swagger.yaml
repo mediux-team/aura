@@ -892,6 +892,11 @@ definitions:
         items:
           $ref: '#/definitions/creator.LibrarySummary'
         type: array
+      links:
+        description: The creator's links from their MediUX profile
+        items:
+          $ref: '#/definitions/models.CreatorLink'
+        type: array
       page:
         type: integer
       per_page:
@@ -1948,6 +1953,18 @@ definitions:
       title:
         type: string
       tmdb_id:
+        type: string
+    type: object
+  models.CreatorLink:
+    properties:
+      handle:
+        description: The creator's name there, or the address of a website
+        type: string
+      platform:
+        description: Like instagram or website, MediUX may add more
+        type: string
+      url:
+        description: Empty when MediUX has no address for it
         type: string
     type: object
   models.DBPosterSetDetail:

@@ -122,7 +122,7 @@ func fullPosterSet(ctx context.Context, req SaveRequest) (models.PosterSet, logg
 		set, _, Err := mediux.GetShowSetByID(ctx, req.PosterSet.ID, req.MediaItem.LibraryTitle, req.MediaItem.Edition)
 		return set.PosterSet, Err
 	case "movie":
-		set, _, Err := mediux.GetMovieSetByID(ctx, req.PosterSet.ID, req.MediaItem.LibraryTitle, req.MediaItem.Edition)
+		set, _, Err := mediux.GetMovieSetByID(ctx, req.PosterSet.ID, req.MediaItem.TMDB_ID, req.MediaItem.LibraryTitle, req.MediaItem.Edition)
 		return set.PosterSet, Err
 	case "collection":
 		set, _, Err := mediux.GetMovieCollectionSetByID(ctx, req.PosterSet.ID, req.MediaItem.TMDB_ID, req.MediaItem.LibraryTitle, req.MediaItem.Edition, true)

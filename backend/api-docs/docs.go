@@ -8688,6 +8688,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/creator.LibrarySummary"
                     }
                 },
+                "links": {
+                    "description": "The creator's links from their MediUX profile",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.CreatorLink"
+                    }
+                },
                 "page": {
                     "type": "integer"
                 },
@@ -10240,6 +10247,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "tmdb_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CreatorLink": {
+            "type": "object",
+            "properties": {
+                "handle": {
+                    "description": "The creator's name there, or the address of a website",
+                    "type": "string"
+                },
+                "platform": {
+                    "description": "Like instagram or website, MediUX may add more",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "Empty when MediUX has no address for it",
                     "type": "string"
                 }
             }

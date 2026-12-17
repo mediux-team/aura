@@ -25,9 +25,20 @@ func GetMovieCollectionSetByID(ctx context.Context, setID string, tmdbID string,
 		return set, includedItems, *logAction.Error
 	}
 
+	set, includedItems = collectionSetRef(ctx, apiCollectionSet, tmdbID, itemLibraryTitle, edition, itemOnly)
+	logAction.SetOutcomef("%d images by %s", len(set.Images), set.Creator)
+	return set, includedItems, logging.LogErrorInfo{}
+}
+
+// collectionSetRef is a collection set's movies and their images. With itemOnly, only the tmdbID movie's.
+func collectionSetRef(ctx context.Context, collectionSet apiSet, tmdbID string, itemLibraryTitle string, edition string, itemOnly bool) (set models.SetRef, includedItems map[string]models.IncludedItem) {
+	includedItems = map[string]models.IncludedItem{}
+	if collectionSet.Collection == nil {
+		return set, includedItems
+	}
 	var itemIDs []string
 	images := []models.ImageFile{}
-	for _, movie := range apiCollectionSet.Collection.Movies {
+	for _, movie := range collectionSet.Collection.Movies {
 		movieID := strconv.Itoa(movie.ID)
 		if itemOnly && movieID != tmdbID {
 			continue
@@ -56,11 +67,10 @@ func GetMovieCollectionSetByID(ctx context.Context, setID string, tmdbID string,
 
 	set = models.SetRef{
 		PosterSet: models.PosterSet{
-			BaseSetInfo: setInfo(apiCollectionSet, "collection", apiCollectionSet.Collection),
+			BaseSetInfo: setInfo(collectionSet, "collection", collectionSet.Collection),
 			Images:      images,
 		},
 		ItemIDs: itemIDs,
 	}
-	logAction.SetOutcomef("%d images by %s", len(set.Images), set.Creator)
-	return set, includedItems, logging.LogErrorInfo{}
+	return set, includedItems
 }

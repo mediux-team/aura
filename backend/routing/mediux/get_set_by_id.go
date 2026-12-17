@@ -80,7 +80,7 @@ func getSetByType(ctx context.Context, setID, setType, tmdbID, itemLibraryTitle,
 		} else {
 			// Tried apart from the request's log, as a collection set's ID isn't found as a movie set
 			probeCtx := logging.WithCurrentAction(ctx, &logging.LogAction{Level: logging.LevelDebug})
-			set, includedItems, Err = mediux.GetMovieSetByID(probeCtx, setID, itemLibraryTitle, edition)
+			set, includedItems, Err = mediux.GetMovieSetByID(probeCtx, setID, tmdbID, itemLibraryTitle, edition)
 			if Err.Message == "" && set.ID != "" {
 				return set, includedItems, Err
 			}
@@ -94,7 +94,7 @@ func getSetByType(ctx context.Context, setID, setType, tmdbID, itemLibraryTitle,
 	case "show":
 		return mediux.GetShowSetByID(ctx, setID, itemLibraryTitle, edition)
 	case "movie":
-		return mediux.GetMovieSetByID(ctx, setID, itemLibraryTitle, edition)
+		return mediux.GetMovieSetByID(ctx, setID, tmdbID, itemLibraryTitle, edition)
 	default:
 		return mediux.GetMovieCollectionSetByID(ctx, setID, tmdbID, itemLibraryTitle, edition, true)
 	}

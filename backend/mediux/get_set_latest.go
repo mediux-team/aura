@@ -14,7 +14,7 @@ func GetLatestSet(ctx context.Context, setID, setType string, item models.MediaI
 	case "show":
 		latest, _, Err = GetShowSetByID(ctx, setID, item.LibraryTitle, item.Edition)
 	case "movie":
-		latest, _, Err = GetMovieSetByID(ctx, setID, item.LibraryTitle, item.Edition)
+		latest, _, Err = GetMovieSetByID(ctx, setID, item.TMDB_ID, item.LibraryTitle, item.Edition)
 	case "collection":
 		latest, _, Err = GetMovieCollectionSetByID(ctx, setID, item.TMDB_ID, item.LibraryTitle, item.Edition, true)
 	default:

@@ -116,6 +116,7 @@ type DB interface {
 
 	// Update Media Item on_server flag
 	UpdateMediaItemOnServer(ctx context.Context, tmdbID string, libraryTitle string, edition string, onServer bool) (logErr logging.LogErrorInfo)
+	UpdatePosterSetType(ctx context.Context, setID string, setType string) (Err logging.LogErrorInfo)
 
 	// Get the saved sets and ignored state of every item in a library
 	GetLibraryDBStates(ctx context.Context, libraryTitle string) (map[string]MediaItemDBState, logging.LogErrorInfo)
@@ -602,6 +603,14 @@ func UpdateMediaItemOnServer(ctx context.Context, tmdbID string, libraryTitle st
 		return logging.Error_DBClientNotInitialized()
 	}
 	return Client.UpdateMediaItemOnServer(ctx, tmdbID, libraryTitle, edition, onServer)
+}
+
+// UpdatePosterSetType changes a saved set's type, like a movie set a creator turned into a collection set
+func UpdatePosterSetType(ctx context.Context, setID string, setType string) (Err logging.LogErrorInfo) {
+	if Client == nil {
+		return logging.Error_DBClientNotInitialized()
+	}
+	return Client.UpdatePosterSetType(ctx, setID, setType)
 }
 
 func ReconcileMediaItemEdition(ctx context.Context, tmdbID, libraryTitle, oldEdition string, updatedItem models.MediaItem) (Err logging.LogErrorInfo) {

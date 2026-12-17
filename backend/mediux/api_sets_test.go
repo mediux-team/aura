@@ -13,6 +13,11 @@ func fakeAPI(t *testing.T, bodies map[string]string) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, found := bodies[r.URL.Path]
+		// A body like "301 /collection-set/1" redirects there
+		if location, isRedirect := strings.CutPrefix(body, "301 "); found && isRedirect {
+			http.Redirect(w, r, location, http.StatusMovedPermanently)
+			return
+		}
 		if !found {
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"data":null,"error":{"code":"resource.notFound","message":"Not found."}}`))
@@ -175,13 +180,48 @@ func TestSetLogoAndSquareArt(t *testing.T) {
 	}
 }
 
+// A movie set a creator turned into a collection set redirects to it, and is read as one
+func TestGetMovieSetByIDConvertedToCollectionSet(t *testing.T) {
+	fakeAPI(t, map[string]string{
+		"/config":       testConfig,
+		"/movie-set/77": "301 /collection-set/77",
+		"/collection-set/77": `{"data":{"kind":"collectionSet","id":77,"title":"Set #77","creator":{"id":"c1","username":"willtong93"},
+"language":"en","downloadCount":12,"createdAt":"2026-10-16T09:48:21.000Z","updatedAt":"2026-12-10T21:37:01.000Z",
+"collection":{"id":500,"title":"Carry-On Collection",
+"poster":{"id":"cp","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-12-10T09:48:24.000Z"},
+"movies":[{"id":100,"title":"Carry-On","year":2024,"poster":{"id":"p100","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-12-10T09:48:24.000Z"}},
+{"id":200,"title":"Carry-On 2","year":2027,"poster":{"id":"p200","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-12-10T09:48:24.000Z"}}]}}}`,
+	})
+
+	set, included, Err := GetMovieSetByID(testContext(), "77", "100", "Movies", "")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if set.ID != "77" || set.Type != "collection" || set.Title != "Carry-On Collection Set" || set.Creator != "willtong93" {
+		t.Errorf("set info = %+v, want collection set 77", set.BaseSetInfo)
+	}
+	if len(set.Images) != 1 || set.Images[0].ID != "p100" || len(set.ItemIDs) != 1 || set.ItemIDs[0] != "100" || included["100"].MediuxInfo.Title != "Carry-On" {
+		t.Errorf("images = %+v, item ids = %v, want only the movie's poster", set.Images, set.ItemIDs)
+	}
+
+	// Without a movie, every movie's images
+	if set, _, Err := GetMovieSetByID(testContext(), "77", "", "Movies", ""); Err.Message != "" || len(set.Images) != 2 {
+		t.Errorf("every movie's images = %+v, %q", set.Images, Err.Message)
+	}
+
+	// Its cover is a movie's poster
+	if cover, Err := GetSetCover(testContext(), "movie", "77"); Err.Message != "" || cover == nil || cover.ID != "p100" {
+		t.Errorf("cover = %+v, %q, want the first movie's poster", cover, Err.Message)
+	}
+}
+
 func TestGetSetByIDErrors(t *testing.T) {
 	fakeAPI(t, map[string]string{"/config": testConfig})
 
-	if _, _, Err := GetMovieSetByID(testContext(), "404", "Movies", ""); Err.Message != "MediUX: Not found." {
+	if _, _, Err := GetMovieSetByID(testContext(), "404", "", "Movies", ""); Err.Message != "MediUX: Not found." {
 		t.Errorf("a missing set = %q", Err.Message)
 	}
-	if _, _, Err := GetMovieSetByID(testContext(), "../config", "Movies", ""); Err.Message == "" {
+	if _, _, Err := GetMovieSetByID(testContext(), "../config", "", "Movies", ""); Err.Message == "" {
 		t.Error("a set ID that isn't a number should fail")
 	}
 }

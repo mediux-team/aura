@@ -16,6 +16,7 @@ import (
 var (
 	getMovieSetByID           = mediux.GetMovieSetByID
 	getMovieCollectionSetByID = mediux.GetMovieCollectionSetByID
+	updatePosterSetType       = database.UpdatePosterSetType
 )
 
 // handleMovie checks the movie's sets for changes, and returns each set with the images to download again
@@ -108,11 +109,17 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		// Get the latest set details from MediUX
 		switch dbSet.Type {
 		case "movie":
-			mediuxSet, _, Err = getMovieSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
+			mediuxSet, _, Err = getMovieSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
 			if Err.Message != "" {
 				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
 				continue
+			}
+			// The creator turned it into a collection set, so it's saved as one from now on
+			if mediuxSet.Type == "collection" {
+				if Err := updatePosterSetType(ctx, dbSet.ID, "collection"); Err.Message == "" {
+					dbSet.Type = "collection"
+				}
 			}
 		case "collection":
 			mediuxSet, includedItems, Err = getMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)

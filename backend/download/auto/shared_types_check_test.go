@@ -81,7 +81,11 @@ func openSharedCheck(t *testing.T, c sharedCheck) context.Context {
 			return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: setID, Type: setType}, Images: images}}, nil, logging.LogErrorInfo{}
 		}
 	}
-	getShowSetByID, getMovieSetByID = fetch("show"), fetch("movie")
+	getShowSetByID = fetch("show")
+	fetchMovie := fetch("movie")
+	getMovieSetByID = func(ctx context.Context, setID, _, library, edition string) (models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
+		return fetchMovie(ctx, setID, library, edition)
+	}
 	getFollowing = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 		return nil, logging.LogErrorInfo{}
 	}
