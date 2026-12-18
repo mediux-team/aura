@@ -15,10 +15,16 @@ func TestGetRecommendedSets(t *testing.T) {
 	testLibrary(t)
 	previousList, previousSaved, previousPrefs, previousServer := listRecommendedSets, allSavedSets, config.Current.UserPreferences, config.Current.MediaServer.Type
 	previousDismissals, previousWatched, previousDismiss, previousRestore := listDismissals, listWatchedItems, dismissRecommended, restoreRecommended
+	previousCreators := getFollowedAndHidden
 	t.Cleanup(func() {
 		listRecommendedSets, allSavedSets, config.Current.UserPreferences, config.Current.MediaServer.Type = previousList, previousSaved, previousPrefs, previousServer
 		listDismissals, listWatchedItems, dismissRecommended, restoreRecommended = previousDismissals, previousWatched, previousDismiss, previousRestore
+		getFollowedAndHidden = previousCreators
 	})
+	// Hidden on MediUX after the check found its set
+	getFollowedAndHidden = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return []models.MediuxCreatorInfo{{Username: "hidden", Hide: true}, {Username: "a", Follow: true}}, logging.LogErrorInfo{}
+	}
 	// The dismissals, kept like the table: by item and set, an empty set for the whole item
 	dismissed := map[database.ItemKey]map[string]database.RecommendationDismissal{}
 	listDismissals = func(context.Context) ([]database.RecommendationDismissal, logging.LogErrorInfo) {
@@ -67,6 +73,8 @@ func TestGetRecommendedSets(t *testing.T) {
 		{ItemKey: breakingBad, SetID: "titlecards", SetType: "show", Creator: "g", Fills: []string{"titlecard", "logo"}, SetUpdatedAt: day(4)},
 		// Not on the media server anymore
 		{ItemKey: gone, SetID: "gone", Creator: "h", Fills: []string{"logo"}},
+		// Its creator is hidden now
+		{ItemKey: matrix, SetID: "hidden", Creator: "Hidden", Fills: []string{"logo", "square_art"}, SetUpdatedAt: day(6)},
 	}
 	listRecommendedSets = func(context.Context) ([]database.RecommendedSet, logging.LogErrorInfo) {
 		return kept, logging.LogErrorInfo{}

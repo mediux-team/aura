@@ -188,8 +188,14 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 		}
 	}
 
+	// Creators hidden since the last check are left out too
+	hidden := hiddenCreators(ctx)
+
 	creator := strings.ToLower(strings.TrimSpace(query.Creator))
 	for _, set := range kept {
+		if hidden[strings.ToLower(set.Creator)] {
+			continue
+		}
 		how := dismissed.of(set)
 		if (how != "") != query.Dismissed || (query.Watched && !watched[set.ItemKey]) {
 			continue
