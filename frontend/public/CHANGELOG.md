@@ -1,3 +1,11 @@
+## [1.1.6] - 2026-12-18
+
+### Fixed
+
+- New Sets and Recommended Sets remember their filters and page when you come back to them.
+
+---
+
 ## [1.1.5] - 2026-12-17
 
 ### Added

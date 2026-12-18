@@ -16,6 +16,8 @@ import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 import { useLogsPageStore } from "@/lib/stores/page-store-logs";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
+import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
+import { useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 import { useStatisticsPageStore } from "@/lib/stores/page-store-statistics";
@@ -43,6 +45,8 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
     useLogsPageStore.getState().clear();
     useDownloadQueuePageStore.getState().clear();
     useStatisticsPageStore.getState().clear();
+    useNewSetsPageStore.getState().clear();
+    useRecommendedSetsPageStore.getState().clear();
     useSearchFiltersStore.getState().clear();
   });
 

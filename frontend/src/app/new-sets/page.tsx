@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
+import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
@@ -68,25 +69,35 @@ const FAVORITES_OPTIONS: { value: "favorites"; label: string }[] = [{ value: "fa
 
 const libraryTitle = (library: Library) => (library.startsWith("library:") ? library.slice("library:".length) : "");
 
-// Every new set, or the ones for your items, with filters and pages
+// The filters and pages are kept, so they're the same when you come back
 function NewSetsPageContent() {
+  const hasHydrated = useNewSetsPageStore((state) => state.hasHydrated);
+  return hasHydrated ? <NewSetsPage /> : null;
+}
+
+// Every new set, or the ones for your items, with filters and pages
+function NewSetsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const scope: HomeNewSetsScope = searchParams.get("scope") === "library" ? "library" : "all";
 
-  const [type, setType] = useState<SetType>("");
-  const [library, setLibrary] = useState<Library>("");
-  const [saved, setSaved] = useState<Saved>("");
-  const [status, setStatus] = useState<Status>("");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const store = useNewSetsPageStore();
+  const { saved, status, favoritesOnly, creator, setFilters, firstPages } = store;
+  const type = store.type as SetType;
+  const library = store.library as Library;
+  const page = store.pages[scope];
+  const setPage = (next: number) => store.setPage(scope, next);
+  const setType = (value: SetType) => setFilters({ type: value });
+  const setLibrary = (value: Library) => setFilters({ library: value });
+  const setSaved = (value: Saved) => setFilters({ saved: value });
+  const setStatus = (value: Status) => setFilters({ status: value });
+  const setFavoritesOnly = (value: boolean) => setFilters({ favoritesOnly: value });
   // The main media server's libraries, for the Library filter
   const [libraries, setLibraries] = useState<{ title: string }[]>([]);
   useEffect(() => {
     void GetLibrarySummaries().then(setLibraries);
   }, []);
-  const [creatorText, setCreatorText] = useState("");
-  const [creator, setCreator] = useState("");
-  const [page, setPage] = useState(1);
+  const [creatorText, setCreatorText] = useState(creator);
   const [newSets, setNewSets] = useState<HomeNewSets | null>(null);
   // A change keeps the sets showing, dimmed, until the new ones are in
   const [loading, setLoading] = useState(false);
@@ -97,11 +108,10 @@ function NewSetsPageContent() {
   // The creator search waits for typing to stop
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCreator(creatorText.trim());
-      setPage(1);
+      if (creatorText.trim() !== creator) setFilters({ creator: creatorText.trim() });
     }, 300);
     return () => clearTimeout(timer);
-  }, [creatorText]);
+  }, [creatorText, creator, setFilters]);
 
   // The sets for each query, so switching between Everything and Your Items shows them right away
   const loaded = useRef(new Map<string, HomeNewSets>());
@@ -167,34 +177,25 @@ function NewSetsPageContent() {
     detail: "Read from MediUX right away",
   });
 
-  // Every change goes back to the first page
-  const apply =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      set(value);
-      setPage(1);
-    };
-
   const setScope = (next: HomeNewSetsScope) => {
-    setPage(1);
     // The page stays where it's scrolled to
     navigate(`/new-sets?scope=${next}`, { replace: true, preventScrollReset: true });
   };
 
   const activeFilters: ActiveFilter[] = [
     ...(type
-      ? [{ key: "type", label: TYPES.find((o) => o.value === type)?.label ?? type, onRemove: () => apply(setType)("") }]
+      ? [{ key: "type", label: TYPES.find((o) => o.value === type)?.label ?? type, onRemove: () => setType("") }]
       : []),
-    ...(notInLibrary ? [{ key: "library", label: "Not in your library", onRemove: () => apply(setLibrary)("") }] : []),
+    ...(notInLibrary ? [{ key: "library", label: "Not in your library", onRemove: () => setLibrary("") }] : []),
     ...(libraryTitle(library)
-      ? [{ key: "library", label: `Library: ${libraryTitle(library)}`, onRemove: () => apply(setLibrary)("") }]
+      ? [{ key: "library", label: `Library: ${libraryTitle(library)}`, onRemove: () => setLibrary("") }]
       : []),
     ...(saved
       ? [
           {
             key: "saved",
             label: SAVED_OPTIONS.find((o) => o.value === saved)?.label ?? saved,
-            onRemove: () => apply(setSaved)(""),
+            onRemove: () => setSaved(""),
           },
         ]
       : []),
@@ -203,24 +204,19 @@ function NewSetsPageContent() {
           {
             key: "status",
             label: STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status,
-            onRemove: () => apply(setStatus)(""),
+            onRemove: () => setStatus(""),
           },
         ]
       : []),
     ...(favoritesOnly
-      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => apply(setFavoritesOnly)(false) }]
+      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => setFavoritesOnly(false) }]
       : []),
     ...(creator ? [{ key: "creator", label: `Creator: ${creator}`, onRemove: () => setCreatorText("") }] : []),
   ];
 
   const clearAll = () => {
-    setType("");
-    setLibrary("");
-    setSaved("");
-    setStatus("");
-    setFavoritesOnly(false);
+    store.clearFilters();
     setCreatorText("");
-    setPage(1);
   };
 
   const total = newSets?.total ?? newSets?.sets.length ?? 0;
@@ -252,17 +248,20 @@ function NewSetsPageContent() {
               ariaLabel="Sort by"
               options={SORTS}
               value={favoritesFirst ? "favorites" : "newest"}
-              onChange={(sort) => apply(setFavoritesFirst)(sort === "favorites")}
+              onChange={(sort) => {
+                setFavoritesFirst(sort === "favorites");
+                firstPages();
+              }}
             />
           </FilterSection>
           <FilterSection title="Type">
-            <ChoiceChips options={TYPES} value={type} onChange={apply(setType)} anyLabel="All" />
+            <ChoiceChips options={TYPES} value={type} onChange={setType} anyLabel="All" />
           </FilterSection>
           <FilterSection title="Saved">
-            <ChoiceChips options={SAVED_OPTIONS} value={saved} onChange={apply(setSaved)} anyLabel="Any" />
+            <ChoiceChips options={SAVED_OPTIONS} value={saved} onChange={setSaved} anyLabel="Any" />
           </FilterSection>
           <FilterSection title="New or Updated">
-            <ChoiceChips options={STATUS_OPTIONS} value={status} onChange={apply(setStatus)} anyLabel="Both" />
+            <ChoiceChips options={STATUS_OPTIONS} value={status} onChange={setStatus} anyLabel="Both" />
           </FilterSection>
           <FilterSection title="Library">
             <ChoiceChips
@@ -272,7 +271,7 @@ function NewSetsPageContent() {
                 ...(scope === "all" ? [{ value: MISSING_LIBRARY, label: "Not in your library" }] : []),
               ]}
               value={scope === "library" && library === MISSING_LIBRARY ? "" : library}
-              onChange={apply(setLibrary)}
+              onChange={setLibrary}
               anyLabel="Any"
             />
           </FilterSection>
@@ -280,7 +279,7 @@ function NewSetsPageContent() {
             <ChoiceChips
               options={FAVORITES_OPTIONS}
               value={favoritesOnly ? "favorites" : ""}
-              onChange={(value) => apply(setFavoritesOnly)(value === "favorites")}
+              onChange={(value) => setFavoritesOnly(value === "favorites")}
               anyLabel="Anyone"
             />
             <div className="relative mt-2">

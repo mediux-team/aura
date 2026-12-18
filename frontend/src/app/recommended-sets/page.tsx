@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
+import { useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
@@ -32,20 +33,26 @@ const TYPES: { value: Exclude<SetType, "">; label: string }[] = [
 
 const FAVORITES_OPTIONS: { value: "favorites"; label: string }[] = [{ value: "favorites", label: "Favorite creators" }];
 
+// The filters and page are kept, so they're the same when you come back
+function RecommendedSetsPageContent() {
+  const hasHydrated = useRecommendedSetsPageStore((state) => state.hasHydrated);
+  return hasHydrated ? <RecommendedSetsPage /> : null;
+}
+
 // Every set with the image types your saved items are missing, with filters and pages
 function RecommendedSetsPage() {
-  const [imageType, setImageType] = useState("");
-  const [type, setType] = useState<SetType>("");
-  const [library, setLibrary] = useState("");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const { imageType, type, library, favoritesOnly, creator, page, setPage, setFilters, clearFilters } =
+    useRecommendedSetsPageStore();
+  const setImageType = (value: string) => setFilters({ imageType: value });
+  const setType = (value: SetType) => setFilters({ type: value });
+  const setLibrary = (value: string) => setFilters({ library: value });
+  const setFavoritesOnly = (value: boolean) => setFilters({ favoritesOnly: value });
   // The main media server's libraries, for the Library filter
   const [libraries, setLibraries] = useState<{ title: string }[]>([]);
   useEffect(() => {
     void GetLibrarySummaries().then(setLibraries);
   }, []);
-  const [creatorText, setCreatorText] = useState("");
-  const [creator, setCreator] = useState("");
-  const [page, setPage] = useState(1);
+  const [creatorText, setCreatorText] = useState(creator);
   const [sets, setSets] = useState<HomeRecommendedSets | null>(null);
   const [error, setError] = useState("");
   // A change keeps the sets showing, dimmed, until the new ones are in
@@ -54,11 +61,10 @@ function RecommendedSetsPage() {
   // The creator search waits for typing to stop
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCreator(creatorText.trim());
-      setPage(1);
+      if (creatorText.trim() !== creator) setFilters({ creator: creatorText.trim() });
     }, 300);
     return () => clearTimeout(timer);
-  }, [creatorText]);
+  }, [creatorText, creator, setFilters]);
 
   // Only the last answer asked for is shown
   const requestRef = useRef(0);
@@ -95,41 +101,29 @@ function RecommendedSetsPage() {
     errorTitle: "Could not load the latest",
   });
 
-  // Every change goes back to the first page
-  const apply =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      set(value);
-      setPage(1);
-    };
-
   const activeFilters: ActiveFilter[] = [
     ...(imageType
       ? [
           {
             key: "image_type",
             label: `Has ${DOWNLOAD_IMAGE_TYPE_OPTIONS.find((o) => o.value === imageType)?.label ?? imageType}`,
-            onRemove: () => apply(setImageType)(""),
+            onRemove: () => setImageType(""),
           },
         ]
       : []),
     ...(type
-      ? [{ key: "type", label: TYPES.find((o) => o.value === type)?.label ?? type, onRemove: () => apply(setType)("") }]
+      ? [{ key: "type", label: TYPES.find((o) => o.value === type)?.label ?? type, onRemove: () => setType("") }]
       : []),
-    ...(library ? [{ key: "library", label: `Library: ${library}`, onRemove: () => apply(setLibrary)("") }] : []),
+    ...(library ? [{ key: "library", label: `Library: ${library}`, onRemove: () => setLibrary("") }] : []),
     ...(favoritesOnly
-      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => apply(setFavoritesOnly)(false) }]
+      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => setFavoritesOnly(false) }]
       : []),
     ...(creator ? [{ key: "creator", label: `Creator: ${creator}`, onRemove: () => setCreatorText("") }] : []),
   ];
 
   const clearAll = () => {
-    setImageType("");
-    setType("");
-    setLibrary("");
-    setFavoritesOnly(false);
+    clearFilters();
     setCreatorText("");
-    setPage(1);
   };
 
   const total = sets?.total ?? 0;
@@ -159,18 +153,18 @@ function RecommendedSetsPage() {
             <ChoiceChips
               options={DOWNLOAD_IMAGE_TYPE_OPTIONS}
               value={imageType}
-              onChange={apply(setImageType)}
+              onChange={setImageType}
               anyLabel="Any type"
             />
           </FilterSection>
           <FilterSection title="Type">
-            <ChoiceChips options={TYPES} value={type} onChange={apply(setType)} anyLabel="All" />
+            <ChoiceChips options={TYPES} value={type} onChange={setType} anyLabel="All" />
           </FilterSection>
           <FilterSection title="Library">
             <ChoiceChips
               options={libraries.map((summary) => ({ value: summary.title, label: summary.title }))}
               value={library}
-              onChange={apply(setLibrary)}
+              onChange={setLibrary}
               anyLabel="Any"
             />
           </FilterSection>
@@ -178,7 +172,7 @@ function RecommendedSetsPage() {
             <ChoiceChips
               options={FAVORITES_OPTIONS}
               value={favoritesOnly ? "favorites" : ""}
-              onChange={(value) => apply(setFavoritesOnly)(value === "favorites")}
+              onChange={(value) => setFavoritesOnly(value === "favorites")}
               anyLabel="Anyone"
             />
             <div className="relative mt-2.5">
@@ -239,4 +233,4 @@ function RecommendedSetsPage() {
   );
 }
 
-export default RecommendedSetsPage;
+export default RecommendedSetsPageContent;
