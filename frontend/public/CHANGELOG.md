@@ -4,6 +4,7 @@
 
 - Settings > Images has Duplicate Images: scan for images aura saved that a newer one replaced, pick them in a folder tree and remove them.
 - The creator page shows the creator's links from their MediUX profile. [#165](https://github.com/mediux-team/aura/issues/165)
+- On the Media Item page and Creator page, a saved set's image types that were downloaded are shown in the primary colour.
 
 ### Fixed
 

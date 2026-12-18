@@ -82,7 +82,9 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			si.logo_selected,
 			si.square_art_selected,
 			si.thumb_selected,
-			CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
+			CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER),
+			(SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
+			 WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id)
 		FROM SavedItems si
 		JOIN PosterSets ps ON ps.id = si.poster_set_id
 		WHERE si.library_title = ?;
@@ -96,7 +98,8 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 		var set models.DBSavedSet
 		var poster, backdrop, seasonPoster, seasonBackdrop, titlecard, logo, squareArt, thumb int
 		var downloaded sql.NullInt64
-		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.Creator, &poster, &backdrop, &seasonPoster, &seasonBackdrop, &titlecard, &logo, &squareArt, &thumb, &downloaded); err != nil {
+		var imageTypes sql.NullString
+		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.Creator, &poster, &backdrop, &seasonPoster, &seasonBackdrop, &titlecard, &logo, &squareArt, &thumb, &downloaded, &imageTypes); err != nil {
 			return fail("Failed to read a saved set", err)
 		}
 		set.SelectedTypes = models.SelectedTypes{
@@ -110,6 +113,9 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			Thumb:          thumb == 1,
 		}
 		set.LastDownloaded = unixTime(downloaded)
+		if imageTypes.String != "" {
+			set.ImageTypes = strings.Split(imageTypes.String, ",")
+		}
 		key := dbStateKey(tmdbID, edition)
 		state := states[key]
 		// An ignored item's saved sets are not shown

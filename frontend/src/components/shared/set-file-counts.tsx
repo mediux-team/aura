@@ -32,6 +32,9 @@ type SeasonInfo = {
 
 type SeasonsAndEpisodesMap = Map<number, SeasonInfo>;
 
+// An image type's count, like "2 Logos"
+type TypeCount = { type: string; label: string };
+
 export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: SetFileCountsProps) {
   if (!set || !set.images || set.images.length === 0) return belowCounts ?? null;
 
@@ -42,39 +45,44 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
   const single = isSingleItemSet(set.images);
   const countLabel = (count: number, name: string, plural = makePlural(count, name)) =>
     count === 1 && single ? name : `${count} ${plural}`;
+  const typeCount = (type: string, name: string, plural?: string): TypeCount[] => {
+    const count = set.images.filter((img) => img.type === type).length;
+    return count > 0 ? [{ type, label: countLabel(count, name, plural) }] : [];
+  };
+
+  // The types downloaded from this set for the item, selected and with an image, and its saved collection images
+  const savedSet = mediaItem.db_saved_sets?.find((dbSet) => dbSet.id === set.id);
+  const downloadedTypes = new Set([
+    ...(savedSet?.image_types ?? []).filter(
+      (type) => savedSet?.selected_types?.[type as keyof typeof savedSet.selected_types]
+    ),
+    ...(set.saved_collection_types ?? []),
+  ]);
 
   // How many logos, square art and thumbs the set has, like "2 Logos"
-  const logoAndSquareArtCounts = () => {
-    const logoCount = set.images.filter((img) => img.type === "logo").length;
-    const squareArtCount = set.images.filter((img) => img.type === "square_art").length;
-    const thumbCount = set.images.filter((img) => img.type === "thumb").length;
-    return [
-      logoCount > 0 ? countLabel(logoCount, "Logo") : "",
-      squareArtCount > 0 ? countLabel(squareArtCount, "Square Art", "Square Art") : "",
-      thumbCount > 0 ? countLabel(thumbCount, "Thumb") : "",
-    ].filter(Boolean);
-  };
+  const logoAndSquareArtCounts = () => [
+    ...typeCount("logo", "Logo"),
+    ...typeCount("square_art", "Square Art", "Square Art"),
+    ...typeCount("thumb", "Thumb"),
+  ];
 
   // --- MOVIE LOGIC ---
   const getMovieFileCounts = () => {
     let secondary = "";
 
-    const posterCount = set.images?.filter((img) => img.type === "poster").length || 0;
-    const backdropCount = set.images?.filter((img) => img.type === "backdrop").length || 0;
-
-    const parts: string[] = [];
-    if (posterCount > 0) parts.push(countLabel(posterCount, "Poster"));
-    if (backdropCount > 0) parts.push(countLabel(backdropCount, "Backdrop"));
-    parts.push(...logoAndSquareArtCounts());
-    const primary = parts;
+    const primary = [
+      ...typeCount("poster", "Poster"),
+      ...typeCount("backdrop", "Backdrop"),
+      ...logoAndSquareArtCounts(),
+    ];
 
     // The collection's own images, when the set has them
-    const collection = [
-      set.images?.some((img) => img.type === "collection_poster") ? "Collection Poster" : "",
-      set.images?.some((img) => img.type === "collection_backdrop") ? "Collection Backdrop" : "",
-      set.images?.some((img) => img.type === "collection_logo") ? "Collection Logo" : "",
-      set.images?.some((img) => img.type === "collection_square_art") ? "Collection Square Art" : "",
-    ].filter(Boolean);
+    const collection: TypeCount[] = [
+      { type: "collection_poster", label: "Collection Poster" },
+      { type: "collection_backdrop", label: "Collection Backdrop" },
+      { type: "collection_logo", label: "Collection Logo" },
+      { type: "collection_square_art", label: "Collection Square Art" },
+    ].filter((count) => set.images?.some((img) => img.type === count.type));
 
     const itemIDs = Array.from(
       new Set(
@@ -115,28 +123,24 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
   const getShowFileCounts = () => {
     if (!mediaItem.series)
       return {
-        line1: [] as string[],
-        line2: [] as string[],
+        line1: [] as TypeCount[],
+        line2: [] as TypeCount[],
         hasMissing: false,
         missingFromSet: [],
         missingFromServer: [],
       };
 
-    const posterCount = set.images?.filter((img) => img.type === "poster").length || 0;
-    const backdropCount = set.images?.filter((img) => img.type === "backdrop").length || 0;
+    const line1Parts = [
+      ...typeCount("poster", "Poster"),
+      ...typeCount("backdrop", "Backdrop"),
+      ...logoAndSquareArtCounts(),
+    ];
     // Specials are season 0
-    const seasonPosterCount = set.images?.filter((img) => img.type === "season_poster").length || 0;
-    const seasonBackdropCount = set.images?.filter((img) => img.type === "season_backdrop").length || 0;
-    const titlecardCount = set.images?.filter((img) => img.type === "titlecard").length || 0;
-
-    const line1Parts: string[] = [];
-    if (posterCount > 0) line1Parts.push(countLabel(posterCount, "Poster"));
-    if (backdropCount > 0) line1Parts.push(countLabel(backdropCount, "Backdrop"));
-    line1Parts.push(...logoAndSquareArtCounts());
-    const line2Parts: string[] = [];
-    if (seasonPosterCount > 0) line2Parts.push(countLabel(seasonPosterCount, "Season Poster"));
-    if (seasonBackdropCount > 0) line2Parts.push(countLabel(seasonBackdropCount, "Season Backdrop"));
-    if (titlecardCount > 0) line2Parts.push(countLabel(titlecardCount, "Titlecard"));
+    const line2Parts = [
+      ...typeCount("season_poster", "Season Poster"),
+      ...typeCount("season_backdrop", "Season Backdrop"),
+      ...typeCount("titlecard", "Titlecard"),
+    ];
 
     const missingFromSet: string[] = [];
     const missingFromServer: string[] = [];
@@ -362,7 +366,17 @@ export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: Se
       {(countGroups.length > 0 || belowCounts) && (
         <div className="flex flex-col gap-1">
           <DotList
-            items={countGroups.flat().map((count) => ({ key: count, label: count }))}
+            items={countGroups.flat().map((count) => ({
+              key: count.type,
+              // Downloaded from this set in the primary colour
+              label: downloadedTypes.has(count.type) ? (
+                <span className="text-[var(--primary-dynamic)]" title="Downloaded from this set">
+                  {count.label}
+                </span>
+              ) : (
+                count.label
+              ),
+            }))}
             phoneBreakBefore={countGroups.length > 1 ? countGroups[0].length : undefined}
             className="text-sm text-muted-foreground"
           />

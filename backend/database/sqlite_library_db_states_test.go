@@ -2,6 +2,7 @@ package database
 
 import (
 	"aura/models"
+	"slices"
 	"testing"
 	"time"
 )
@@ -148,6 +149,33 @@ func TestGetLibraryDBStatesReadsLastDownloaded(t *testing.T) {
 		sets := states[dbStateKey(tmdbID, "")].Sets
 		if len(sets) != 1 || !sets[0].LastDownloaded.Equal(downloaded) {
 			t.Errorf("item %s sets = %+v, want downloaded %s", tmdbID, sets, downloaded)
+		}
+	}
+}
+
+func TestGetLibraryDBStatesReadsImageTypes(t *testing.T) {
+	db := openTestMediaDB(t)
+	seedMediaItem(t, db.conn, "1", "Movies", "", "100", "movie", 1)
+	seedMediaItem(t, db.conn, "2", "Movies", "", "101", "movie", 1)
+	insert := `INSERT INTO ImageFiles (poster_set_id, item_tmdb_id, image_id, image_type, image_last_updated) VALUES (1, ?, ?, ?, ?);`
+	exec(t, db.conn, insert, "1", "p", "poster", time.Now())
+	exec(t, db.conn, insert, "1", "b", "backdrop", time.Now())
+	// Another item's image in the same set isn't one of this item's
+	exec(t, db.conn, insert, "2", "l", "logo", time.Now())
+
+	states, Err := db.GetLibraryDBStates(testContext(), "Movies")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	want := map[string][]string{"1": {"backdrop", "poster"}, "2": {"logo"}}
+	for tmdbID, types := range want {
+		sets := states[dbStateKey(tmdbID, "")].Sets
+		if len(sets) != 1 {
+			t.Fatalf("item %s sets = %+v, want 1", tmdbID, sets)
+		}
+		got := slices.Sorted(slices.Values(sets[0].ImageTypes))
+		if !slices.Equal(got, types) {
+			t.Errorf("item %s image types = %v, want %v", tmdbID, got, types)
 		}
 	}
 }
