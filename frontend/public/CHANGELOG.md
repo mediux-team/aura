@@ -7,7 +7,7 @@
 ### Fixed
 
 - Movie sets that a creator turns into a collection set on MediUX keep working, and are saved as collection sets from then on. [#165](https://github.com/mediux-team/aura/issues/165)
-- Saving images next to your media removes the older copy aura saved with a different file type, like poster.jpg after a new poster.png. Images aura didn't save are never removed.
+- Saving images locally removes the older copy aura saved with a different file type, like poster.jpg after a new poster.png. Images aura didn't save are never removed.
 
 ---
 
