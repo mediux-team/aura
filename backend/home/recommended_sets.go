@@ -34,7 +34,15 @@ type RecommendedSet struct {
 	UpdatedAt    time.Time         `json:"updated_at,omitzero"`
 	FoundAt      time.Time         `json:"found_at"` // When aura first found the set fills a missing type
 	Image        *models.ImageFile `json:"image,omitempty"`
+	Dismissed    string            `json:"dismissed,omitempty"` // How it was dismissed: set, until_updated or item. Empty when it isn't.
 }
+
+// The ways to dismiss a recommended set
+const (
+	DismissSet          = "set"           // Hide the set
+	DismissUntilUpdated = "until_updated" // Hide the set until its creator updates it on MediUX
+	DismissItem         = "item"          // Hide every set of the item, now and later
+)
 
 // RecommendedSetsQuery filters and pages the recommended sets
 type RecommendedSetsQuery struct {
@@ -43,6 +51,8 @@ type RecommendedSetsQuery struct {
 	SetType   string // Only movie, show or collection sets
 	Creator   string // Only creators whose username has this text
 	Favorites bool   // Only sets by favorite creators
+	Watched   bool   // Only items you're notified about new sets for
+	Dismissed bool   // Only the dismissed sets, instead of leaving them out
 	Page      int
 	PerPage   int
 }
@@ -51,7 +61,88 @@ type RecommendedSetsQuery struct {
 var (
 	listRecommendedSets = database.ListRecommendedSets
 	allSavedSets        = database.AllSavedSets
+	listDismissals      = database.ListRecommendationDismissals
+	listWatchedItems    = database.ListWatchedItems
+	dismissRecommended  = database.DismissRecommendation
+	restoreRecommended  = database.RestoreRecommendation
 )
+
+// dismissals are the dismissed recommendations, by item and by item and set
+type dismissals struct {
+	items map[database.ItemKey]bool
+	sets  map[database.ItemKey]map[string]database.RecommendationDismissal
+}
+
+func loadDismissals(ctx context.Context) (dismissals, logging.LogErrorInfo) {
+	d := dismissals{items: map[database.ItemKey]bool{}, sets: map[database.ItemKey]map[string]database.RecommendationDismissal{}}
+	list, Err := listDismissals(ctx)
+	for _, dismissal := range list {
+		if dismissal.SetID == "" {
+			d.items[dismissal.ItemKey] = true
+			continue
+		}
+		if d.sets[dismissal.ItemKey] == nil {
+			d.sets[dismissal.ItemKey] = map[string]database.RecommendationDismissal{}
+		}
+		d.sets[dismissal.ItemKey][dismissal.SetID] = dismissal
+	}
+	return d, Err
+}
+
+// of is how the set is dismissed, empty when it isn't. A set dismissed until updated shows again once MediUX updates it.
+func (d dismissals) of(set database.RecommendedSet) string {
+	if d.items[set.ItemKey] {
+		return DismissItem
+	}
+	dismissal, ok := d.sets[set.ItemKey][set.SetID]
+	switch {
+	case !ok:
+		return ""
+	case dismissal.UntilUpdated == nil:
+		return DismissSet
+	case set.SetUpdatedAt.After(*dismissal.UntilUpdated):
+		return ""
+	default:
+		return DismissUntilUpdated
+	}
+}
+
+// DismissRecommendedSet hides a recommended set the way given. Dismissing until updated keeps when the set was last updated.
+func DismissRecommendedSet(ctx context.Context, item database.ItemKey, setID, how string) logging.LogErrorInfo {
+	dismissal := database.RecommendationDismissal{ItemKey: item, SetID: setID}
+	switch how {
+	case DismissSet:
+	case DismissItem:
+		dismissal.SetID = ""
+	case DismissUntilUpdated:
+		kept, Err := listRecommendedSets(ctx)
+		if Err.Message != "" {
+			return Err
+		}
+		// A set with no update time shows again at its next update
+		until := time.Now()
+		for _, set := range kept {
+			if set.ItemKey == item && set.SetID == setID && !set.SetUpdatedAt.IsZero() {
+				until = set.SetUpdatedAt
+			}
+		}
+		dismissal.UntilUpdated = &until
+	default:
+		return logging.LogErrorInfo{Message: "Unknown way to dismiss a recommended set", Help: "Use set, until_updated or item", Detail: map[string]any{"how": how}}
+	}
+	if dismissal.SetID == "" && how != DismissItem {
+		return logging.LogErrorInfo{Message: "No set to dismiss", Help: "Send the set's ID", Detail: map[string]any{"how": how}}
+	}
+	return dismissRecommended(ctx, dismissal)
+}
+
+// RestoreRecommendedSet removes the requested dismissal. Resuming recommendations for an item keeps individual set dismissals.
+func RestoreRecommendedSet(ctx context.Context, item database.ItemKey, setID, how string) logging.LogErrorInfo {
+	if how == DismissItem {
+		setID = ""
+	}
+	return restoreRecommended(ctx, item, setID)
+}
 
 // GetRecommendedSets is the recommended sets that still fill a missing type, favorite creators first, then the sets that
 // fill the most types, then the newest
@@ -79,8 +170,30 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 		return result, Err
 	}
 
+	dismissed, Err := loadDismissals(ctx)
+	if Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return result, Err
+	}
+	var watched map[database.ItemKey]bool
+	if query.Watched {
+		items, Err := listWatchedItems(ctx)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			return result, Err
+		}
+		watched = map[database.ItemKey]bool{}
+		for _, item := range items {
+			watched[database.ItemKey{TMDB_ID: item.TMDB_ID, LibraryTitle: item.LibraryTitle, Edition: item.Edition}] = true
+		}
+	}
+
 	creator := strings.ToLower(strings.TrimSpace(query.Creator))
 	for _, set := range kept {
+		how := dismissed.of(set)
+		if (how != "") != query.Dismissed || (query.Watched && !watched[set.ItemKey]) {
+			continue
+		}
 		if query.Library != "" && set.LibraryTitle != query.Library {
 			continue
 		}
@@ -114,6 +227,7 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 			UpdatedAt:    set.SetUpdatedAt,
 			FoundAt:      set.FoundAt,
 			Image:        set.Image,
+			Dismissed:    how,
 		})
 	}
 

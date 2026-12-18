@@ -3,6 +3,7 @@
 ### Added
 
 - Clicking an image in the download window picks or unpicks its image type, like the type's button.
+- Recommended Sets can now be dismissed permanently, until the creator updates them, or for the entire media item. Dismissed sets can be restored, and a new filter shows items with Notify on New Sets enabled.
 
 ### Updated
 

@@ -143,7 +143,11 @@ export interface HomeRecommendedSet {
   updated_at?: string;
   found_at: string; // When aura first found the set fills a missing type
   image?: ImageFile;
+  dismissed?: RecommendedSetDismissal; // How it was dismissed, when it was
 }
+
+// set hides the set, until_updated hides it until its creator updates it on MediUX, item hides every set of the item
+export type RecommendedSetDismissal = "set" | "until_updated" | "item";
 
 export interface HomeRecommendedSets {
   sets: HomeRecommendedSet[];
@@ -158,6 +162,8 @@ export interface HomeRecommendedSetsQuery {
   type?: "" | "movie" | "show" | "collection"; // Only sets of this type
   creator?: string; // Part of the creator's username
   favorites?: boolean; // Only sets by favorite creators
+  watched?: boolean; // Only items with Notify on New Sets on
+  dismissed?: boolean; // Only the dismissed sets, which are otherwise left out
   page?: number;
   per_page?: number;
 }

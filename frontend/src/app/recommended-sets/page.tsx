@@ -1,4 +1,5 @@
 import { GetHomeRecommendedSets } from "@/services/home/get";
+import { RECOMMENDATIONS_CHANGED } from "@/services/home/recommended-dismiss";
 import { GetLibrarySummaries } from "@/services/mediaserver/library-items";
 import { Search } from "lucide-react";
 
@@ -21,6 +22,7 @@ import type { HomeRecommendedSets, HomeRecommendedSetsQuery } from "@/types/home
 import { DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 const PER_PAGE = 48;
+const pageCount = (total: number) => Math.max(1, Math.ceil(total / PER_PAGE));
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8";
 
 type SetType = NonNullable<HomeRecommendedSetsQuery["type"]>;
@@ -33,6 +35,10 @@ const TYPES: { value: Exclude<SetType, "">; label: string }[] = [
 
 const FAVORITES_OPTIONS: { value: "favorites"; label: string }[] = [{ value: "favorites", label: "Favorite creators" }];
 
+const WATCHED_OPTIONS: { value: "watched"; label: string }[] = [{ value: "watched", label: "Notify on New Sets" }];
+
+const DISMISSED_OPTIONS: { value: "dismissed"; label: string }[] = [{ value: "dismissed", label: "Dismissed" }];
+
 // The filters and page are kept, so they're the same when you come back
 function RecommendedSetsPageContent() {
   const hasHydrated = useRecommendedSetsPageStore((state) => state.hasHydrated);
@@ -41,12 +47,25 @@ function RecommendedSetsPageContent() {
 
 // Every set with the image types your saved items are missing, with filters and pages
 function RecommendedSetsPage() {
-  const { imageType, type, library, favoritesOnly, creator, page, setPage, setFilters, clearFilters } =
-    useRecommendedSetsPageStore();
+  const {
+    imageType,
+    type,
+    library,
+    favoritesOnly,
+    creator,
+    watchedOnly,
+    dismissed,
+    page,
+    setPage,
+    setFilters,
+    clearFilters,
+  } = useRecommendedSetsPageStore();
   const setImageType = (value: string) => setFilters({ imageType: value });
   const setType = (value: SetType) => setFilters({ type: value });
   const setLibrary = (value: string) => setFilters({ library: value });
   const setFavoritesOnly = (value: boolean) => setFilters({ favoritesOnly: value });
+  const setWatchedOnly = (value: boolean) => setFilters({ watchedOnly: value });
+  const setDismissed = (value: boolean) => setFilters({ dismissed: value });
   // The main media server's libraries, for the Library filter
   const [libraries, setLibraries] = useState<{ title: string }[]>([]);
   useEffect(() => {
@@ -76,6 +95,8 @@ function RecommendedSetsPage() {
       library,
       creator,
       favorites: favoritesOnly,
+      watched: watchedOnly,
+      dismissed,
       page,
       per_page: PER_PAGE,
     });
@@ -86,13 +107,27 @@ function RecommendedSetsPage() {
       return false;
     }
     setError("");
-    if (response.data) setSets(response.data);
+    if (response.data) {
+      // A dismissal or restore can remove the last page, including a remembered one.
+      const lastPage = pageCount(response.data.total);
+      if (page > lastPage) {
+        setPage(lastPage);
+        return true;
+      }
+      setSets(response.data);
+    }
     return true;
-  }, [imageType, type, library, creator, favoritesOnly, page]);
+  }, [imageType, type, library, creator, favoritesOnly, watchedOnly, dismissed, page, setPage]);
 
   useEffect(() => {
     setLoading(true);
     void load();
+    const reload = () => void load();
+    window.addEventListener(RECOMMENDATIONS_CHANGED, reload);
+    return () => {
+      window.removeEventListener(RECOMMENDATIONS_CHANGED, reload);
+      requestRef.current += 1;
+    };
   }, [load]);
 
   const [refreshing, refresh] = useRefreshing(load, {
@@ -119,6 +154,8 @@ function RecommendedSetsPage() {
       ? [{ key: "favorites", label: "Favorite creators", onRemove: () => setFavoritesOnly(false) }]
       : []),
     ...(creator ? [{ key: "creator", label: `Creator: ${creator}`, onRemove: () => setCreatorText("") }] : []),
+    ...(watchedOnly ? [{ key: "watched", label: "Notify on New Sets", onRemove: () => setWatchedOnly(false) }] : []),
+    ...(dismissed ? [{ key: "dismissed", label: "Dismissed", onRemove: () => setDismissed(false) }] : []),
   ];
 
   const clearAll = () => {
@@ -127,7 +164,7 @@ function RecommendedSetsPage() {
   };
 
   const total = sets?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const totalPages = pageCount(total);
 
   return (
     <div className="flex w-full flex-col px-4 pt-4 pb-8 sm:px-10">
@@ -159,6 +196,22 @@ function RecommendedSetsPage() {
           </FilterSection>
           <FilterSection title="Type">
             <ChoiceChips options={TYPES} value={type} onChange={setType} anyLabel="All" />
+          </FilterSection>
+          <FilterSection title="Item">
+            <ChoiceChips
+              options={WATCHED_OPTIONS}
+              value={watchedOnly ? "watched" : ""}
+              onChange={(value) => setWatchedOnly(value === "watched")}
+              anyLabel="Any"
+            />
+          </FilterSection>
+          <FilterSection title="Show">
+            <ChoiceChips
+              options={DISMISSED_OPTIONS}
+              value={dismissed ? "dismissed" : ""}
+              onChange={(value) => setDismissed(value === "dismissed")}
+              anyLabel="Recommended"
+            />
           </FilterSection>
           <FilterSection title="Library">
             <ChoiceChips
@@ -206,9 +259,11 @@ function RecommendedSetsPage() {
           </div>
         ) : sets.sets.length === 0 ? (
           <p className="mt-6 text-center text-muted-foreground">
-            {activeFilters.length > 0
-              ? "No recommended sets with these filters"
-              : "No sets have the image types your saved items are missing yet"}
+            {dismissed && activeFilters.length === 1
+              ? "No dismissed sets"
+              : activeFilters.length > 0
+                ? "No recommended sets with these filters"
+                : "No sets have the image types your saved items are missing yet"}
           </p>
         ) : (
           <>

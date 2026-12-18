@@ -89,6 +89,8 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 // @Param        type        query  string  false  "Only sets of this type"  Enums(movie, show, collection)
 // @Param        creator     query  string  false  "Only creators whose username has this text"
 // @Param        favorites   query  bool    false  "Only sets by favorite creators"
+// @Param        watched     query  bool    false  "Only items with Notify on New Sets on"
+// @Param        dismissed   query  bool    false  "Only the dismissed sets, which are otherwise left out"
 // @Param        page        query  int     false  "The page, from 1"
 // @Param        per_page    query  int     false  "Sets on each page, 24 when not given, at most 100"
 // @Security     SessionCookie
@@ -111,6 +113,8 @@ func GetHomeRecommendedSets(w http.ResponseWriter, r *http.Request) {
 		SetType:   params.Get("type"),
 		Creator:   params.Get("creator"),
 		Favorites: params.Get("favorites") == "true",
+		Watched:   params.Get("watched") == "true",
+		Dismissed: params.Get("dismissed") == "true",
 		Page:      page,
 		PerPage:   min(perPage, 100),
 	})

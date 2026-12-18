@@ -373,6 +373,14 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Dashboard Recommended Sets",
 		Section: "DASHBOARD",
 	},
+	"POST:/api/home/recommended-sets/dismiss": {
+		Label:   "Dismiss a Recommended Set",
+		Section: "DASHBOARD",
+	},
+	"POST:/api/home/recommended-sets/restore": {
+		Label:   "Restore a Recommended Set",
+		Section: "DASHBOARD",
+	},
 
 	// Media Server Routes
 	"GET:/api/mediaserver/libraries": {

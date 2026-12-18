@@ -14,9 +14,36 @@ import (
 func TestGetRecommendedSets(t *testing.T) {
 	testLibrary(t)
 	previousList, previousSaved, previousPrefs, previousServer := listRecommendedSets, allSavedSets, config.Current.UserPreferences, config.Current.MediaServer.Type
+	previousDismissals, previousWatched, previousDismiss, previousRestore := listDismissals, listWatchedItems, dismissRecommended, restoreRecommended
 	t.Cleanup(func() {
 		listRecommendedSets, allSavedSets, config.Current.UserPreferences, config.Current.MediaServer.Type = previousList, previousSaved, previousPrefs, previousServer
+		listDismissals, listWatchedItems, dismissRecommended, restoreRecommended = previousDismissals, previousWatched, previousDismiss, previousRestore
 	})
+	// The dismissals, kept like the table: by item and set, an empty set for the whole item
+	dismissed := map[database.ItemKey]map[string]database.RecommendationDismissal{}
+	listDismissals = func(context.Context) ([]database.RecommendationDismissal, logging.LogErrorInfo) {
+		list := []database.RecommendationDismissal{}
+		for _, sets := range dismissed {
+			for _, dismissal := range sets {
+				list = append(list, dismissal)
+			}
+		}
+		return list, logging.LogErrorInfo{}
+	}
+	dismissRecommended = func(_ context.Context, dismissal database.RecommendationDismissal) logging.LogErrorInfo {
+		if dismissed[dismissal.ItemKey] == nil {
+			dismissed[dismissal.ItemKey] = map[string]database.RecommendationDismissal{}
+		}
+		dismissed[dismissal.ItemKey][dismissal.SetID] = dismissal
+		return logging.LogErrorInfo{}
+	}
+	restoreRecommended = func(_ context.Context, item database.ItemKey, setID string) logging.LogErrorInfo {
+		delete(dismissed[item], setID)
+		return logging.LogErrorInfo{}
+	}
+	listWatchedItems = func(context.Context) ([]database.WatchedItem, logging.LogErrorInfo) {
+		return []database.WatchedItem{{TMDB_ID: "1396", LibraryTitle: "Series"}}, logging.LogErrorInfo{}
+	}
 	config.Current.UserPreferences.FavoriteCreators = []string{"fav"}
 	config.Current.UserPreferences.DownloadDefaults = nil
 	config.Current.UserPreferences.LibraryDownloadDefaults = nil
@@ -112,6 +139,73 @@ func TestGetRecommendedSets(t *testing.T) {
 	if ids, _ := get(RecommendedSetsQuery{Page: 9, PerPage: 4}); len(ids) != 0 {
 		t.Errorf("past the last page = %v", ids)
 	}
+
+	// Only items with Notify on New Sets on
+	if ids, _ := get(RecommendedSetsQuery{Watched: true}); !slices.Equal(ids, []string{"Series|titlecards"}) {
+		t.Errorf("watched = %v", ids)
+	}
+
+	// Dismissing: a set, a set until it's updated, and every set of an item
+	dismiss := func(item database.ItemKey, setID, how string) {
+		t.Helper()
+		if Err := DismissRecommendedSet(context.Background(), item, setID, how); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+	}
+	dismiss(matrix, "old", DismissSet)
+	dismiss(matrix, "new", DismissUntilUpdated)
+	dismiss(matrix4K, "4k", DismissItem)
+	if ids, _ := get(RecommendedSetsQuery{}); !slices.Equal(ids, []string{"Movies|favorite", "Movies|both", "Series|titlecards"}) {
+		t.Errorf("after dismissing = %v", ids)
+	}
+	_, result = get(RecommendedSetsQuery{Dismissed: true})
+	how := map[string]string{}
+	for _, set := range result.Sets {
+		how[set.SetID] = set.Dismissed
+	}
+	if len(how) != 3 || how["old"] != DismissSet || how["new"] != DismissUntilUpdated || how["4k"] != DismissItem {
+		t.Errorf("dismissed = %v", how)
+	}
+	// The whole item stays dismissed for sets found later
+	kept = append(kept, database.RecommendedSet{ItemKey: matrix4K, SetID: "later", Creator: "i", Fills: []string{"logo"}})
+	if ids, _ := get(RecommendedSetsQuery{Library: "Movies 4K"}); len(ids) != 0 {
+		t.Errorf("Movies 4K after dismissing the item = %v", ids)
+	}
+	// Resuming the item brings back the other sets, keeping both individual dismissals.
+	dismiss(matrix, "both", DismissItem)
+	if ids, _ := get(RecommendedSetsQuery{Library: "Movies"}); len(ids) != 0 {
+		t.Errorf("sets while the item is dismissed = %v", ids)
+	}
+	if Err := RestoreRecommendedSet(context.Background(), matrix, "both", DismissItem); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if ids, _ := get(RecommendedSetsQuery{Library: "Movies"}); !slices.Equal(ids, []string{"Movies|favorite", "Movies|both"}) {
+		t.Errorf("sets after resuming recommendations = %v, want only favorite and both", ids)
+	}
+	// A set dismissed until updated comes back once MediUX updates it
+	kept[1].SetUpdatedAt = day(6)
+	if ids, _ := get(RecommendedSetsQuery{}); !slices.Contains(ids, "Movies|new") {
+		t.Errorf("updated set = %v, want it back", ids)
+	}
+	// Restoring
+	for _, r := range []struct {
+		item       database.ItemKey
+		setID, how string
+	}{{matrix, "old", DismissSet}, {matrix4K, "4k", DismissItem}} {
+		if Err := RestoreRecommendedSet(context.Background(), r.item, r.setID, r.how); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+	}
+	if ids, _ := get(RecommendedSetsQuery{Dismissed: true}); len(ids) != 0 {
+		t.Errorf("dismissed after restoring = %v", ids)
+	}
+	if Err := DismissRecommendedSet(context.Background(), matrix, "", DismissSet); Err.Message == "" {
+		t.Error("dismissing a set without its ID should fail")
+	}
+	if Err := DismissRecommendedSet(context.Background(), matrix, "old", "forever"); Err.Message == "" {
+		t.Error("an unknown way to dismiss should fail")
+	}
+	clear(dismissed)
 
 	// With a logo in the Download Defaults, the show's logo is missing too though no saved set selects it
 	config.Current.UserPreferences.DownloadDefaults = []string{"logo"}

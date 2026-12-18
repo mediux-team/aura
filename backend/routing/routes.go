@@ -191,6 +191,8 @@ func AddRoutes(r *chi.Mux) {
 		r.Get("/home", routes_home.GetHome)
 		r.Get("/home/new-sets", routes_home.GetHomeNewSets)
 		r.Get("/home/recommended-sets", routes_home.GetHomeRecommendedSets)
+		r.Post("/home/recommended-sets/dismiss", routes_home.DismissRecommendedSet)
+		r.Post("/home/recommended-sets/restore", routes_home.RestoreRecommendedSet)
 
 		// Labels & Tags Route
 		r.Post("/labels-tags", routes_labels_tags.ApplyLabelsAndTagsToItem)

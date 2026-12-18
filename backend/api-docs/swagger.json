@@ -3806,6 +3806,18 @@
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Only items with Notify on New Sets on",
+                        "name": "watched",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only the dismissed sets, which are otherwise left out",
+                        "name": "dismissed",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "description": "The page, from 1",
                         "name": "page",
@@ -3835,6 +3847,114 @@
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/home/recommended-sets/dismiss": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Hide a recommended set. set hides it for good, until_updated hides it until its creator updates it on MediUX, and item hides every recommended set of the item, now and later. Auto Download, notifications and downloading sets aren't changed.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Dismiss a Recommended Set",
+                "parameters": [
+                    {
+                        "description": "The set and how to dismiss it",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_home.RecommendedSetDismissal_Request"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/home/recommended-sets/restore": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Use the set's dismissed value for how. The item option resumes recommendations for that item. Individually dismissed sets stay hidden.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Restore a Recommended Set",
+                "parameters": [
+                    {
+                        "description": "The set and how it was dismissed",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_home.RecommendedSetDismissal_Request"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
                         }
                     },
                     "401": {
@@ -9633,6 +9753,10 @@
         "home.RecommendedSet": {
             "type": "object",
             "properties": {
+                "dismissed": {
+                    "description": "How it was dismissed: set, until_updated or item. Empty when it isn't.",
+                    "type": "string"
+                },
                 "favorite_rank": {
                     "description": "From 1 for the best favorite creator, 0 when the creator isn't one",
                     "type": "integer"
@@ -12726,6 +12850,32 @@
                     "items": {
                         "$ref": "#/definitions/autodownload.UpgradeItem"
                     }
+                }
+            }
+        },
+        "routes_home.RecommendedSetDismissal_Request": {
+            "type": "object",
+            "properties": {
+                "edition": {
+                    "type": "string"
+                },
+                "how": {
+                    "description": "set, until_updated or item",
+                    "type": "string",
+                    "enum": [
+                        "set",
+                        "until_updated",
+                        "item"
+                    ]
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
                 }
             }
         },

@@ -1375,6 +1375,10 @@ definitions:
     type: object
   home.RecommendedSet:
     properties:
+      dismissed:
+        description: 'How it was dismissed: set, until_updated or item. Empty when
+          it isn''t.'
+        type: string
       favorite_rank:
         description: From 1 for the best favorite creator, 0 when the creator isn't
           one
@@ -3518,6 +3522,24 @@ definitions:
         items:
           $ref: '#/definitions/autodownload.UpgradeItem'
         type: array
+    type: object
+  routes_home.RecommendedSetDismissal_Request:
+    properties:
+      edition:
+        type: string
+      how:
+        description: set, until_updated or item
+        enum:
+        - set
+        - until_updated
+        - item
+        type: string
+      library_title:
+        type: string
+      set_id:
+        type: string
+      tmdb_id:
+        type: string
     type: object
   routes_images.DeleteTempImages_Response:
     properties:
@@ -6781,6 +6803,14 @@ paths:
         in: query
         name: favorites
         type: boolean
+      - description: Only items with Notify on New Sets on
+        in: query
+        name: watched
+        type: boolean
+      - description: Only the dismissed sets, which are otherwise left out
+        in: query
+        name: dismissed
+        type: boolean
       - description: The page, from 1
         in: query
         name: page
@@ -6813,6 +6843,76 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Get Dashboard Recommended Sets
+      tags:
+      - Dashboard
+  /api/home/recommended-sets/dismiss:
+    post:
+      consumes:
+      - application/json
+      description: Hide a recommended set. set hides it for good, until_updated hides
+        it until its creator updates it on MediUX, and item hides every recommended
+        set of the item, now and later. Auto Download, notifications and downloading
+        sets aren't changed.
+      parameters:
+      - description: The set and how to dismiss it
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_home.RecommendedSetDismissal_Request'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Dismiss a Recommended Set
+      tags:
+      - Dashboard
+  /api/home/recommended-sets/restore:
+    post:
+      consumes:
+      - application/json
+      description: Use the set's dismissed value for how. The item option resumes
+        recommendations for that item. Individually dismissed sets stay hidden.
+      parameters:
+      - description: The set and how it was dismissed
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_home.RecommendedSetDismissal_Request'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Restore a Recommended Set
       tags:
       - Dashboard
   /api/images/media/collection:

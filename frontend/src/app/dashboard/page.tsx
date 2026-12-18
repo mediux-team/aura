@@ -1,5 +1,6 @@
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetHome, GetHomeNewSets, GetHomeRecommendedSets } from "@/services/home/get";
+import { RECOMMENDATIONS_CHANGED } from "@/services/home/recommended-dismiss";
 import { SlidersHorizontal } from "lucide-react";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -138,8 +139,11 @@ export default function DashboardPage() {
     return true;
   }, [setHome]);
 
+  const recommendedRequest = useRef(0);
   const loadRecommendedSets = useCallback(async () => {
+    const request = ++recommendedRequest.current;
     const response = await GetHomeRecommendedSets();
+    if (request !== recommendedRequest.current) return true;
     if (response.status === "error") {
       setRecommendedError(response.error?.message || "Unknown error");
       return false;
@@ -148,6 +152,15 @@ export default function DashboardPage() {
     if (response.data) setRecommendedSets(response.data);
     return true;
   }, [setRecommendedSets]);
+
+  useEffect(() => {
+    const reload = () => void loadRecommendedSets();
+    window.addEventListener(RECOMMENDATIONS_CHANGED, reload);
+    return () => {
+      window.removeEventListener(RECOMMENDATIONS_CHANGED, reload);
+      recommendedRequest.current += 1;
+    };
+  }, [loadRecommendedSets]);
 
   // Each scope and order's sets, so switching shows them right away
   const newSetsByView = useRef(new Map<string, HomeNewSetsData>());

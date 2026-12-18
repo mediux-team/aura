@@ -11,6 +11,8 @@ type RecommendedSetsFilters = {
   library: string;
   favoritesOnly: boolean;
   creator: string;
+  watchedOnly: boolean; // Only items with Notify on New Sets on
+  dismissed: boolean; // The dismissed sets instead
 };
 
 interface RecommendedSets_PageStore extends RecommendedSetsFilters {
@@ -31,6 +33,8 @@ const defaultFilters: RecommendedSetsFilters = {
   library: "",
   favoritesOnly: false,
   creator: "",
+  watchedOnly: false,
+  dismissed: false,
 };
 
 export const useRecommendedSetsPageStore = create<RecommendedSets_PageStore>()(
@@ -56,6 +60,8 @@ export const useRecommendedSetsPageStore = create<RecommendedSets_PageStore>()(
         library: state.library,
         favoritesOnly: state.favoritesOnly,
         creator: state.creator,
+        watchedOnly: state.watchedOnly,
+        dismissed: state.dismissed,
         page: state.page,
       }),
       onRehydrateStorage: () => (state) => {
