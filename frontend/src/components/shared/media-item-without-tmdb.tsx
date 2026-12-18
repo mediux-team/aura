@@ -1,6 +1,7 @@
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
+import { MediaServerLogo } from "@/components/shared/site-logos";
 import { Button } from "@/components/ui/button";
 import { H3, Lead } from "@/components/ui/typography";
 
@@ -38,7 +39,7 @@ export function MediaItemWithoutTMDB({
       {link && (
         <Button asChild variant="outline" className="mt-4">
           <a href={link.url} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" />
+            <MediaServerLogo type={link.server_type} />
             Open in {link.server_name}
           </a>
         </Button>

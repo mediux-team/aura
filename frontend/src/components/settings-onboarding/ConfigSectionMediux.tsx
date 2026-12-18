@@ -6,7 +6,7 @@ import {
   StartMediuxSignIn,
 } from "@/services/mediux/account";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
-import { ExternalLink, EyeOff, Heart } from "lucide-react";
+import { EyeOff, Heart } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +16,7 @@ import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/se
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
+import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -192,10 +193,10 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
             </p>
             <span className="font-mono text-2xl font-semibold tracking-widest">{pending.user_code}</span>
             <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm" className="cursor-pointer">
+              <Button variant={"outline"} asChild size="sm" className="cursor-pointer">
                 <a href={pending.verification_uri_complete} target="_blank" rel="noopener noreferrer">
                   Open MediUX
-                  <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                  <MediuxLogo className="size-3.5" />
                 </a>
               </Button>
               <Button variant="outline" size="sm" disabled={busy} onClick={signOut} className="cursor-pointer">

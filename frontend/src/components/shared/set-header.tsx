@@ -1,7 +1,7 @@
 import { allSavedWithSet, setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
 import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
-import { CalendarDays, Download, ExternalLink, RefreshCcw, Tag, User } from "lucide-react";
+import { CalendarDays, Download, RefreshCcw, Tag, User } from "lucide-react";
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -12,6 +12,7 @@ import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { DotList } from "@/components/shared/dot-list";
 import DownloadModal from "@/components/shared/download-modal";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
+import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { NO_DATE, SetDate } from "@/components/shared/set-date";
 import { SEASON_IMAGE_TYPES, setImageCounts } from "@/components/shared/set-images";
 import { formatNumber } from "@/components/statistics/format";
@@ -242,7 +243,7 @@ export function SetHeader({
               {mediuxURL && (
                 <Button asChild variant="outline" className="h-10 gap-2 px-4 max-sm:flex-1">
                   <a href={mediuxURL} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-4 w-4" />
+                    <MediuxLogo className="size-3.5" />
                     View on MediUX
                   </a>
                 </Button>

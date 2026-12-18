@@ -1,12 +1,13 @@
 import { monthNameLocale } from "@/helper/format-date-last-updates";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, Search, X } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { KIND_STYLES, VersionChanges, VersionChip, VersionSummary } from "@/components/shared/changelog-view";
 import { PopoverHelp } from "@/components/shared/popover-help";
+import { GitHubLogo } from "@/components/shared/site-logos";
 import { Button } from "@/components/ui/button";
 
 import { BUILD_COMMIT_DIRTY, BUILD_COMMIT_SHORT, BUILD_COMMIT_URL, BUILD_INFO, IS_DEV_BUILD } from "@/lib/build-info";
@@ -139,8 +140,8 @@ function ChangelogContent() {
           </div>
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+              <GitHubLogo className="size-3.5" />
               Releases on GitHub
-              <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </Button>
         </div>

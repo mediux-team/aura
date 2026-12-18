@@ -9,7 +9,7 @@ import {
   GetCreatorSets,
 } from "@/services/mediux/creator-sets";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
-import { ExternalLink, EyeOff, Heart } from "lucide-react";
+import { EyeOff, Heart } from "lucide-react";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
@@ -21,6 +21,7 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
+import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -270,8 +271,8 @@ export default function CreatorPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-foreground/80 hover:text-foreground hover:underline"
             >
+              <MediuxLogo className="size-3.5" />
               MediUX profile
-              <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
           {/* The creator's links from their MediUX profile */}
