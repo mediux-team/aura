@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"strings"
@@ -207,13 +208,27 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	vars["LibraryFolderName"] = libraryFolder
 	vars["FolderName"] = itemFolderName(item.Type, itemPath, libraryPaths)
 	template, standard := nameTemplate(imageFile)
-	templated := templatedPath(template, newFilePath, config.Current.Images.SaveImagesLocally.Path, vars, ext)
+	usedTemplate, usedRoot := template, config.Current.Images.SaveImagesLocally.Path
+	templated := templatedPath(usedTemplate, newFilePath, usedRoot, vars, ext)
 	if templated == "" {
-		templated = templatedPath(standard, newFilePath, "", vars, ext)
+		usedTemplate, usedRoot = standard, ""
+		templated = templatedPath(usedTemplate, newFilePath, usedRoot, vars, ext)
 	}
 	if templated == "" {
 		logAction.SetError("Failed to name the image file", "Check the file names in Settings > Images", map[string]any{"image_type": imageFile.Type})
 		return *logAction.Error
+	}
+
+	// A titlecard named from its episode file also removes aura's titlecards for the episode file it replaced
+	var titlecard *titlecardName
+	if imageFile.Type == "titlecard" && episodePath != "" {
+		marked := maps.Clone(vars)
+		marked["EpisodeFileName"] = episodeFileName
+		markedPath := templatedPath(usedTemplate, newFilePath, usedRoot, marked, ext)
+		if name, found := newTitlecardName(convertWindowsPathToDockerPath(markedPath), convertWindowsPathToDockerPath(path.Dir(templated)),
+			convertWindowsPathToDockerPath(path.Dir(episodePath))); found {
+			titlecard = &name
+		}
 	}
 	newFilePath, newFileName = path.Dir(templated), path.Base(templated)
 	logAction.AppendResult("name_template", template)
@@ -259,7 +274,9 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	createFileAction.AppendResult("saved_file_path", savedFilePath)
 	createFileAction.Complete()
 
-	makeFileBytesUnique(savedFilePath)
+	if makeFileBytesUnique(savedFilePath) == nil {
+		cleanUpInBackground(savedFilePath, titlecard, vars["EpisodeFileName"])
+	}
 
 	return Err
 }

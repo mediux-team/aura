@@ -5062,6 +5062,228 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediaserver/images/duplicates": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The duplicate images the last scan found: images aura saved next to your media, or to the Path in Settings \u003e Images, that a newer one replaced. older_copy is a copy with the same name and another file type, like poster.jpg after a new poster.png. old_titlecard is a titlecard named from an episode file that was replaced by one with another name. Only files that end with aura's tag are listed, never your own. scan is the scan running now. They're kept until the next scan or a restart.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Get Duplicate Images",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/localimage.DuplicateImages"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/images/duplicates/remove": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Remove picked duplicates from the last scan. They can't be recovered. Each is checked again first: it must still end with aura's tag, and the newer image, or the episode file that replaced its titlecard's, must still be there. Paths that aren't in the last scan are skipped. It can't run while a scan is running.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Remove Duplicate Images",
+                "parameters": [
+                    {
+                        "description": "The duplicates to remove",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_ms.removeDuplicateImagesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/localimage.RemoveDuplicatesResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/images/duplicates/scan": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Look for duplicate images as a background task: through the Path in Settings \u003e Images when it's set, else the main media server's library folders. Only image files are opened, and only their last bytes are read. When a scan is running, that one is returned. Get the duplicates with GET /api/mediaserver/images/duplicates once it's done. The task's result is { folders_scanned, duplicates, size }.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Scan for Duplicate Images",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.duplicateImagesTaskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/images/duplicates/scan/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Stop the running scan. The last scan's duplicates are kept. The task ends with cancelled true. task is empty when no scan is running.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Cancel the Duplicate Images Scan",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.duplicateImagesTaskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediaserver/item": {
             "get": {
                 "security": [
@@ -9699,6 +9921,104 @@ const docTemplate = `{
                 }
             }
         },
+        "localimage.DuplicateImage": {
+            "type": "object",
+            "properties": {
+                "folder": {
+                    "description": "Its folder in the root, with / between folders, empty for the root itself",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "reason": {
+                    "description": "older_copy or old_titlecard",
+                    "type": "string"
+                },
+                "replaced_by": {
+                    "description": "The newer image's file name, or the name of the episode file that replaced the titlecard's",
+                    "type": "string"
+                },
+                "root": {
+                    "description": "The library, or the first folder in the Path images are saved to",
+                    "type": "string"
+                },
+                "saved_at": {
+                    "description": "When aura saved it, unix seconds",
+                    "type": "integer"
+                },
+                "size": {
+                    "description": "Bytes",
+                    "type": "integer"
+                }
+            }
+        },
+        "localimage.DuplicateImages": {
+            "type": "object",
+            "properties": {
+                "folders_scanned": {
+                    "type": "integer"
+                },
+                "images": {
+                    "description": "By root, folder and name",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/localimage.DuplicateImage"
+                    }
+                },
+                "scan": {
+                    "description": "The scan running now",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                },
+                "scanned_at": {
+                    "description": "When the last scan finished, none before the first",
+                    "type": "string"
+                },
+                "unreadable": {
+                    "description": "Folders to scan that couldn't be read, like a library folder aura can't see",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "localimage.RemoveDuplicatesResult": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "description": "Images that couldn't be removed, with the error",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "freed": {
+                    "description": "Bytes",
+                    "type": "integer"
+                },
+                "removed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "skipped": {
+                    "description": "Images not removed, with why, like when the newer image is gone",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "logging.LogAction": {
             "type": "object",
             "properties": {
@@ -12794,6 +13114,19 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_ms.duplicateImagesTaskResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Follow it with the app's events stream",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
         "routes_ms.getLibrarySectionOptionsRequest": {
             "type": "object",
             "properties": {
@@ -12852,6 +13185,18 @@ const docTemplate = `{
                             "$ref": "#/definitions/tasks.Task"
                         }
                     ]
+                }
+            }
+        },
+        "routes_ms.removeDuplicateImagesRequest": {
+            "type": "object",
+            "properties": {
+                "paths": {
+                    "description": "Paths from the last scan",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },

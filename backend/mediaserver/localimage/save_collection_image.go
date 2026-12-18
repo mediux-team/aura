@@ -98,6 +98,8 @@ func SaveCollectionImageLocally(ctx context.Context, collection models.Collectio
 		return *logAction.Error
 	}
 	logAction.AppendResult("saved_file_path", savedFilePath)
-	makeFileBytesUnique(savedFilePath)
+	if makeFileBytesUnique(savedFilePath) == nil {
+		cleanUpInBackground(savedFilePath, nil, "")
+	}
 	return logging.LogErrorInfo{}
 }
