@@ -18,6 +18,7 @@ export interface PreviewItem {
   images: ImageFile[]; // The set's images the item can download now
   selected: string[]; // The types that download
   waiting: string[]; // The selected types the set has no image of yet
+  toggle?: (type: string) => void; // Picks or unpicks a type, none when the item's types can't change
 }
 
 // The most titlecards shown for an item, the rest are counted
@@ -114,6 +115,7 @@ interface Tile {
   on: boolean;
   itemTitle: string;
   itemOrder: number; // -1 for the collection's own images
+  toggle?: () => void; // Picks or unpicks the image's type
 }
 
 const pad = (n?: number) => String(n ?? 0).padStart(2, "0");
@@ -157,8 +159,8 @@ function groupBySeason(tiles: Tile[], split: boolean) {
 }
 
 function PreviewTile({ tile, label }: { tile: Tile; label: string }) {
-  return (
-    <div className={cn("min-w-0 transition-opacity", !tile.on && "opacity-25 grayscale")}>
+  const content = (
+    <>
       <AssetImage
         image={tile.image}
         imageType="mediux"
@@ -169,7 +171,28 @@ function PreviewTile({ tile, label }: { tile: Tile; label: string }) {
       <span className="mt-0.5 block truncate text-[11px] text-muted-foreground" title={label}>
         {label}
       </span>
-    </div>
+    </>
+  );
+  const className = cn("min-w-0 transition-opacity", !tile.on && "opacity-25 grayscale");
+  if (!tile.toggle) return <div className={className}>{content}</div>;
+
+  // A click picks or unpicks the image's type, like its chip in the options
+  const typeLabel = formatImageTypeLabel({ image_type: tile.image.type });
+  return (
+    <button
+      type="button"
+      aria-pressed={tile.on}
+      aria-label={`${tile.on ? "Don't download" : "Download"} ${tile.itemTitle} ${typeLabel}`}
+      title={tile.on ? "Click to not download this type" : "Click to download this type"}
+      className={cn(
+        className,
+        "cursor-pointer rounded-md text-left outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)]",
+        !tile.on && "hover:opacity-60"
+      )}
+      onClick={tile.toggle}
+    >
+      {content}
+    </button>
   );
 }
 
@@ -180,7 +203,12 @@ export function DownloadPreview({
   roomy = false,
 }: {
   items: PreviewItem[];
-  collection?: { title: string; images: CollectionItemImageFile[]; selected: string[] };
+  collection?: {
+    title: string;
+    images: CollectionItemImageFile[];
+    selected: string[];
+    toggle?: (type: string) => void;
+  };
   roomy?: boolean; // The preview has the window's wide pane, so more images fit in a row
 }) {
   const manyItems = items.length > 1;
@@ -192,6 +220,7 @@ export function DownloadPreview({
       on: collection?.selected.includes(image.type) ?? false,
       itemTitle: collection?.title ?? "",
       itemOrder: -1,
+      toggle: collection?.toggle ? () => collection.toggle?.(image.type) : undefined,
     })),
     ...items.flatMap((item, itemOrder) =>
       item.images.map((image) => ({
@@ -200,6 +229,7 @@ export function DownloadPreview({
         on: item.selected.includes(image.type),
         itemTitle: item.title,
         itemOrder,
+        toggle: item.toggle ? () => item.toggle?.(image.type) : undefined,
       }))
     ),
   ];

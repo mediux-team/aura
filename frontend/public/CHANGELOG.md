@@ -1,5 +1,9 @@
 ## [1.1.6] - 2026-12-18
 
+### Added
+
+- Clicking an image in the download window picks or unpicks its image type, like the type's button.
+
 ### Fixed
 
 - New Sets and Recommended Sets remember their filters and page when you come back to them.

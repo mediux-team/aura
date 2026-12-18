@@ -1626,8 +1626,20 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         ),
         selected: options?.addToDBOnly ? [] : types,
         waiting: getPossibleFutureAssetTypes(item).filter((type) => types.includes(type)),
+        // Clicking an image picks or unpicks its type, except while downloading or for Add to Database Only
+        toggle: disabled || isMounted || options?.addToDBOnly ? undefined : (type) => togglePreviewType(item, type),
       };
     });
+
+  // Picks or unpicks an item's type from its image in the preview, like the type's chip
+  const togglePreviewType = (item: FormItemDisplay, type: string) => {
+    const value = form.getValues(`selectedOptionsByItem.${getItemFormKey(item.MediaItem)}`);
+    const types = value?.types ?? [];
+    const assetType = type as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS;
+    const checked = !types.includes(assetType);
+    const newTypes = checked ? [...types, assetType] : types.filter((t) => t !== assetType);
+    setItemOptions(item, withTypes(item, value, newTypes, checked));
+  };
 
   const renderFormItem = (item: FormItemDisplay, allState?: ReturnType<typeof allSettings>) => {
     const isDuplicate = duplicates[getItemFormKey(item.MediaItem)];
@@ -2476,6 +2488,19 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                               title: targetCollection.title,
                               images: collectionImages.images,
                               selected: watchCollectionTypes ?? [],
+                              toggle: isMounted
+                                ? undefined
+                                : (type) => {
+                                    const current = form.getValues("collectionTypes") ?? [];
+                                    const collectionType = type as TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
+                                    form.setValue(
+                                      "collectionTypes",
+                                      current.includes(collectionType)
+                                        ? current.filter((t) => t !== collectionType)
+                                        : [...current, collectionType],
+                                      { shouldDirty: true, shouldValidate: true }
+                                    );
+                                  },
                             }
                           : undefined
                       }
