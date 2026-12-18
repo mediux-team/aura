@@ -10,11 +10,13 @@
 - Future season images and titlecards stay waiting until your media server has the matching season or episode.
 - When several sets waiting for the same type get it in one Bulk Redownload, the highest ranked favorite creator's set keeps it, and the Download History says which set got it.
 - The Download Queue's Failed tab is now History. It also keeps sets that downloaded with warnings, with what they were. They aren't retried or counted as failed.
+- Recommended Sets show an image of the type they fill, like a titlecard, and the Recommended Sets page is sorted by item title so each item's sets are together.
 
 ### Fixed
 
 - New Sets and Recommended Sets remember their filters and page when you come back to them.
 - Recently Added with No Saved Set no longer shows ignored items, and its heading opens Media Items without them.
+- Recommended Sets leaves out hidden creators as soon as you hide them on MediUX.
 
 ---
 

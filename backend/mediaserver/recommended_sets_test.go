@@ -7,6 +7,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -64,6 +65,35 @@ func TestRecommendedSetsFor(t *testing.T) {
 	got = RecommendedSetsFor(movie, collectionSets, movieSaved, models.MissingTypes(movieSaved), nil)
 	if len(got) != 1 || got[0].SetID != "Y" || got[0].SetType != "collection" || got[0].Image == nil || got[0].Image.ID != "Y-logo" {
 		t.Errorf("collection sets recommended = %+v, want only Y", got)
+	}
+
+	// Each filled type has an image: the first episode's titlecard, specials last, only the item's episodes
+	episodes := func(numbers ...int) []models.MediaItemEpisode {
+		list := []models.MediaItemEpisode{}
+		for _, number := range numbers {
+			list = append(list, models.MediaItemEpisode{EpisodeNumber: number})
+		}
+		return list
+	}
+	withSeasons := show
+	withSeasons.Series = &models.MediaItemSeries{Seasons: []models.MediaItemSeason{
+		{SeasonNumber: 0, Episodes: episodes(1)},
+		{SeasonNumber: 1, Episodes: episodes(1, 2)},
+	}}
+	titlecard := func(season, episode int) models.ImageFile {
+		return models.ImageFile{ID: fmt.Sprintf("G-S%dE%d", season, episode), Type: "titlecard", ItemTMDB_ID: "2", SeasonNumber: &season, EpisodeNumber: &episode}
+	}
+	cards := mediuxSet("G", "golf", "show", "2", "poster", "logo")
+	cards.Images = append(cards.Images, titlecard(3, 1), titlecard(1, 2), titlecard(0, 1), titlecard(1, 1))
+	got = RecommendedSetsFor(withSeasons, []models.SetRef{cards}, saved, models.MissingTypes(saved), nil)
+	if len(got) != 1 || !slices.Equal(got[0].Fills, []string{"logo", "titlecard"}) {
+		t.Fatalf("set G recommended = %+v", got)
+	}
+	if images := got[0].FillImages; len(images) != 2 || images["logo"].ID != "G-logo" || images["titlecard"].ID != "G-S1E1" {
+		t.Errorf("set G fill images = %+v, want G-logo and G-S1E1", images)
+	}
+	if got[0].Image == nil || got[0].Image.ID != "G-poster" {
+		t.Errorf("set G cover = %+v, want its poster", got[0].Image)
 	}
 
 	// Nothing missing, nothing recommended

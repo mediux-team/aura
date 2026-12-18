@@ -15,8 +15,12 @@ type RecommendedSetsFilters = {
   dismissed: boolean; // The dismissed sets instead
 };
 
+export type RecommendedSetsSort = "title" | "favorites";
+
 interface RecommendedSets_PageStore extends RecommendedSetsFilters {
+  sort: RecommendedSetsSort; // Not a filter, Clear filters keeps it
   page: number;
+  setSort: (sort: RecommendedSetsSort) => void; // Goes back to the first page
   setFilters: (filters: Partial<RecommendedSetsFilters>) => void; // Goes back to the first page
   setPage: (page: number) => void;
   clearFilters: () => void;
@@ -41,7 +45,9 @@ export const useRecommendedSetsPageStore = create<RecommendedSets_PageStore>()(
   persist(
     (set) => ({
       ...defaultFilters,
+      sort: "title",
       page: 1,
+      setSort: (sort) => set({ sort, page: 1 }),
       setFilters: (filters) => set({ ...filters, page: 1 }),
       setPage: (page) => set({ page }),
       clearFilters: () => set({ ...defaultFilters, page: 1 }),
@@ -49,7 +55,7 @@ export const useRecommendedSetsPageStore = create<RecommendedSets_PageStore>()(
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
 
-      clear: () => set({ ...defaultFilters, page: 1 }),
+      clear: () => set({ ...defaultFilters, sort: "title", page: 1 }),
     }),
     {
       name: "RecommendedSetsPage",
@@ -62,6 +68,7 @@ export const useRecommendedSetsPageStore = create<RecommendedSets_PageStore>()(
         creator: state.creator,
         watchedOnly: state.watchedOnly,
         dismissed: state.dismissed,
+        sort: state.sort,
         page: state.page,
       }),
       onRehydrateStorage: () => (state) => {

@@ -26,6 +26,7 @@ type RecommendedSet struct {
 	Creator      string
 	Fills        []string // The missing types the set has an image of
 	Image        *models.ImageFile
+	FillImages   map[string]models.ImageFile // An image of each type in Fills, for the item
 	SetUpdatedAt time.Time
 	FoundAt      time.Time
 }
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS RecommendedSets (
     creator TEXT NOT NULL DEFAULT '',
     image_types TEXT NOT NULL DEFAULT '[]',
     image TEXT,
+    fill_images TEXT NOT NULL DEFAULT '{}',
     set_updated_at TIMESTAMP,
     found_at TIMESTAMP NOT NULL,
     PRIMARY KEY (tmdb_id, library_title, edition, set_id)
@@ -155,6 +157,10 @@ func ReplaceRecommendedSets(ctx context.Context, item ItemKey, sets []Recommende
 		if err != nil {
 			return fail(err)
 		}
+		fillImages, err := json.Marshal(nonNilImages(set.FillImages))
+		if err != nil {
+			return fail(err)
+		}
 		var image sql.NullString
 		if set.Image != nil {
 			data, err := json.Marshal(set.Image)
@@ -172,14 +178,34 @@ func ReplaceRecommendedSets(ctx context.Context, item ItemKey, sets []Recommende
 			updatedAt = sql.NullTime{Time: set.SetUpdatedAt.UTC(), Valid: true}
 		}
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO RecommendedSets (tmdb_id, library_title, edition, set_id, set_type, set_title, creator, image_types, image, set_updated_at, found_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-			item.TMDB_ID, item.LibraryTitle, item.Edition, set.SetID, set.SetType, set.SetTitle, set.Creator, string(fills), image, updatedAt, found.UTC()); err != nil {
+INSERT INTO RecommendedSets (tmdb_id, library_title, edition, set_id, set_type, set_title, creator, image_types, image, fill_images, set_updated_at, found_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+			item.TMDB_ID, item.LibraryTitle, item.Edition, set.SetID, set.SetType, set.SetTitle, set.Creator, string(fills), image, string(fillImages), updatedAt, found.UTC()); err != nil {
 			return fail(err)
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return fail(err)
+	}
+	return logging.LogErrorInfo{}
+}
+
+// nonNilImages is images, or an empty map so it's stored as {}
+func nonNilImages(images map[string]models.ImageFile) map[string]models.ImageFile {
+	if images == nil {
+		return map[string]models.ImageFile{}
+	}
+	return images
+}
+
+// AddRecommendedSetFillImages is for the v34 to v35 migration
+func AddRecommendedSetFillImages(ctx context.Context) logging.LogErrorInfo {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return Err
+	}
+	if _, err := conn.ExecContext(ctx, `ALTER TABLE RecommendedSets ADD COLUMN fill_images TEXT NOT NULL DEFAULT '{}';`); err != nil {
+		return dbError(ctx, "Adding the recommended sets' fill images", "Failed to add the fill_images column", err)
 	}
 	return logging.LogErrorInfo{}
 }
@@ -192,7 +218,7 @@ func ListRecommendedSets(ctx context.Context) ([]RecommendedSet, logging.LogErro
 		return sets, Err
 	}
 	rows, err := conn.QueryContext(ctx, `
-SELECT tmdb_id, library_title, edition, set_id, set_type, set_title, creator, image_types, image, set_updated_at, found_at
+SELECT tmdb_id, library_title, edition, set_id, set_type, set_title, creator, image_types, image, fill_images, set_updated_at, found_at
 FROM RecommendedSets;`)
 	if err != nil {
 		return sets, dbError(ctx, "Getting the recommended sets", "Failed to read the recommended sets", err)
@@ -200,14 +226,15 @@ FROM RecommendedSets;`)
 	defer rows.Close()
 	for rows.Next() {
 		var set RecommendedSet
-		var fills string
+		var fills, fillImages string
 		var image sql.NullString
 		var updatedAt sql.NullTime
 		if err := rows.Scan(&set.TMDB_ID, &set.LibraryTitle, &set.Edition, &set.SetID, &set.SetType, &set.SetTitle, &set.Creator,
-			&fills, &image, &updatedAt, &set.FoundAt); err != nil {
+			&fills, &image, &fillImages, &updatedAt, &set.FoundAt); err != nil {
 			return sets, dbError(ctx, "Getting the recommended sets", "Failed to read a recommended set", err)
 		}
 		_ = json.Unmarshal([]byte(fills), &set.Fills)
+		_ = json.Unmarshal([]byte(fillImages), &set.FillImages)
 		if image.Valid {
 			var file models.ImageFile
 			if json.Unmarshal([]byte(image.String), &file) == nil {

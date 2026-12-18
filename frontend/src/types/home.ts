@@ -164,6 +164,7 @@ export interface HomeRecommendedSetsQuery {
   favorites?: boolean; // Only sets by favorite creators
   watched?: boolean; // Only items with Notify on New Sets on
   dismissed?: boolean; // Only the dismissed sets, which are otherwise left out
+  sort?: "" | "title"; // title keeps each item's sets together, by item title. Otherwise favorite creators first.
   page?: number;
   per_page?: number;
 }

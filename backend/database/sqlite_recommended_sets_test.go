@@ -66,7 +66,7 @@ func TestReplaceRecommendedSets(t *testing.T) {
 	key := ItemKey{TMDB_ID: "2", LibraryTitle: "Series"}
 	updated := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	logo := RecommendedSet{SetID: "10", SetType: "show", SetTitle: "Logos", Creator: "alpha", Fills: []string{"logo"},
-		Image: &models.ImageFile{ID: "img", Type: "logo"}, SetUpdatedAt: updated}
+		Image: &models.ImageFile{ID: "img", Type: "logo"}, FillImages: map[string]models.ImageFile{"logo": {ID: "logo-img", Type: "logo"}}, SetUpdatedAt: updated}
 	square := RecommendedSet{SetID: "11", SetType: "show", SetTitle: "Square", Creator: "bravo", Fills: []string{"square_art"}}
 	if Err := ReplaceRecommendedSets(ctx, key, []RecommendedSet{logo, square}); Err.Message != "" {
 		t.Fatal(Err.Message)
@@ -99,10 +99,10 @@ func TestReplaceRecommendedSets(t *testing.T) {
 	}
 	got := byID["2|10"]
 	if !got.FoundAt.Equal(found) || !got.SetUpdatedAt.Equal(updated) || got.Image == nil || got.Image.ID != "img" ||
-		got.Creator != "alpha" || got.SetTitle != "Logos" || !slices.Equal(got.Fills, []string{"logo"}) {
+		got.Creator != "alpha" || got.SetTitle != "Logos" || !slices.Equal(got.Fills, []string{"logo"}) || got.FillImages["logo"].ID != "logo-img" {
 		t.Errorf("logo set = %+v, want it as saved, found %v", got, found)
 	}
-	if got := byID["2|12"]; got.FoundAt.Before(found) || got.Image != nil || !got.SetUpdatedAt.IsZero() {
+	if got := byID["2|12"]; got.FoundAt.Before(found) || got.Image != nil || !got.SetUpdatedAt.IsZero() || len(got.FillImages) != 0 {
 		t.Errorf("titlecard set = %+v, want found now with no image or update", got)
 	}
 	if _, ok := byID["3|11"]; !ok {

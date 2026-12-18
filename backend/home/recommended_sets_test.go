@@ -61,16 +61,19 @@ func TestGetRecommendedSets(t *testing.T) {
 	gone := database.ItemKey{TMDB_ID: "999", LibraryTitle: "Movies"}
 	day := func(d int) time.Time { return time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC) }
 	kept := []database.RecommendedSet{
-		{ItemKey: matrix, SetID: "old", Creator: "a", Fills: []string{"logo"}, SetUpdatedAt: day(1)},
+		// Found before fill images were kept
+		{ItemKey: matrix, SetID: "old", Creator: "a", Fills: []string{"logo"}, SetUpdatedAt: day(1), Image: &models.ImageFile{ID: "old-cover"}},
 		{ItemKey: matrix, SetID: "new", Creator: "b", Fills: []string{"logo"}, SetUpdatedAt: day(5)},
-		{ItemKey: matrix, SetID: "both", Creator: "c", Fills: []string{"logo", "square_art"}, SetUpdatedAt: day(2)},
+		{ItemKey: matrix, SetID: "both", Creator: "c", Fills: []string{"logo", "square_art"}, SetUpdatedAt: day(2),
+			Image: &models.ImageFile{ID: "both-poster"}, FillImages: map[string]models.ImageFile{"logo": {ID: "both-logo"}, "square_art": {ID: "both-square"}}},
 		{ItemKey: matrix, SetID: "favorite", Creator: "Fav", Fills: []string{"logo"}, SetUpdatedAt: day(1)},
 		// Saved since the check
 		{ItemKey: matrix, SetID: "nowSaved", Creator: "d", Fills: []string{"logo"}},
 		// Its thumb was filled since the check
 		{ItemKey: matrix, SetID: "thumbOnly", Creator: "e", Fills: []string{"thumb"}},
 		{ItemKey: matrix4K, SetID: "4k", Creator: "f", Fills: []string{"logo"}, SetUpdatedAt: day(3)},
-		{ItemKey: breakingBad, SetID: "titlecards", SetType: "show", Creator: "g", Fills: []string{"titlecard", "logo"}, SetUpdatedAt: day(4)},
+		{ItemKey: breakingBad, SetID: "titlecards", SetType: "show", Creator: "g", Fills: []string{"logo", "titlecard"}, SetUpdatedAt: day(4),
+			FillImages: map[string]models.ImageFile{"logo": {ID: "bb-logo"}, "titlecard": {ID: "bb-titlecard"}}},
 		// Not on the media server anymore
 		{ItemKey: gone, SetID: "gone", Creator: "h", Fills: []string{"logo"}},
 		// Its creator is hidden now
@@ -148,6 +151,33 @@ func TestGetRecommendedSets(t *testing.T) {
 		t.Errorf("past the last page = %v", ids)
 	}
 
+	// By item title, each item's sets together in the usual order. Both The Matrix items stay apart, by library.
+	if ids, _ := get(RecommendedSetsQuery{Sort: SortByTitle}); !slices.Equal(ids, []string{
+		"Series|titlecards", "Movies|favorite", "Movies|both", "Movies|new", "Movies|old", "Movies 4K|4k",
+	}) {
+		t.Errorf("by title = %v", ids)
+	}
+
+	// The image is of a missing type: the first, or the filtered one. Sets found before keep their cover.
+	images := func(query RecommendedSetsQuery) map[string]string {
+		_, result := get(query)
+		ids := map[string]string{}
+		for _, set := range result.Sets {
+			if set.Image != nil {
+				ids[set.SetID] = set.Image.ID
+			}
+		}
+		return ids
+	}
+	shown := images(RecommendedSetsQuery{})
+	// The show isn't missing a logo, so its titlecard
+	if shown["both"] != "both-logo" || shown["titlecards"] != "bb-titlecard" || shown["old"] != "old-cover" {
+		t.Errorf("images = %v", shown)
+	}
+	if shown := images(RecommendedSetsQuery{ImageType: "square_art"}); shown["both"] != "both-square" {
+		t.Errorf("images with the square art filter = %v", shown)
+	}
+
 	// Only items with Notify on New Sets on
 	if ids, _ := get(RecommendedSetsQuery{Watched: true}); !slices.Equal(ids, []string{"Series|titlecards"}) {
 		t.Errorf("watched = %v", ids)
@@ -218,7 +248,7 @@ func TestGetRecommendedSets(t *testing.T) {
 	// With a logo in the Download Defaults, the show's logo is missing too though no saved set selects it
 	config.Current.UserPreferences.DownloadDefaults = []string{"logo"}
 	_, result = get(RecommendedSetsQuery{SetType: "show"})
-	if len(result.Sets) != 1 || !slices.Equal(result.Sets[0].Fills, []string{"titlecard", "logo"}) {
+	if len(result.Sets) != 1 || !slices.Equal(result.Sets[0].Fills, []string{"logo", "titlecard"}) {
 		t.Errorf("show sets with a logo default = %+v, want titlecards and a logo", result.Sets)
 	}
 }

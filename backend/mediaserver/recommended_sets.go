@@ -9,6 +9,7 @@ import (
 	"aura/models"
 	"aura/utils"
 	"context"
+	"math"
 	"slices"
 )
 
@@ -67,9 +68,47 @@ func RecommendedSetsFor(item models.MediaItem, sets []models.SetRef, saved []mod
 			cover := getMainImage(images)
 			recommendedSet.Image = &cover
 		}
+		recommendedSet.FillImages = fillImages(item, set.Images, fills)
 		recommended = append(recommended, recommendedSet)
 	}
 	return recommended
+}
+
+// fillImages is an image of each type the set fills, the first season's or episode's for season images and titlecards
+func fillImages(item models.MediaItem, images []models.ImageFile, fills models.SelectedTypes) map[string]models.ImageFile {
+	picked := map[string]models.ImageFile{}
+	for _, image := range images {
+		if !fills.Has(image.Type) || !models.ImageIsForItem(item, image) {
+			continue
+		}
+		if kept, ok := picked[image.Type]; ok && !comesBefore(image, kept) {
+			continue
+		}
+		picked[image.Type] = image
+	}
+	return picked
+}
+
+// comesBefore is whether a is an earlier season or episode than b. Specials come after the other seasons.
+func comesBefore(a, b models.ImageFile) bool {
+	order := func(image models.ImageFile) (season, episode int) {
+		if image.SeasonNumber != nil {
+			season = *image.SeasonNumber
+		}
+		if season == 0 {
+			season = math.MaxInt
+		}
+		if image.EpisodeNumber != nil {
+			episode = *image.EpisodeNumber
+		}
+		return season, episode
+	}
+	aSeason, aEpisode := order(a)
+	bSeason, bEpisode := order(b)
+	if aSeason != bSeason {
+		return aSeason < bSeason
+	}
+	return aEpisode < bEpisode
 }
 
 // itemImages are the set's images for the item, a collection set has other movies' images too

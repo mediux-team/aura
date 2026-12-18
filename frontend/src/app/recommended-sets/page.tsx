@@ -7,14 +7,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RecommendedSetCard } from "@/components/home/home-recommended-sets";
 import { CustomPagination } from "@/components/shared/custom-pagination";
-import { type ActiveFilter, ChoiceChips, FilterPanel, FilterSection } from "@/components/shared/filter-panel";
+import {
+  type ActiveFilter,
+  ChoiceChips,
+  FilterPanel,
+  FilterSection,
+  SegmentedControl,
+} from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
-import { useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
+import { type RecommendedSetsSort, useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
@@ -26,6 +32,11 @@ const pageCount = (total: number) => Math.max(1, Math.ceil(total / PER_PAGE));
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8";
 
 type SetType = NonNullable<HomeRecommendedSetsQuery["type"]>;
+
+const SORTS: { value: RecommendedSetsSort; label: string }[] = [
+  { value: "title", label: "Item title" },
+  { value: "favorites", label: "Favorites first" },
+];
 
 const TYPES: { value: Exclude<SetType, "">; label: string }[] = [
   { value: "movie", label: "Movies" },
@@ -55,8 +66,10 @@ function RecommendedSetsPage() {
     creator,
     watchedOnly,
     dismissed,
+    sort,
     page,
     setPage,
+    setSort,
     setFilters,
     clearFilters,
   } = useRecommendedSetsPageStore();
@@ -97,6 +110,7 @@ function RecommendedSetsPage() {
       favorites: favoritesOnly,
       watched: watchedOnly,
       dismissed,
+      sort: sort === "title" ? "title" : "",
       page,
       per_page: PER_PAGE,
     });
@@ -117,7 +131,7 @@ function RecommendedSetsPage() {
       setSets(response.data);
     }
     return true;
-  }, [imageType, type, library, creator, favoritesOnly, watchedOnly, dismissed, page, setPage]);
+  }, [imageType, type, library, creator, favoritesOnly, watchedOnly, dismissed, sort, page, setPage]);
 
   useEffect(() => {
     setLoading(true);
@@ -172,20 +186,23 @@ function RecommendedSetsPage() {
         <h1 className="text-2xl font-semibold">Recommended Sets</h1>
         <p className="text-sm text-muted-foreground">
           Sets on <MediuxLink /> with image types your saved items are missing: types a saved set is waiting on, and
-          Download Defaults no saved set has. Favorite creators first, then the sets that fill the most types.
+          Download Defaults no saved set has. Each set shows an image of a type it fills.
         </p>
       </div>
 
       {/* Filters, and how many sets */}
       <div className="mb-4 flex w-full items-center justify-between gap-3">
         <FilterPanel
-          title="Filter"
-          triggerLabel="Filter"
+          title="Sort & Filter"
+          triggerLabel="Sort & Filter"
           activeFilters={activeFilters}
           onClearAll={clearAll}
           onReset={clearAll}
           resetLabel="Clear filters"
         >
+          <FilterSection title="Sort by">
+            <SegmentedControl ariaLabel="Sort by" options={SORTS} value={sort} onChange={setSort} />
+          </FilterSection>
           <FilterSection title="Has">
             <ChoiceChips
               options={DOWNLOAD_IMAGE_TYPE_OPTIONS}

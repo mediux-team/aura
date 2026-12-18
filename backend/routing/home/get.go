@@ -81,7 +81,7 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 
 // GetHomeRecommendedSets godoc
 // @Summary      Get Dashboard Recommended Sets
-// @Description  Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved or types filled since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest.
+// @Description  Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved, types filled or creators hidden since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest. Each set's image is one of the missing type: the image_type filter's, or the first it fills.
 // @Tags         Dashboard
 // @Produce      json
 // @Param        library     query  string  false  "Only items in this library of the main media server"
@@ -91,6 +91,7 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 // @Param        favorites   query  bool    false  "Only sets by favorite creators"
 // @Param        watched     query  bool    false  "Only items with Notify on New Sets on"
 // @Param        dismissed   query  bool    false  "Only the dismissed sets, which are otherwise left out"
+// @Param        sort        query  string  false  "title keeps each item's sets together, by item title. Otherwise favorite creators come first."  Enums(title)
 // @Param        page        query  int     false  "The page, from 1"
 // @Param        per_page    query  int     false  "Sets on each page, 24 when not given, at most 100"
 // @Security     SessionCookie
@@ -115,6 +116,7 @@ func GetHomeRecommendedSets(w http.ResponseWriter, r *http.Request) {
 		Favorites: params.Get("favorites") == "true",
 		Watched:   params.Get("watched") == "true",
 		Dismissed: params.Get("dismissed") == "true",
+		Sort:      params.Get("sort"),
 		Page:      page,
 		PerPage:   min(perPage, 100),
 	})

@@ -12,6 +12,9 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
 )
 
 // RecommendedSets are sets on MediUX with images of types your saved items are missing
@@ -32,10 +35,13 @@ type RecommendedSet struct {
 	Fills        []string          `json:"fills"`         // The missing image types the set has, like logo
 	FavoriteRank int               `json:"favorite_rank"` // From 1 for the best favorite creator, 0 when the creator isn't one
 	UpdatedAt    time.Time         `json:"updated_at,omitzero"`
-	FoundAt      time.Time         `json:"found_at"` // When aura first found the set fills a missing type
-	Image        *models.ImageFile `json:"image,omitempty"`
+	FoundAt      time.Time         `json:"found_at"`            // When aura first found the set fills a missing type
+	Image        *models.ImageFile `json:"image,omitempty"`     // An image of a missing type it fills, or its cover for sets found before v1.1.6
 	Dismissed    string            `json:"dismissed,omitempty"` // How it was dismissed: set, until_updated or item. Empty when it isn't.
 }
+
+// SortByTitle orders the sets by their item's title
+const SortByTitle = "title"
 
 // The ways to dismiss a recommended set
 const (
@@ -53,6 +59,7 @@ type RecommendedSetsQuery struct {
 	Favorites bool   // Only sets by favorite creators
 	Watched   bool   // Only items you're notified about new sets for
 	Dismissed bool   // Only the dismissed sets, instead of leaving them out
+	Sort      string // SortByTitle keeps each item's sets together, by item title. Otherwise favorite creators first.
 	Page      int
 	PerPage   int
 }
@@ -222,6 +229,14 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 		if len(fills) == 0 || (query.ImageType != "" && !slices.Contains(fills, query.ImageType)) {
 			continue
 		}
+		// An image of the missing type, the filtered one or the first
+		image, shown := set.Image, fills[0]
+		if query.ImageType != "" {
+			shown = query.ImageType
+		}
+		if fillImage, ok := set.FillImages[shown]; ok {
+			image = &fillImage
+		}
 		result.Sets = append(result.Sets, RecommendedSet{
 			Item:         library.ItemOf(item),
 			SetID:        set.SetID,
@@ -232,13 +247,32 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 			FavoriteRank: favoriteRank(set.Creator),
 			UpdatedAt:    set.SetUpdatedAt,
 			FoundAt:      set.FoundAt,
-			Image:        set.Image,
+			Image:        image,
 			Dismissed:    how,
 		})
 	}
 
+	collator := collate.New(language.English)
 	sort.SliceStable(result.Sets, func(i, j int) bool {
 		a, b := result.Sets[i], result.Sets[j]
+		if query.Sort == SortByTitle {
+			if order := collator.CompareString(a.Item.Title, b.Item.Title); order != 0 {
+				return order < 0
+			}
+			// Items with the same title stay apart: by year, then library
+			if a.Item.Year != b.Item.Year {
+				return a.Item.Year < b.Item.Year
+			}
+			if a.Item.LibraryTitle != b.Item.LibraryTitle {
+				return a.Item.LibraryTitle < b.Item.LibraryTitle
+			}
+			if a.Item.TMDB_ID != b.Item.TMDB_ID {
+				return a.Item.TMDB_ID < b.Item.TMDB_ID
+			}
+			if a.Item.Edition != b.Item.Edition {
+				return a.Item.Edition < b.Item.Edition
+			}
+		}
 		if (a.FavoriteRank > 0) != (b.FavoriteRank > 0) {
 			return a.FavoriteRank > 0
 		}

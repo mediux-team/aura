@@ -1392,7 +1392,10 @@ definitions:
         description: When aura first found the set fills a missing type
         type: string
       image:
-        $ref: '#/definitions/models.ImageFile'
+        allOf:
+        - $ref: '#/definitions/models.ImageFile'
+        description: An image of a missing type it fills, or its cover for sets found
+          before v1.1.6
       item:
         $ref: '#/definitions/library.Item'
       set_creator:
@@ -6767,8 +6770,10 @@ paths:
         that no saved set for the item has an image of. Only types the main media
         server takes count. Check Items for New Sets/Images finds them, and Check
         MediUX for Updated Sets checks the movies and shows of updated sets again.
-        Sets saved or types filled since then are left out. Favorite creators come
-        first, then the sets that fill the most types, then the newest.'
+        Sets saved, types filled or creators hidden since then are left out. Favorite
+        creators come first, then the sets that fill the most types, then the newest.
+        Each set''s image is one of the missing type: the image_type filter''s, or
+        the first it fills.'
       parameters:
       - description: Only items in this library of the main media server
         in: query
@@ -6811,6 +6816,13 @@ paths:
         in: query
         name: dismissed
         type: boolean
+      - description: title keeps each item's sets together, by item title. Otherwise
+          favorite creators come first.
+        enum:
+        - title
+        in: query
+        name: sort
+        type: string
       - description: The page, from 1
         in: query
         name: page

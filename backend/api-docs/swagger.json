@@ -3751,7 +3751,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved or types filled since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest.",
+                "description": "Sets on MediUX with images of the types your saved items are missing: types a saved set selects, and the Download Defaults no saved set selects, that no saved set for the item has an image of. Only types the main media server takes count. Check Items for New Sets/Images finds them, and Check MediUX for Updated Sets checks the movies and shows of updated sets again. Sets saved, types filled or creators hidden since then are left out. Favorite creators come first, then the sets that fill the most types, then the newest. Each set's image is one of the missing type: the image_type filter's, or the first it fills.",
                 "produces": [
                     "application/json"
                 ],
@@ -3815,6 +3815,15 @@
                         "type": "boolean",
                         "description": "Only the dismissed sets, which are otherwise left out",
                         "name": "dismissed",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "title"
+                        ],
+                        "type": "string",
+                        "description": "title keeps each item's sets together, by item title. Otherwise favorite creators come first.",
+                        "name": "sort",
                         "in": "query"
                     },
                     {
@@ -9773,7 +9782,12 @@
                     "type": "string"
                 },
                 "image": {
-                    "$ref": "#/definitions/models.ImageFile"
+                    "description": "An image of a missing type it fills, or its cover for sets found before v1.1.6",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ImageFile"
+                        }
+                    ]
                 },
                 "item": {
                     "$ref": "#/definitions/library.Item"
