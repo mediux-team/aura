@@ -1,8 +1,8 @@
 package autodownload
 
 import (
+	"aura/download"
 	"aura/models"
-	"fmt"
 	"slices"
 	"strings"
 )
@@ -19,56 +19,25 @@ func oneSetPerNewType(item models.MediaItem, saved []models.DBPosterSetDetail, u
 		hadImages[set.ID] = models.TypesWithImages(item, set.Images)
 		creators[set.ID] = set.Creator
 	}
-	creatorOf := func(update models.DBPosterSetDetail) string {
-		if creator := creators[update.ID]; creator != "" {
-			return creator
-		}
-		return update.Creator
-	}
-
-	// The sets getting their first images of each type
-	newTypeSets := map[string][]int{}
+	candidates := map[string]models.SelectedTypes{}
 	for i, update := range updates {
-		seen := map[string]bool{}
+		if update.Creator == "" {
+			updates[i].Creator = creators[update.ID]
+		}
 		for _, image := range update.OnlyImages {
-			if !seen[image.Type] && update.SelectedTypes.Has(image.Type) && !hadImages[update.ID].Has(image.Type) {
-				seen[image.Type] = true
-				newTypeSets[image.Type] = append(newTypeSets[image.Type], i)
+			if !hadImages[update.ID].Has(image.Type) {
+				candidates[update.ID] = candidates[update.ID].With(image.Type)
 			}
 		}
 	}
 
-	var order *models.FavoriteOrder
-	// The types each set lost, and to which set, for its result
-	lost := map[string][]string{}
-	for _, imageType := range models.ItemImageTypes {
-		sets := newTypeSets[imageType]
-		if len(sets) < 2 {
-			continue
-		}
-		if order == nil {
-			o := favorites()
-			order = &o
-		}
-		winner := slices.MinFunc(sets, func(a, b int) int {
-			if rankA, rankB := order.Rank(imageType, creatorOf(updates[a])), order.Rank(imageType, creatorOf(updates[b])); rankA != rankB {
-				return rankA - rankB
-			}
-			return a - b
-		})
-		for _, i := range sets {
-			if i == winner {
-				continue
-			}
-			updates[i].SelectedTypes = updates[i].SelectedTypes.Without(imageType)
-			updates[i].OnlyImages = slices.DeleteFunc(updates[i].OnlyImages, func(image models.QueuedImage) bool { return image.Type == imageType })
-			lost[updates[i].ID] = append(lost[updates[i].ID], fmt.Sprintf(
-				"%s went to set %s by %s, it got one in the same check", models.ImageTypeName(imageType), updates[winner].ID, creatorOf(updates[winner])))
-		}
-	}
-	for _, update := range updates {
+	lost := download.ResolveSharedTypes(updates, candidates, favorites)
+	for i, update := range updates {
 		if notes, ok := lost[update.ID]; ok {
-			rewriteSetResult(result, update, notes)
+			updates[i].OnlyImages = slices.DeleteFunc(update.OnlyImages, func(image models.QueuedImage) bool {
+				return !update.SelectedTypes.Has(image.Type)
+			})
+			rewriteSetResult(result, updates[i], notes)
 		}
 	}
 

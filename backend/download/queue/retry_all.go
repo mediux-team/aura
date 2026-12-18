@@ -16,7 +16,8 @@ import (
 // Set in tests
 var getAllFailures = func(ctx context.Context) ([]database.DownloadHistoryEntry, logging.LogErrorInfo) {
 	entries, _, Err := database.GetDownloadHistory(ctx, "", -1, 0)
-	return entries, Err
+	// Only failures are retried, not the downloads with only warnings
+	return slices.DeleteFunc(entries, func(entry database.DownloadHistoryEntry) bool { return entry.Status == "success" }), Err
 }
 
 // RetryAllResult is what Retry All did

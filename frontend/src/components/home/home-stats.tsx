@@ -12,6 +12,7 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 
 import type { HomeStats as HomeStatsData } from "@/types/home";
 import type {
+  TYPE_FILTER_IGNORED_OPTIONS,
   TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
   TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
 } from "@/types/ui-options";
@@ -19,13 +20,14 @@ import type {
 // Media Items with only these filters on, so its count matches what was clicked
 export function showMediaItems(
   filterInDB: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
-  hasSetsAvailable: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS = ""
+  hasSetsAvailable: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS = "",
+  ignored: TYPE_FILTER_IGNORED_OPTIONS = ""
 ) {
   useSearchQueryStore.getState().setSearchQuery("");
   const store = useHomePageStore.getState();
   store.setCurrentPage(1);
   store.setFilteredLibraries([]);
-  store.setFilterIgnored("");
+  store.setFilterIgnored(ignored);
   store.setHasSetsAvailableFilter(hasSetsAvailable);
   store.setFilterWatching(false);
   store.setFilterWithoutTMDB(false);

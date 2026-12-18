@@ -289,6 +289,11 @@ func TestRecentlyAdded(t *testing.T) {
 		MediaItems: []models.MediaItem{
 			// Saved in the other library
 			{RatingKey: "13", TMDB_ID: "3", Type: "movie", Title: "Saved", LibraryTitle: "Movies 4K", HasMediuxSets: true, AddedAt: 600},
+			// An ignored copy shouldn't displace the eligible one in Movies.
+			{RatingKey: "14", TMDB_ID: "1", Type: "movie", Title: "Ignored copy", LibraryTitle: "Movies 4K", HasMediuxSets: true,
+				AddedAt: 700, IgnoredInDB: true, IgnoredMode: "always"},
+			{RatingKey: "15", TMDB_ID: "15", Type: "movie", Title: "Ignored", LibraryTitle: "Movies 4K", HasMediuxSets: true,
+				AddedAt: 800, IgnoredInDB: true, IgnoredMode: "until-set-available"},
 		},
 	})
 	cache.LibraryStore.UpdateSection(&models.LibrarySection{
@@ -296,6 +301,8 @@ func TestRecentlyAdded(t *testing.T) {
 		MediaItems: []models.MediaItem{
 			{RatingKey: "10", TMDB_ID: "10", Type: "show", Title: "New Episode", LibraryTitle: "Series", HasMediuxSets: true,
 				AddedAt: 50, LatestEpisodeAddedAt: 50 + newEpisodeAfter + 1},
+			{RatingKey: "11", TMDB_ID: "11", Type: "show", Title: "Ignored show", LibraryTitle: "Series", HasMediuxSets: true,
+				AddedAt: 60, LatestEpisodeAddedAt: 60 + newEpisodeAfter + 1, IgnoredInDB: true, IgnoredMode: "until-new-set-available"},
 		},
 	})
 

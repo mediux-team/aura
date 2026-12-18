@@ -88,8 +88,7 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
             si.square_art_selected,
             si.thumb_selected,
             CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER),
-            (SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
-             WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id)
+            ` + savedImageTypes + `
         FROM SavedItems si
         JOIN PosterSets ps ON ps.id = si.poster_set_id
         WHERE si.tmdb_id = ?

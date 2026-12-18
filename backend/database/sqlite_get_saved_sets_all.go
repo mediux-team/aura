@@ -251,7 +251,7 @@ SELECT
             ),
             '[]'
           ))
-        )
+        ) ORDER BY si.poster_set_id
       )
       FROM SavedItems si
       JOIN PosterSets ps ON ps.id = si.poster_set_id

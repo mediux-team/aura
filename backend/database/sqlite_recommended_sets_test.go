@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Set A has a poster and backdrop and waits on a logo and square art, set B has season posters and waits on titlecards
+// Set B's season art matches Season 1, but its only titlecard is for Season 2.
 func TestAllSavedSetsMissingTypes(t *testing.T) {
 	db := openTestMediaDB(t)
 	previousClient, previousStore := Client, cache.LibraryStore
@@ -23,16 +23,22 @@ func TestAllSavedSetsMissingTypes(t *testing.T) {
 	save := func(tmdbID string, sets ...models.DBPosterSetDetail) {
 		t.Helper()
 		item := models.DBSavedItem{
-			MediaItem:  models.MediaItem{TMDB_ID: tmdbID, LibraryTitle: "Series", RatingKey: tmdbID, Type: "show", Title: "Show " + tmdbID, Year: 2020, Series: &models.MediaItemSeries{}},
+			MediaItem: models.MediaItem{TMDB_ID: tmdbID, LibraryTitle: "Series", RatingKey: tmdbID, Type: "show", Title: "Show " + tmdbID, Year: 2020,
+				Series: &models.MediaItemSeries{Seasons: []models.MediaItemSeason{
+					{SeasonNumber: 1, Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1}}},
+				}}},
 			PosterSets: sets,
 		}
 		if Err := db.UpsertSavedItem(ctx, item); Err.Message != "" {
 			t.Fatal(Err.Message)
 		}
 	}
-	save("2",
-		set("A", models.SelectedTypes{Poster: true, Backdrop: true}, models.SelectedTypes{Logo: true, SquareArt: true}),
-		set("B", models.SelectedTypes{SeasonPoster: true, SeasonBackdrop: true}, models.SelectedTypes{Titlecard: true}))
+	b := set("B", models.SelectedTypes{SeasonPoster: true, SeasonBackdrop: true}, models.SelectedTypes{Titlecard: true})
+	for i := range b.Images {
+		b.Images[i].SeasonNumber = new(1)
+	}
+	b.Images = append(b.Images, models.ImageFile{ID: "B-card", Type: "titlecard", SeasonNumber: new(2), EpisodeNumber: new(1)})
+	save("2", set("A", models.SelectedTypes{Poster: true, Backdrop: true}, models.SelectedTypes{Logo: true, SquareArt: true}), b)
 	// An ignored item has no recommended sets
 	save("3", set("C", models.SelectedTypes{Poster: true}, models.SelectedTypes{Logo: true}))
 	exec(t, db.conn, `INSERT INTO IgnoredItems (tmdb_id, library_title, edition, mode) VALUES ('3', 'Series', '', 'always');`)

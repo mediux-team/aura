@@ -35,8 +35,8 @@ func recentlyAdded() []RecentItem {
 		if len(item.DBSavedSets) > 0 {
 			saved[key] = true
 		}
-		// Only items with sets to choose from
-		if !item.HasMediuxSets {
+		// Skip ignored copies before choosing the newest eligible library or edition.
+		if item.IgnoredInDB || !item.HasMediuxSets {
 			return
 		}
 		recent := RecentItem{Item: library.ItemOf(item), AddedAt: item.AddedAt}

@@ -161,6 +161,36 @@ func setReason(result AutoDownloadResult, setID string) string {
 	return ""
 }
 
+// The images are already on MediUX. They become available together when the library changes.
+func TestSharedTypesWhenLibraryCatchesUp(t *testing.T) {
+	show := sharedShow()
+	makeSet := func(id string) models.DBPosterSetDetail {
+		poster := sharedImage(show, id+"-poster", "season_poster", sharedOld)
+		poster.SeasonNumber = new(2)
+		card := sharedImage(show, id+"-card", "titlecard", sharedOld)
+		card.SeasonNumber, card.EpisodeNumber = new(1), new(2)
+		return sharedSet(id, id, "show", models.SelectedTypes{SeasonPoster: true, Titlecard: true}, poster, card)
+	}
+	a, b := makeSet("a"), makeSet("b")
+	ctx := openSharedCheck(t, sharedCheck{item: show, sets: []models.DBPosterSetDetail{a, b}, favorites: []string{"b"},
+		mediux: map[string][]models.ImageFile{"a": a.Images, "b": b.Images}})
+	config.Current.UserPreferences.FavoriteCreatorsByType = map[string][]string{"titlecard": {"a"}}
+
+	_, queued, after := runSharedCheck(t, ctx, show)
+	wantShared(t, "still waiting", queued, map[string][]string{})
+	wantShared(t, "shared", after, map[string][]string{"a": {"season_poster", "titlecard"}, "b": {"season_poster", "titlecard"}})
+
+	show.Series.Seasons[0].Episodes = append(show.Series.Seasons[0].Episodes, models.MediaItemEpisode{SeasonNumber: 1, EpisodeNumber: 2, RatingKey: "e2"})
+	show.Series.Seasons = append(show.Series.Seasons, models.MediaItemSeason{SeasonNumber: 2, RatingKey: "s2"})
+	_, queued, after = runSharedCheck(t, ctx, show)
+	want := map[string][]string{"a": {"titlecard"}, "b": {"season_poster"}}
+	wantShared(t, "queued once per type", queued, want)
+	wantShared(t, "saved", after, want)
+	_, queued, after = runSharedCheck(t, ctx, show)
+	wantShared(t, "next check", queued, map[string][]string{})
+	wantShared(t, "still saved", after, want)
+}
+
 // Halo: both sets wait on a logo, the one that gets it downloads it and keeps it
 func TestCheckOneWaitingSetGetsTheType(t *testing.T) {
 	show := sharedShow()

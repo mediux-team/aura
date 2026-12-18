@@ -166,3 +166,97 @@ func TestDownloadHistoryKeepsTheSource(t *testing.T) {
 		t.Errorf("source = %q, want download_window", got)
 	}
 }
+
+// A download with only warnings is kept with them, but isn't a failure
+func TestDownloadHistoryWarnings(t *testing.T) {
+	db := openTestMediaDB(t)
+	ctx := testContext()
+
+	failed := DownloadHistoryEntry{
+		TMDB_ID: "1", LibraryTitle: "Series", MediaItemTitle: "Halo", SetID: "a", SetTitle: "Halo Set", SetCreator: "alpha",
+		ImagesSucceeded: 2, ImagesFailed: 1, FailedImages: []models.ImageDownloadResult{{ImageType: "titlecard", FailureReason: "timed out"}},
+	}
+	warned := DownloadHistoryEntry{
+		TMDB_ID: "1", LibraryTitle: "Series", MediaItemTitle: "Halo", SetID: "b", SetTitle: "Halo Set", SetCreator: "bravo",
+		ImagesSucceeded: 3, WarningCount: 1, Warnings: []string{"Logo went to set a by alpha, it got one in the same check"},
+	}
+	for _, e := range []DownloadHistoryEntry{failed, warned} {
+		if Err := db.InsertDownloadHistoryEntry(ctx, e); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+	}
+
+	entries, total, Err := db.GetDownloadHistory(ctx, "", 50, 0)
+	if Err.Message != "" || total != 2 {
+		t.Fatalf("GetDownloadHistory = %d %s, want both entries", total, Err.Message)
+	}
+	for _, e := range entries {
+		switch e.SetID {
+		case "a":
+			if e.Status != "warning" || e.NextRetryAt == nil || len(e.Warnings) != 0 {
+				t.Errorf("failure = %+v, want it retried with no warnings", e)
+			}
+		case "b":
+			if e.Status != "success" || e.NextRetryAt != nil || len(e.Warnings) != 1 || e.Warnings[0] != warned.Warnings[0] {
+				t.Errorf("warning = %+v, want success with its warning and no retry", e)
+			}
+		}
+	}
+	if count, Err := db.CountFailedDownloads(ctx); Err.Message != "" || count != 1 {
+		t.Errorf("CountFailedDownloads = %d %s, want only the failure", count, Err.Message)
+	}
+
+	// A warning that replaces a failure isn't retried, and its retries start again
+	if Err := db.MarkDownloadHistoryRetried(ctx, entries[0].ID); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	warnedA := warned
+	warnedA.SetID, warnedA.SetCreator = "a", "alpha"
+	if Err := db.InsertDownloadHistoryEntry(ctx, warnedA); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if count, _ := db.CountFailedDownloads(ctx); count != 0 {
+		t.Errorf("CountFailedDownloads = %d, want none once the failure only has warnings", count)
+	}
+	if next, retries := db.DownloadRetryState(ctx, "1", "Series", "", "a"); next != nil || retries != 0 {
+		t.Errorf("DownloadRetryState = %v %d, want no retry", next, retries)
+	}
+	if _, err := db.conn.ExecContext(ctx, `UPDATE DownloadHistory SET next_retry_at = datetime('now', '-1 minute');`); err != nil {
+		t.Fatal(err)
+	}
+	if due, _ := db.GetDueDownloadRetries(ctx); len(due) != 0 {
+		t.Errorf("GetDueDownloadRetries = %d, want none for entries with only warnings", len(due))
+	}
+}
+
+// A set that isn't downloaded keeps its failure and retries, with the warnings added once
+func TestAddWarningsToFailure(t *testing.T) {
+	db := openTestMediaDB(t)
+	ctx := testContext()
+
+	note := "Logo went to set b by bravo, it got one in the same check"
+	if added, Err := db.AddWarningsToFailure(ctx, "1", "Series", "", "a", []string{note}); Err.Message != "" || added {
+		t.Fatalf("AddWarningsToFailure without a failure = %v %s, want false", added, Err.Message)
+	}
+
+	failed := DownloadHistoryEntry{
+		TMDB_ID: "1", LibraryTitle: "Series", MediaItemTitle: "Halo", SetID: "a", SetTitle: "Halo Set", SetCreator: "alpha",
+		ImagesSucceeded: 2, ImagesFailed: 1, FailedImages: []models.ImageDownloadResult{{ImageType: "titlecard", FailureReason: "timed out"}},
+	}
+	if Err := db.InsertDownloadHistoryEntry(ctx, failed); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	for range 2 {
+		if added, Err := db.AddWarningsToFailure(ctx, "1", "Series", "", "a", []string{note}); Err.Message != "" || !added {
+			t.Fatalf("AddWarningsToFailure = %v %s, want true", added, Err.Message)
+		}
+	}
+	entries, _, _ := db.GetDownloadHistory(ctx, "", 50, 0)
+	if len(entries) != 1 {
+		t.Fatalf("entries = %d, want 1", len(entries))
+	}
+	got := entries[0]
+	if got.Status != "warning" || got.ImagesFailed != 1 || got.NextRetryAt == nil || len(got.Warnings) != 1 || got.Warnings[0] != note || got.WarningCount != 1 {
+		t.Errorf("entry = %+v, want the failure and its retry kept, with the warning once", got)
+	}
+}

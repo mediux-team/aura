@@ -15,7 +15,7 @@ export const useFailedDownloadsStore = create<FailedDownloadsStore>()((set) => (
     // Only the total is needed
     const response = await GetDownloadHistory(1, 0);
     if (response.status === "success") {
-      set({ failedCount: response.data?.total ?? 0 });
+      set({ failedCount: response.data?.failed ?? 0 });
     }
   },
 }));

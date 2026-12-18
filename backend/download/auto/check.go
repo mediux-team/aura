@@ -352,7 +352,6 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 	return result
 }
 
-// queuedUpdate is the set as a Download Queue job saves it, downloading only the images that changed, with why
 // checkSets checks the item's sets against MediUX, and returns each set with the images to download again
 func checkSets(ctx context.Context, mediaItem models.MediaItem, dbItem models.DBSavedItem) (result AutoDownloadResult, updates []models.DBPosterSetDetail) {
 	switch dbItem.MediaItem.Type {
@@ -368,10 +367,12 @@ func checkSets(ctx context.Context, mediaItem models.MediaItem, dbItem models.DB
 	}
 
 	// A type several sets wait on goes to one of them when more than one gets it at once
-	updates = oneSetPerNewType(mediaItem, dbItem.PosterSets, updates, func() models.FavoriteOrder { return FavoriteOrder(ctx) }, &result)
+	// Compare against the seasons and episodes the item had before this check.
+	updates = oneSetPerNewType(dbItem.MediaItem, dbItem.PosterSets, updates, func() models.FavoriteOrder { return FavoriteOrder(ctx) }, &result)
 	return result, updates
 }
 
+// queuedUpdate is the set as a Download Queue job saves it, downloading only the images that changed, with why
 func queuedUpdate(dbSet models.DBPosterSetDetail, latest models.PosterSet, images []ImageFileWithReason) models.DBPosterSetDetail {
 	update := dbSet
 	update.PosterSet = latest

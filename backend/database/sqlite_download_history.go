@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -34,6 +35,7 @@ type DownloadHistoryEntry struct {
 	RatingKey       string                       `json:"rating_key,omitempty"`
 	MediaItemType   string                       `json:"media_item_type,omitempty"` // movie or show, from its library
 	Source          string                       `json:"source"`                    // What added the download that failed, empty for failures from before it was saved
+	Warnings        []string                     `json:"warnings"`                  // Why the download needs a look, like a type that went to another set
 }
 
 // DownloadRetryDelays is how long a failed download waits before each automatic retry, it's retried this many times
@@ -71,6 +73,14 @@ func (s *SQliteDB) InsertDownloadHistoryEntry(ctx context.Context, entry Downloa
 		logAction.SetError("Failed to marshal Download History selected types", err.Error(), map[string]any{"error": err.Error()})
 		return *logAction.Error
 	}
+	if entry.Warnings == nil {
+		entry.Warnings = []string{}
+	}
+	warningsJSON, err := json.Marshal(entry.Warnings)
+	if err != nil {
+		logAction.SetError("Failed to marshal Download History warnings", err.Error(), map[string]any{"error": err.Error()})
+		return *logAction.Error
+	}
 
 	status := entry.Status
 	if status == "" {
@@ -98,8 +108,11 @@ func (s *SQliteDB) InsertDownloadHistoryEntry(ctx context.Context, entry Downloa
 SELECT id, retry_count FROM DownloadHistory
 WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ?;
 `, entry.TMDB_ID, entry.LibraryTitle, entry.Edition, entry.SetID).Scan(&existingID, &retryCount)
-	// The failure is retried automatically after a wait, while it has retries left
+	// The failure is retried automatically after a wait, while it has retries left. A download with only warnings isn't.
 	nextRetry := nextRetryModifier(entry.SetID, retryCount)
+	if status == "success" {
+		nextRetry = nil
+	}
 
 	if findErr != nil && findErr != sql.ErrNoRows {
 		logAction.SetError("DB: SELECT existing DownloadHistory entry failed", findErr.Error(), map[string]any{"error": findErr.Error()})
@@ -110,14 +123,16 @@ WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ?;
 		_, err = tx.ExecContext(ctx, `
 UPDATE DownloadHistory
 SET media_item_title = ?, media_item_year = ?, set_title = ?, set_creator = ?, selected_types = ?, warning_count = ?,
-    images_succeeded = ?, images_failed = ?, status = ?, failed_images = ?, created_at = CURRENT_TIMESTAMP,
+    images_succeeded = ?, images_failed = ?, status = ?, failed_images = ?, warnings = ?, created_at = CURRENT_TIMESTAMP,
     next_retry_at = CASE WHEN ? IS NULL THEN NULL ELSE datetime('now', ?) END,
+    -- A download with only warnings starts the retries again
+    retry_count = CASE WHEN ? = 'success' THEN 0 ELSE retry_count END,
     -- A retry that fails again keeps where the download came from
     source = CASE WHEN ? = 'retry' AND source != '' THEN source ELSE ? END
 WHERE id = ?;
 `,
 			entry.MediaItemTitle, entry.MediaItemYear, entry.SetTitle, entry.SetCreator, string(selectedTypesJSON), entry.WarningCount,
-			entry.ImagesSucceeded, entry.ImagesFailed, status, string(failedImagesJSON), nextRetry, nextRetry, entry.Source, entry.Source, existingID,
+			entry.ImagesSucceeded, entry.ImagesFailed, status, string(failedImagesJSON), string(warningsJSON), nextRetry, nextRetry, status, entry.Source, entry.Source, existingID,
 		)
 		if err != nil {
 			logAction.SetError("DB: UPDATE DownloadHistory failed", err.Error(), map[string]any{"error": err.Error()})
@@ -128,13 +143,13 @@ WHERE id = ?;
 INSERT INTO DownloadHistory (
   tmdb_id, library_title, edition, media_item_title, media_item_year,
   set_id, set_title, set_creator, selected_types, warning_count,
-  images_succeeded, images_failed, status, failed_images, next_retry_at, source
+  images_succeeded, images_failed, status, failed_images, warnings, next_retry_at, source
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE datetime('now', ?) END, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE datetime('now', ?) END, ?);
 `,
 			entry.TMDB_ID, entry.LibraryTitle, entry.Edition, entry.MediaItemTitle, entry.MediaItemYear,
 			entry.SetID, entry.SetTitle, entry.SetCreator, string(selectedTypesJSON), entry.WarningCount,
-			entry.ImagesSucceeded, entry.ImagesFailed, status, string(failedImagesJSON), nextRetry, nextRetry, entry.Source,
+			entry.ImagesSucceeded, entry.ImagesFailed, status, string(failedImagesJSON), string(warningsJSON), nextRetry, nextRetry, entry.Source,
 		)
 		if err != nil {
 			logAction.SetError("DB: INSERT DownloadHistory failed", err.Error(), map[string]any{"error": err.Error()})
@@ -216,6 +231,20 @@ LIMIT ? OFFSET ?;
 	return entries, total, logging.LogErrorInfo{}
 }
 
+// downloadFailed matches an entry with failed images. Entries with only warnings have the success status.
+const downloadFailed = `status != 'success'`
+
+// CountFailedDownloads counts the entries with failed images, not the ones with only warnings
+func (s *SQliteDB) CountFailedDownloads(ctx context.Context) (count int, Err logging.LogErrorInfo) {
+	if s == nil || s.conn == nil {
+		return 0, logging.Error_DBClientNotInitialized()
+	}
+	if err := s.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM DownloadHistory WHERE `+downloadFailed+`;`).Scan(&count); err != nil {
+		return 0, logging.LogErrorInfo{Message: "DB: COUNT failed downloads failed", Detail: map[string]any{"error": err.Error()}}
+	}
+	return count, logging.LogErrorInfo{}
+}
+
 // GetDownloadHistoryEntry returns one Download History entry by ID
 func (s *SQliteDB) GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get Download History Entry %d", id), logging.LevelTrace)
@@ -240,16 +269,16 @@ func (s *SQliteDB) GetDownloadHistoryEntry(ctx context.Context, id int64) (entry
 
 const downloadHistoryColumns = `id, tmdb_id, library_title, edition, media_item_title, media_item_year,
        set_id, set_title, set_creator, selected_types, warning_count,
-       images_succeeded, images_failed, status, failed_images, retry_count, next_retry_at, created_at, source`
+       images_succeeded, images_failed, status, failed_images, retry_count, next_retry_at, created_at, source, warnings`
 
 // scanDownloadHistoryEntry reads one row of downloadHistoryColumns
 func scanDownloadHistoryEntry(row interface{ Scan(dest ...any) error }) (entry DownloadHistoryEntry, err error) {
-	var failedImagesJSON, selectedTypesJSON string
+	var failedImagesJSON, selectedTypesJSON, warningsJSON string
 	var nextRetryAt sql.NullTime
 	if err := row.Scan(
 		&entry.ID, &entry.TMDB_ID, &entry.LibraryTitle, &entry.Edition, &entry.MediaItemTitle, &entry.MediaItemYear,
 		&entry.SetID, &entry.SetTitle, &entry.SetCreator, &selectedTypesJSON, &entry.WarningCount,
-		&entry.ImagesSucceeded, &entry.ImagesFailed, &entry.Status, &failedImagesJSON, &entry.RetryCount, &nextRetryAt, &entry.CreatedAt, &entry.Source,
+		&entry.ImagesSucceeded, &entry.ImagesFailed, &entry.Status, &failedImagesJSON, &entry.RetryCount, &nextRetryAt, &entry.CreatedAt, &entry.Source, &warningsJSON,
 	); err != nil {
 		return entry, err
 	}
@@ -258,6 +287,10 @@ func scanDownloadHistoryEntry(row interface{ Scan(dest ...any) error }) (entry D
 	}
 	_ = json.Unmarshal([]byte(failedImagesJSON), &entry.FailedImages)
 	_ = json.Unmarshal([]byte(selectedTypesJSON), &entry.SelectedTypes)
+	_ = json.Unmarshal([]byte(warningsJSON), &entry.Warnings)
+	if entry.Warnings == nil {
+		entry.Warnings = []string{}
+	}
 	return entry, nil
 }
 
@@ -274,7 +307,7 @@ func (s *SQliteDB) GetDueDownloadRetries(ctx context.Context) (entries []Downloa
 
 	rows, err := s.conn.QueryContext(ctx, `SELECT `+downloadHistoryColumns+`
 FROM DownloadHistory
-WHERE set_id != '' AND next_retry_at IS NOT NULL AND next_retry_at <= datetime('now')
+WHERE set_id != '' AND next_retry_at IS NOT NULL AND next_retry_at <= datetime('now') AND `+downloadFailed+`
 ORDER BY next_retry_at ASC;`)
 	if err != nil {
 		logAction.SetError("DB: SELECT due DownloadHistory retries failed", err.Error(), map[string]any{"error": err.Error()})
@@ -386,6 +419,63 @@ func (s *SQliteDB) DeleteAllDownloadHistory(ctx context.Context) (Err logging.Lo
 	}
 
 	return logging.LogErrorInfo{}
+}
+
+// AddWarningsToFailure adds warnings to the set's failed download, keeping the failure and its retries.
+// added is false when the set has no failure.
+func (s *SQliteDB) AddWarningsToFailure(ctx context.Context, tmdbID, libraryTitle, edition, setID string, warnings []string) (added bool, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Add Warnings to the Download History of Set %s", setID), logging.LevelTrace)
+	defer logAction.Complete()
+
+	if s == nil || s.conn == nil {
+		logAction.SetError("DB: connection is nil", "", map[string]any{})
+		return false, *logAction.Error
+	}
+
+	tx, err := s.conn.BeginTx(ctx, nil)
+	if err != nil {
+		logAction.SetError("DB: TX BEGIN failed", err.Error(), map[string]any{"error": err.Error()})
+		return false, *logAction.Error
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var id int64
+	var warningsJSON string
+	err = tx.QueryRowContext(ctx, `
+SELECT id, warnings FROM DownloadHistory
+WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ? AND `+downloadFailed+`;
+`, tmdbID, libraryTitle, edition, setID).Scan(&id, &warningsJSON)
+	if err == sql.ErrNoRows {
+		return false, logging.LogErrorInfo{}
+	}
+	if err != nil {
+		logAction.SetError("DB: SELECT the set's failed download failed", err.Error(), map[string]any{"error": err.Error()})
+		return false, *logAction.Error
+	}
+
+	// Each warning once
+	merged := []string{}
+	_ = json.Unmarshal([]byte(warningsJSON), &merged)
+	for _, warning := range warnings {
+		if !slices.Contains(merged, warning) {
+			merged = append(merged, warning)
+		}
+	}
+	mergedJSON, err := json.Marshal(merged)
+	if err != nil {
+		logAction.SetError("Failed to marshal Download History warnings", err.Error(), map[string]any{"error": err.Error()})
+		return false, *logAction.Error
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE DownloadHistory SET warnings = ?, warning_count = ? WHERE id = ?;`,
+		string(mergedJSON), len(merged), id); err != nil {
+		logAction.SetError("DB: UPDATE the set's failed download failed", err.Error(), map[string]any{"error": err.Error()})
+		return false, *logAction.Error
+	}
+	if err := tx.Commit(); err != nil {
+		logAction.SetError("DB: TX COMMIT failed", err.Error(), map[string]any{"error": err.Error()})
+		return false, *logAction.Error
+	}
+	return true, logging.LogErrorInfo{}
 }
 
 // DeleteDownloadHistoryForSet removes an item's failures for a set that downloaded without any, and its failures before any set was downloaded

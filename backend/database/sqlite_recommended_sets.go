@@ -77,8 +77,7 @@ func AllSavedSets(ctx context.Context) (map[ItemKey][]models.DBSavedSet, logging
 SELECT si.tmdb_id, si.library_title, si.edition, ps.set_id, ps.creator,
     si.poster_selected, si.backdrop_selected, si.season_poster_selected, si.season_backdrop_selected,
     si.titlecard_selected, si.logo_selected, si.square_art_selected, si.thumb_selected,
-    (SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
-     WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id)
+    `+savedImageTypes+`
 FROM SavedItems si
 JOIN PosterSets ps ON ps.id = si.poster_set_id
 WHERE NOT EXISTS (SELECT 1 FROM IgnoredItems ii WHERE ii.tmdb_id = si.tmdb_id AND ii.library_title = si.library_title AND ii.edition = si.edition);`)

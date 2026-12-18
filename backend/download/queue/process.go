@@ -3,6 +3,7 @@ package downloadqueue
 import (
 	"aura/config"
 	"aura/database"
+	"aura/download"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/mediux"
@@ -208,7 +209,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	before := savedBeforeJob(ctx, queueItem.MediaItem)
 
 	// A redownload gets the sets' latest images, as images that failed before weren't saved. A retry already has them.
-	savedImagesUsed := map[string]bool{} // The sets MediUX didn't return, downloaded with their saved images
+	savedImagesUsed := map[string]bool{}     // The sets MediUX didn't return, downloaded with their saved images
+	sharedTypeNotes := map[string][]string{} // The types a set lost to another set, by set
 	if models.IsRedownload(queueItem.Source) && queueItem.Retry == nil {
 		for i, posterSet := range queueItem.PosterSets {
 			latest, latestErr := getLatestSet(ctx, posterSet.ID, posterSet.Type, queueItem.MediaItem)
@@ -217,7 +219,24 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				savedImagesUsed[posterSet.ID] = true
 				continue
 			}
+			if latest.Creator == "" {
+				latest.Creator = posterSet.Creator
+			}
 			queueItem.PosterSets[i].PosterSet = latest
+		}
+		var dropped []models.DBPosterSetDetail
+		sharedTypeNotes, dropped = resolveRedownloadTypes(&queueItem, func() models.FavoriteOrder {
+			creators, err := mediux.GetFollowedAndHiddenCreators(ctx)
+			if err.Message != "" {
+				creators = nil
+			}
+			return download.FavoriteOrder(config.Current.UserPreferences, creators)
+		})
+		// A set with no types left isn't downloaded, the history says why
+		for _, set := range dropped {
+			notes := sharedTypeNotes[set.ID]
+			fileWarnings = append(fileWarnings, notes...)
+			recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, set, nil, notes)
 		}
 	}
 
@@ -247,6 +266,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		if savedImagesUsed[posterSet.ID] {
 			setWarnings = append(setWarnings, "MediUX didn't return the set's latest images, so the saved images were downloaded.")
 		}
+		setWarnings = append(setWarnings, sharedTypeNotes[posterSet.ID]...)
 		imageResults := []models.ImageDownloadResult{}
 
 		if posterSet.ID == "" || posterSet.Type == "" || posterSet.Title == "" {
@@ -354,7 +374,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		// Only the images that downloaded are saved, so the ones that failed are tried again
 		queueItem.PosterSets[i].Images = imagesToSave(posterSet.Images, results, before.images[posterSet.ID])
 
-		recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, posterSet, imageResults, len(setWarnings))
+		recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, posterSet, imageResults, setWarnings)
 
 		// Per-set notification (success/warning/error), after the history says whether the failures are retried
 		outcome := setOutcome(ctx, queueItem.MediaItem, posterSet, downloaded, setFailed, setErrors, setWarnings)
@@ -442,6 +462,34 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
+}
+
+// A redownload refreshes all sets before planning their images. Several sets can
+// now have a type they were waiting on. Keep all other selections, including future types.
+// It returns why each set lost a type, by set, and the sets left with no types, which aren't downloaded.
+func resolveRedownloadTypes(job *models.DBSavedItem, favorites func() models.FavoriteOrder) (notes map[string][]string, dropped []models.DBPosterSetDetail) {
+	if len(job.PosterSets) < 2 {
+		return nil, nil
+	}
+	candidates := map[string]models.SelectedTypes{}
+	for _, set := range job.PosterSets {
+		images := set.Images
+		if len(set.OnlyImages) > 0 {
+			images = slices.DeleteFunc(slices.Clone(images), func(image models.ImageFile) bool { return !set.Downloads(image) })
+		}
+		candidates[set.ID] = models.TypesWithImages(job.MediaItem, images)
+	}
+	notes = download.ResolveSharedTypes(job.PosterSets, candidates, favorites)
+	for _, set := range job.PosterSets {
+		if len(notes[set.ID]) > 0 && !set.SelectedTypes.Any() {
+			notes[set.ID] = append(notes[set.ID], "No image types are left for this set, so it wasn't downloaded")
+			dropped = append(dropped, set)
+		}
+	}
+	job.PosterSets = slices.DeleteFunc(job.PosterSets, func(set models.DBPosterSetDetail) bool {
+		return len(notes[set.ID]) > 0 && !set.SelectedTypes.Any()
+	})
+	return notes, dropped
 }
 
 // saveSets saves the job's sets after downloading, and removes the sets they replace. It reports whether they were saved.
@@ -575,8 +623,9 @@ func saveCollectionImage(ctx context.Context, images *models.QueuedCollectionIma
 	}
 }
 
-// recordDownloadHistory keeps a set's failed download in the history. A set that downloaded without failures clears its earlier ones instead.
-func recordDownloadHistory(ctx context.Context, source string, mediaItem models.MediaItem, posterSet models.DBPosterSetDetail, imageResults []models.ImageDownloadResult, warningCount int) {
+// recordDownloadHistory keeps a set's failed download, or one with warnings, in the history. A set that downloaded
+// without failures or warnings clears its earlier entry instead.
+func recordDownloadHistory(ctx context.Context, source string, mediaItem models.MediaItem, posterSet models.DBPosterSetDetail, imageResults []models.ImageDownloadResult, warnings []string) {
 	succeeded := 0
 	failedImages := []models.ImageDownloadResult{}
 	for _, r := range imageResults {
@@ -587,17 +636,28 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 		}
 	}
 
-	if succeeded == 0 && len(failedImages) == 0 {
+	if succeeded == 0 && len(failedImages) == 0 && len(warnings) == 0 {
 		// Nothing was actually attempted for this set (e.g. all images filtered out); skip history.
 		return
 	}
 
-	// The Saved Items page shows the successful downloads, the history only keeps failures
-	if len(failedImages) == 0 {
+	// A set that wasn't downloaded keeps its failure and retries, with the warnings added
+	if succeeded == 0 && len(failedImages) == 0 {
+		added, addErr := database.AddWarningsToFailure(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, posterSet.ID, warnings)
+		if addErr.Message != "" {
+			logging.Event(ctx, logging.LevelError, "Failed to add warnings to a Download History failure", map[string]any{"error": addErr.Message})
+		}
+		if added || addErr.Message != "" {
+			return
+		}
+	} else if len(failedImages) == 0 {
+		// The Saved Items page shows the successful downloads, the history only keeps failures and warnings
 		if deleteErr := database.DeleteDownloadHistoryForSet(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, posterSet.ID); deleteErr.Message != "" {
 			logging.Event(ctx, logging.LevelError, "Failed to clear earlier Download History failures", map[string]any{"error": deleteErr.Message})
 		}
-		return
+		if len(warnings) == 0 {
+			return
+		}
 	}
 
 	entry := database.DownloadHistoryEntry{
@@ -610,7 +670,8 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 		SetTitle:        posterSet.Title,
 		SetCreator:      posterSet.Creator,
 		SelectedTypes:   posterSet.SelectedTypes,
-		WarningCount:    warningCount,
+		WarningCount:    len(warnings),
+		Warnings:        warnings,
 		ImagesSucceeded: succeeded,
 		ImagesFailed:    len(failedImages),
 		FailedImages:    failedImages,
@@ -627,7 +688,7 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 func recordDownloadHistoryFailure(ctx context.Context, source string, mediaItem models.MediaItem, posterSet models.DBPosterSetDetail, reason string) {
 	recordDownloadHistory(ctx, source, mediaItem, posterSet, []models.ImageDownloadResult{
 		{FailureReason: reason},
-	}, 0)
+	}, nil)
 }
 
 // jobImages is the images a job downloads, in the order they're downloaded: the sets', the standalone images, then the collection's

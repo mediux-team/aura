@@ -9,7 +9,8 @@ import type { DownloadHistoryEntry } from "@/types/database/download-queue";
 export interface GetDownloadHistory_Response {
   entries: DownloadHistoryEntry[];
   total: number; // The entries matching the search
-  all_total: number; // Every failed download
+  all_total: number; // Every entry, failed or with warnings
+  failed: number; // The entries with failed images, not the ones with only warnings
   max_retries: number; // How many times a failed download is retried automatically
 }
 

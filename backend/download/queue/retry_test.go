@@ -32,6 +32,7 @@ func setupRetryStubs(t *testing.T) (context.Context, *retryStubs) {
 		1: {ID: 1, TMDB_ID: "100", LibraryTitle: "Movies", MediaItemTitle: "Hope", SetID: "a", Source: models.SourceAutoUpgrade, RetryCount: 1},
 		2: {ID: 2, TMDB_ID: "100", LibraryTitle: "Movies", MediaItemTitle: "Hope"},
 		3: {ID: 3, TMDB_ID: "100", LibraryTitle: "Movies", MediaItemTitle: "Hope", SetID: "gone"},
+		5: {ID: 5, TMDB_ID: "100", LibraryTitle: "Movies", MediaItemTitle: "Hope", SetID: "a", Status: "success", Warnings: []string{"Logo went to set b"}},
 	}}
 	set := func(id string) models.DBPosterSetDetail {
 		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id}}}
@@ -118,8 +119,8 @@ func TestRetryFailedDownload(t *testing.T) {
 	}
 	stubs.noSet = false
 
-	// Nothing is queued without a set, for a set that isn't saved, for a missing entry, or while the item is in the queue
-	for _, id := range []int64{2, 3, 4} {
+	// Nothing is queued without a set, for a set that isn't saved, for a missing entry, for only warnings, or while the item is in the queue
+	for _, id := range []int64{2, 3, 4, 5} {
 		if _, Err := RetryFailedDownload(ctx, id); Err.Message == "" {
 			t.Errorf("retry %d should fail", id)
 		}

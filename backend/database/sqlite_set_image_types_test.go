@@ -116,12 +116,21 @@ func TestSavingASetMovesOnlyItsTypes(t *testing.T) {
 	db := openTestMediaDB(t)
 	ctx := testContext()
 	set := func(id string, types models.SelectedTypes) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: id}, Images: imagesOfTypes(id, "2", types)}, SelectedTypes: types}
+		images := imagesOfTypes(id, "2", types)
+		for i := range images {
+			if images[i].Type == "titlecard" {
+				images[i].SeasonNumber, images[i].EpisodeNumber = new(1), new(1)
+			}
+		}
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: id}, Images: images}, SelectedTypes: types}
 	}
+	series := &models.MediaItemSeries{Seasons: []models.MediaItemSeason{
+		{SeasonNumber: 1, Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1}}},
+	}}
 	save := func(sets ...models.DBPosterSetDetail) map[string]models.SelectedTypes {
 		t.Helper()
 		item := models.DBSavedItem{
-			MediaItem:  models.MediaItem{TMDB_ID: "2", LibraryTitle: "Series", RatingKey: "2", Type: "show", Title: "Show", Year: 2020, Series: &models.MediaItemSeries{}},
+			MediaItem:  models.MediaItem{TMDB_ID: "2", LibraryTitle: "Series", RatingKey: "2", Type: "show", Title: "Show", Year: 2020, Series: series},
 			PosterSets: sets,
 		}
 		if Err := db.UpsertSavedItem(ctx, item); Err.Message != "" {

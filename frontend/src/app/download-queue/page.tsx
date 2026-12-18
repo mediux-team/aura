@@ -118,8 +118,9 @@ const DownloadQueuePage: React.FC = () => {
 
   // States - History, the page of it shown
   const [historyEntries, setHistoryEntries] = useState<DownloadHistoryEntry[]>([]);
-  const [historyTotal, setHistoryTotal] = useState(0); // The failed downloads matching the search
+  const [historyTotal, setHistoryTotal] = useState(0); // The entries matching the search
   const [historyAllTotal, setHistoryAllTotal] = useState(0);
+  const [historyFailed, setHistoryFailed] = useState(0); // The entries with failed images, Retry All retries them
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<APIResponse<unknown> | null>(null);
   const [maxRetries, setMaxRetries] = useState(0);
@@ -186,9 +187,10 @@ const DownloadQueuePage: React.FC = () => {
         setHistoryEntries(response.data?.entries || []);
         setHistoryTotal(response.data?.total ?? 0);
         setHistoryAllTotal(response.data?.all_total ?? 0);
+        setHistoryFailed(response.data?.failed ?? 0);
         setMaxRetries(response.data?.max_retries ?? 0);
         setHistoryError(null);
-        setFailedCount(response.data?.all_total ?? 0);
+        setFailedCount(response.data?.failed ?? 0);
       }
       setHistoryLoading(false);
     },
@@ -351,7 +353,7 @@ const DownloadQueuePage: React.FC = () => {
         <div className="flex w-full items-center gap-2">
           <TabsList>
             <TabsTrigger value="queue">Queue</TabsTrigger>
-            <TabsTrigger value="history">Failed</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
           </TabsList>
           {/* The open tab's cards per page */}
           {tab === "queue" && allTotal > 0 && (
@@ -469,7 +471,7 @@ const DownloadQueuePage: React.FC = () => {
             <>
               <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
-                  Successful downloads show on the{" "}
+                  Failed downloads and downloads with warnings. Successful downloads show on the{" "}
                   <Link to="/saved-items" className="text-primary hover:underline">
                     Saved Items
                   </Link>{" "}
@@ -480,7 +482,7 @@ const DownloadQueuePage: React.FC = () => {
                     variant="outline"
                     className="h-8 cursor-pointer border-1 text-green-500 shadow-none hover:text-green-400"
                     onClick={onRetryAll}
-                    disabled={historyAllTotal === 0 || retryingAll}
+                    disabled={historyFailed === 0 || retryingAll}
                   >
                     <RotateCcw className={retryingAll ? "animate-spin [animation-direction:reverse]" : undefined} />
                     Retry All
@@ -488,21 +490,21 @@ const DownloadQueuePage: React.FC = () => {
                   <ConfirmDestructiveDialogActionButton
                     variant="outline"
                     className="h-8 cursor-pointer border-1 text-destructive shadow-none hover:text-red-500"
-                    confirmText="Clear Failed"
-                    title="Clear Failed Downloads?"
-                    description="Are you sure you want to remove all failed downloads from this list? This action cannot be undone."
+                    confirmText="Clear History"
+                    title="Clear the Download History?"
+                    description="Are you sure you want to remove every failed download and warning from this list? This action cannot be undone."
                     onConfirm={onClearHistory}
                     disabled={historyAllTotal === 0}
                   >
-                    Clear Failed
+                    Clear History
                   </ConfirmDestructiveDialogActionButton>
                 </div>
               </div>
 
               {historyAllTotal === 0 ? (
-                <p className="text-gray-500">No failed downloads.</p>
+                <p className="text-gray-500">No failed downloads or warnings.</p>
               ) : historyTotal === 0 ? (
-                <p className="text-gray-500">No failed downloads matching '{search}'.</p>
+                <p className="text-gray-500">No failed downloads or warnings matching '{search}'.</p>
               ) : (
                 <>
                   <ResponsiveGrid size="regular" appear={false} className={cn(ITEM_CARD_GRID, "relative")}>

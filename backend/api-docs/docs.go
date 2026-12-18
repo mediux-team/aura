@@ -9064,6 +9064,13 @@ const docTemplate = `{
                 },
                 "warning_count": {
                     "type": "integer"
+                },
+                "warnings": {
+                    "description": "Why the download needs a look, like a type that went to another set",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -12575,7 +12582,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "all_total": {
-                    "description": "Every failed download",
+                    "description": "Every entry, failed or with warnings",
                     "type": "integer"
                 },
                 "entries": {
@@ -12583,6 +12590,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/database.DownloadHistoryEntry"
                     }
+                },
+                "failed": {
+                    "description": "The entries with failed images, not the ones with only warnings",
+                    "type": "integer"
                 },
                 "max_retries": {
                     "description": "How many times a failed download is retried automatically",

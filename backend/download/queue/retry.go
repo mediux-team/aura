@@ -41,6 +41,11 @@ func RetryFailedDownload(ctx context.Context, historyID int64) (title string, Er
 		logAction.SetError("This failed download no longer exists", "Refresh the page", map[string]any{"id": historyID})
 		return "", *logAction.Error
 	}
+	// A download with only warnings has nothing that failed to retry
+	if entry.Status == "success" {
+		logAction.SetError(fmt.Sprintf("There are no failed images to retry for %s.", entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": historyID})
+		return entry.MediaItemTitle, *logAction.Error
+	}
 
 	// MediUX asked aura to slow down, so the set's latest images can't be got yet
 	if until := mediuxPaused(); !until.IsZero() {

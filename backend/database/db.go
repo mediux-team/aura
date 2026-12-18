@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const LATEST_DB_VERSION = 32
+const LATEST_DB_VERSION = 33
 
 var Client DB
 
@@ -189,6 +189,8 @@ type DB interface {
 
 	// Get Download History entries
 	GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo)
+	CountFailedDownloads(ctx context.Context) (count int, Err logging.LogErrorInfo)
+	AddWarningsToFailure(ctx context.Context, tmdbID, libraryTitle, edition, setID string, warnings []string) (added bool, Err logging.LogErrorInfo)
 
 	// Get a single Download History entry by ID
 	GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo)
@@ -734,6 +736,20 @@ func GetDownloadHistory(ctx context.Context, search string, limit, offset int) (
 		return []DownloadHistoryEntry{}, 0, logging.Error_DBClientNotInitialized()
 	}
 	return Client.GetDownloadHistory(ctx, search, limit, offset)
+}
+
+func CountFailedDownloads(ctx context.Context) (count int, Err logging.LogErrorInfo) {
+	if Client == nil {
+		return 0, logging.Error_DBClientNotInitialized()
+	}
+	return Client.CountFailedDownloads(ctx)
+}
+
+func AddWarningsToFailure(ctx context.Context, tmdbID, libraryTitle, edition, setID string, warnings []string) (added bool, Err logging.LogErrorInfo) {
+	if Client == nil {
+		return false, logging.Error_DBClientNotInitialized()
+	}
+	return Client.AddWarningsToFailure(ctx, tmdbID, libraryTitle, edition, setID, warnings)
 }
 
 func GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo) {

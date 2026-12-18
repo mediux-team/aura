@@ -8,6 +8,27 @@ import (
 	"fmt"
 )
 
+// Match models.ImageIsSelected against the saved library and edition. ImageFiles can
+// include art for seasons and episodes the user hasn't added yet. A titlecard with
+// a missing number matches any episode with the other number, as in itemHasEpisode.
+const savedImageAvailable = `(
+    im.image_type NOT IN ('season_poster', 'season_backdrop', 'titlecard')
+    OR EXISTS (
+        SELECT 1 FROM MediaItems mi
+        JOIN Series sr ON sr.media_item_id = mi.id
+        JOIN Seasons sn ON sn.series_id = sr.id
+        WHERE mi.tmdb_id = si.tmdb_id AND mi.library_title = si.library_title AND mi.edition = si.edition
+          AND (sn.season_number = im.image_season_number OR (im.image_type = 'titlecard' AND im.image_season_number IS NULL))
+          AND (im.image_type != 'titlecard' OR EXISTS (
+              SELECT 1 FROM Episodes ep WHERE ep.season_id = sn.id
+              AND (ep.episode_number = im.image_episode_number OR im.image_episode_number IS NULL)
+          ))
+    )
+)`
+
+const savedImageTypes = `(SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
+    WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id AND ` + savedImageAvailable + `)`
+
 // The SavedItems column for each selected image type
 var selectedTypeColumns = map[string]string{
 	"poster":          "poster_selected",
@@ -67,6 +88,7 @@ FROM SavedItems si
 JOIN PosterSets ps ON ps.id = si.poster_set_id
 JOIN ImageFiles im ON im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id AND im.image_type = ?
 WHERE si.tmdb_id = ? AND si.library_title = ? AND si.edition = ? AND si.%s = 1 AND ps.set_id != ?
+  AND `+savedImageAvailable+`
 LIMIT 1;`, column)
 	var found int
 	err := tx.QueryRowContext(ctx, q, imageType, item.TMDB_ID, item.LibraryTitle, item.Edition, setID).Scan(&found)

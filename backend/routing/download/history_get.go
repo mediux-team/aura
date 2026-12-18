@@ -13,7 +13,8 @@ import (
 type GetDownloadHistory_Response struct {
 	Entries    []database.DownloadHistoryEntry `json:"entries"`
 	Total      int                             `json:"total"`       // The entries matching the search
-	AllTotal   int                             `json:"all_total"`   // Every failed download
+	AllTotal   int                             `json:"all_total"`   // Every entry, failed or with warnings
+	Failed     int                             `json:"failed"`      // The entries with failed images, not the ones with only warnings
 	MaxRetries int                             `json:"max_retries"` // How many times a failed download is retried automatically
 }
 
@@ -61,6 +62,13 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	failed, Err := database.CountFailedDownloads(ctx)
+	if Err.Message != "" {
+		logAction.SetError(Err.Message, "", Err.Detail)
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+
 	for i := range entries {
 		if ratingKey, found := cache.LibraryStore.GetRatingKeyByTMDBID(entries[i].LibraryTitle, entries[i].TMDB_ID); found {
 			entries[i].RatingKey = ratingKey
@@ -73,6 +81,7 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 	response.Entries = entries
 	response.Total = total
 	response.AllTotal = allTotal
+	response.Failed = failed
 	response.MaxRetries = len(database.DownloadRetryDelays)
 	logAction.SetOutcomef("%d of %d entries", len(entries), total)
 	httpx.SendResponse(w, ld, response)

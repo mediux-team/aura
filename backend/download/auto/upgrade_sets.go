@@ -291,12 +291,6 @@ func typeNames(types models.SelectedTypes) []string {
 }
 
 // setImageTypes is the image types a set has for the item
-func setImageTypes(item models.MediaItem, set models.PosterSet) (types models.SelectedTypes) {
-	for _, image := range set.Images {
-		if image.ItemTMDB_ID != "" && image.ItemTMDB_ID != item.TMDB_ID {
-			continue
-		}
-		types = types.With(image.Type)
-	}
-	return types.ForSetType(set.Type)
+func setImageTypes(item models.MediaItem, set models.PosterSet) models.SelectedTypes {
+	return models.TypesWithImages(item, set.Images).ForSetType(set.Type)
 }

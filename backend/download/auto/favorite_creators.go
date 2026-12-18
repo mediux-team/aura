@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/creator"
 	"aura/database"
+	"aura/download"
 	downloadqueue "aura/download/queue"
 	"aura/logging"
 	"aura/mediux"
@@ -113,33 +114,7 @@ func favoriteOrder(ctx context.Context, prefs config.Config_UserPreferences) mod
 	if Err.Message != "" {
 		creators = nil
 	}
-	hidden := map[string]bool{}
-	for _, creator := range creators {
-		if creator.Hide {
-			hidden[strings.ToLower(creator.Username)] = true
-		}
-	}
-	withFollowed := func(ranked []string) []string {
-		favorites := slices.Clone(ranked)
-		for _, creator := range creators {
-			if creator.Follow && !creator.Hide && !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, creator.Username) }) {
-				favorites = append(favorites, creator.Username)
-			}
-		}
-		return slices.DeleteFunc(favorites, func(name string) bool { return hidden[strings.ToLower(name)] })
-	}
-
-	order := models.FavoriteOrder{Main: withFollowed(prefs.FavoriteCreators)}
-	for imageType, ranked := range prefs.FavoriteCreatorsByType {
-		if len(ranked) == 0 {
-			continue
-		}
-		if order.ByType == nil {
-			order.ByType = map[string][]string{}
-		}
-		order.ByType[imageType] = withFollowed(ranked)
-	}
-	return order
+	return download.FavoriteOrder(prefs, creators)
 }
 
 // inFavoriteLists is whether the creator is in the Favorite Creators or an image type's own list

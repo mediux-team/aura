@@ -386,7 +386,7 @@ export default function DashboardPage() {
             <SectionHeader
               title="Recently Added with No Saved Set"
               href="/media-items"
-              onClick={() => showMediaItems("notInDB", "hasSetsAvailable")}
+              onClick={() => showMediaItems("notInDB", "hasSetsAvailable", "not_ignored")}
               description={
                 <>
                   New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.

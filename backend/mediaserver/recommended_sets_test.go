@@ -163,4 +163,34 @@ func TestCheckRecommendedSets(t *testing.T) {
 	if len(asked) != 0 || !slices.Equal(recommended(), []string{"3|P"}) {
 		t.Errorf("after the logo was saved: asked MediUX for %v, recommended %v", asked, recommended())
 	}
+
+	// Only Season 1 is in the library. The saved S02E01 card shouldn't hide a set with S01E01.
+	show.Series = &models.MediaItemSeries{Seasons: []models.MediaItemSeason{
+		{SeasonNumber: 1, Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1}}},
+	}}
+	cards := mediuxSet("D", "delta", "show", "2", "titlecard")
+	cards.Images[0].SeasonNumber, cards.Images[0].EpisodeNumber = new(2), new(1)
+	available := mediuxSet("E", "echo", "show", "2", "titlecard")
+	available.Images[0].SeasonNumber, available.Images[0].EpisodeNumber = new(1), new(1)
+	onMediux["2"] = []models.SetRef{cards, available}
+	checkCards := func(want []string) {
+		t.Helper()
+		items["2"] = show
+		if err := database.UpsertSavedItem(ctx, models.DBSavedItem{MediaItem: show, PosterSets: []models.DBPosterSetDetail{
+			{PosterSet: cards.PosterSet, SelectedTypes: models.SelectedTypes{Titlecard: true}},
+		}}); err.Message != "" {
+			t.Fatal(err.Message)
+		}
+		if _, err := CheckRecommendedSetsForItems(ctx, map[string]bool{"2": true}); err.Message != "" {
+			t.Fatal(err.Message)
+		}
+		if got := recommended(); !slices.Equal(got, want) {
+			t.Errorf("recommended sets = %v, want %v", got, want)
+		}
+	}
+	checkCards([]string{"2|E", "3|P"})
+	show.Series.Seasons = append(show.Series.Seasons, models.MediaItemSeason{SeasonNumber: 2})
+	checkCards([]string{"2|E", "3|P"})
+	show.Series.Seasons[1].Episodes = []models.MediaItemEpisode{{SeasonNumber: 2, EpisodeNumber: 1}}
+	checkCards([]string{"3|P"})
 }

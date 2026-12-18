@@ -2,6 +2,7 @@ package downloadqueue
 
 import (
 	"aura/models"
+	"slices"
 	"testing"
 )
 
@@ -32,6 +33,61 @@ func imageIDs(images []models.ImageFile) []string {
 		ids = append(ids, image.ID)
 	}
 	return ids
+}
+
+func TestBulkRedownloadSharedTypes(t *testing.T) {
+	job := assetTestJob(models.SourceBulkRedownload)
+	a := &job.PosterSets[0]
+	a.Creator = "alpha"
+	a.SelectedTypes.Titlecard = true
+	a.Images = append(a.Images, models.ImageFile{ID: "card", Type: "titlecard", SeasonNumber: number(1), EpisodeNumber: number(4)})
+	b := models.DBPosterSetDetail{
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "b", Type: "show", Title: "B", Creator: "bravo"},
+			Images: []models.ImageFile{
+				{ID: "b1", Type: "season_poster", SeasonNumber: number(1)},
+				{ID: "b2", Type: "season_poster", SeasonNumber: number(2)},
+				{ID: "b-card", Type: "titlecard", SeasonNumber: number(1), EpisodeNumber: number(4)},
+			}},
+		SelectedTypes: models.SelectedTypes{SeasonPoster: true, Titlecard: true},
+	}
+	c := b
+	c.ID, c.Creator, c.SelectedTypes.Titlecard = "c", "charlie", false
+	job.PosterSets = append(job.PosterSets, b, c)
+	setA := a.ID
+	notes, dropped := resolveRedownloadTypes(&job, func() models.FavoriteOrder {
+		return models.FavoriteOrder{Main: []string{"alpha"}, ByType: map[string][]string{"season_poster": {"bravo"}}}
+	})
+	lost := "Season Posters went to set b by bravo, it got one in the same check"
+	if !slices.Equal(notes[setA], []string{lost}) || len(notes["b"]) != 0 ||
+		!slices.Equal(notes["c"], []string{lost, "No image types are left for this set, so it wasn't downloaded"}) {
+		t.Errorf("notes = %q", notes)
+	}
+	if len(dropped) != 1 || dropped[0].ID != "c" {
+		t.Errorf("dropped = %+v, want set c", dropped)
+	}
+	if len(job.PosterSets) != 2 || job.PosterSets[0].SelectedTypes != (models.SelectedTypes{Poster: true, Titlecard: true}) ||
+		job.PosterSets[1].SelectedTypes != b.SelectedTypes {
+		t.Fatalf("expected both sets to keep waiting for titlecards and only bravo to keep season posters, got %+v", job.PosterSets)
+	}
+	plan := planSetImages(job, nil)
+	if !slices.Equal(imageIDs(plan.images[0]), []string{"p"}) || !slices.Equal(imageIDs(plan.images[1]), []string{"b1", "b2"}) {
+		t.Errorf("planned images = %v, %v", imageIDs(plan.images[0]), imageIDs(plan.images[1]))
+	}
+}
+
+// A restricted redownload must never turn into a full set download after a tie.
+func TestRedownloadKeepsImageRestrictions(t *testing.T) {
+	job := assetTestJob(models.SourceRedownload)
+	job.PosterSets[0].OnlyImages = []models.QueuedImage{{ID: "s1", Type: "season_poster"}}
+	b := job.PosterSets[0]
+	b.ID, b.Creator, b.OnlyImages = "b", "bravo", nil
+	b.SelectedTypes = models.SelectedTypes{SeasonPoster: true}
+	job.PosterSets = append(job.PosterSets, b)
+	_, _ = resolveRedownloadTypes(&job, func() models.FavoriteOrder { return models.FavoriteOrder{Main: []string{"bravo"}} })
+	plan := planSetImages(job, nil)
+	if len(plan.images[0]) != 0 || !slices.Equal(imageIDs(plan.images[1]), []string{"s1", "s2"}) {
+		t.Errorf("planned images = %v, %v", imageIDs(plan.images[0]), imageIDs(plan.images[1]))
+	}
 }
 
 func TestPlanSetImages(t *testing.T) {

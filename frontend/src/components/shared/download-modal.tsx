@@ -378,7 +378,7 @@ type OtherSetKind = "" | "shared" | "takes";
 
 // otherSetKind is how the other saved set has the type, isFuture when this set has no image of it yet either
 function otherSetKind(set: { image_types?: string[] }, assetType: string, isFuture: boolean): OtherSetKind {
-  const otherWaits = !!set.image_types && !set.image_types.includes(assetType);
+  const otherWaits = !set.image_types?.includes(assetType);
   return !otherWaits ? "" : isFuture ? "shared" : "takes";
 }
 

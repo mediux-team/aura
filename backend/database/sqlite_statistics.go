@@ -276,9 +276,9 @@ SELECT
 	return withImages, savedCollectionSets, logging.LogErrorInfo{}
 }
 
-// CountDownloadHistory returns how many downloads are in the Download History
+// CountDownloadHistory returns how many failed downloads are in the Download History, not the ones with only warnings
 func CountDownloadHistory(ctx context.Context) (count int, Err logging.LogErrorInfo) {
-	rows, Err := statisticsQuery(ctx, `SELECT COUNT(*) FROM DownloadHistory;`)
+	rows, Err := statisticsQuery(ctx, `SELECT COUNT(*) FROM DownloadHistory WHERE `+downloadFailed+`;`)
 	if Err.Message != "" {
 		return 0, Err
 	}

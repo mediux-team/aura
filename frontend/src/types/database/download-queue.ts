@@ -101,4 +101,5 @@ export interface DownloadHistoryEntry {
   rating_key?: string;
   media_item_type?: "movie" | "show"; // From its library, when the library is known
   source?: string; // What added the download that failed, empty for failures from before it was saved
+  warnings?: string[]; // Why the download needs a look, like a type that went to another set
 }

@@ -244,16 +244,34 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
     .filter(Boolean)
     .map(String);
 
-  // What added it, whether its images are only saved,, and on the Failed tab how it went
+  // An entry that downloaded with only warnings, it isn't retried
+  const onlyWarnings = !isQueue && props.entry.status === "success" && (props.entry.warnings?.length ?? 0) > 0;
+  // A set a Bulk Redownload didn't download, like when another set got all its types
+  const skipped = onlyWarnings && props.entry.images_succeeded === 0;
+  const warnings = !isQueue ? (props.entry.warnings ?? []) : [];
+
+  // What added it, whether its images are only saved, and on the History tab how it went
   const source = isQueue ? downloadSource(props.job.item.source) : props.entry.source;
   const chips: ItemCardChip[] = [
     ...(!isQueue
       ? [
           {
             key: "status",
-            label: props.entry.status === "error" ? "Error" : props.entry.status === "warning" ? "Warning" : "Done",
-            tone: (props.entry.status === "error" ? "red" : props.entry.status === "warning" ? "amber" : "green") as
-              "red" | "amber" | "green",
+            label:
+              props.entry.status === "error"
+                ? "Error"
+                : props.entry.status === "warning"
+                  ? "Warning"
+                  : skipped
+                    ? "Skipped"
+                    : onlyWarnings
+                      ? "Downloaded with Warnings"
+                      : "Done",
+            tone: (props.entry.status === "error"
+              ? "red"
+              : props.entry.status === "warning" || onlyWarnings
+                ? "amber"
+                : "green") as "red" | "amber" | "green",
           },
         ]
       : []),
@@ -277,7 +295,7 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
             label: "Retry",
             tone: "amber" as const,
             title: props.job.item.retry.manual
-              ? "Retried from the Failed tab"
+              ? "Retried from the History tab"
               : `Retry ${props.job.item.retry.number} of 3, done automatically`,
           },
         ]
@@ -324,7 +342,11 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
   } else {
     info.push(
       <>
-        <span className="text-green-400">{props.entry.images_succeeded} downloaded</span>
+        {skipped ? (
+          <span className="text-muted-foreground">Not downloaded</span>
+        ) : (
+          <span className="text-green-400">{props.entry.images_succeeded} downloaded</span>
+        )}
         {props.entry.images_failed > 0 && (
           <>
             {" · "}
@@ -346,6 +368,13 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
   }
 
   const failedImages = !isQueue ? props.entry.failed_images : [];
+  // What opens under the card: the failed images, then the warnings
+  const moreLabel = [
+    failedImages.length > 0 && `${failedImages.length} failed ${failedImages.length === 1 ? "image" : "images"}`,
+    warnings.length > 0 && `${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}`,
+  ]
+    .filter(Boolean)
+    .join(" and ");
 
   return (
     <ItemCard
@@ -367,7 +396,7 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {/* Retry, only a failure with a set can be retried */}
-            {!isQueue && props.entry.set_id && (
+            {!isQueue && props.entry.set_id && !onlyWarnings && (
               <DropdownMenuItem className="cursor-pointer" disabled={retrying} onClick={onRetry}>
                 <RotateCw className={cn("ml-2", retrying && "animate-spin")} />
                 Retry
@@ -394,11 +423,16 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
       info={info}
       types={imageTypes}
       more={
-        failedImages.length > 0
+        moreLabel
           ? {
-              label: `Show the ${failedImages.length} failed ${failedImages.length === 1 ? "image" : "images"}`,
+              label: `Show the ${moreLabel}`,
               content: (
                 <ul className="space-y-2.5">
+                  {warnings.map((warning) => (
+                    <li key={warning} className="text-amber-300">
+                      {warning}
+                    </li>
+                  ))}
                   {failedImageGroups(failedImages).map(([reason, labels, count]) => (
                     <li key={reason} className="space-y-0.5">
                       <p className="font-medium text-red-400">

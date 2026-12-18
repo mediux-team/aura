@@ -17,6 +17,7 @@ var jsonColumns = []struct{ table, column, rowID string }{
 	{"DownloadQueueJobs", "result_warnings", "id"},
 	{"DownloadHistory", "failed_images", "id"},
 	{"DownloadHistory", "selected_types", "id"},
+	{"DownloadHistory", "warnings", "id"},
 	{"DownloadEvents", "image_types", "rowid"},
 	{"StatisticsSnapshots", "data", "rowid"},
 	{"WatchedItems", "known_sets", "tmdb_id || ' ' || library_title"},
