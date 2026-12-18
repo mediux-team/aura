@@ -1,13 +1,15 @@
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { DeleteTempImages } from "@/services/images/api-images-actions";
-import { FolderDown, ImageIcon } from "lucide-react";
+import { CopyX, FolderDown, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
+import { DuplicateImagesModal } from "@/components/shared/duplicate-images-modal";
 import { VariablePicker, insertAtCursor } from "@/components/shared/variable-picker";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { cn } from "@/lib/cn";
@@ -139,6 +141,7 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
     errorsUpdate(errors);
   }, [errors, errorsUpdate]);
 
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const saveLocally = !!value.save_images_locally.enabled;
   const nameTemplates = value.save_images_locally.name_templates ?? EMPTY_NAME_TEMPLATES;
   const hasPath = !!value.save_images_locally.path?.trim();
@@ -216,7 +219,23 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
         />
       </PreferenceCard>
 
-      <PreferenceCard icon={FolderDown} title="Local Files">
+      <PreferenceCard
+        icon={FolderDown}
+        title="Local Files"
+        action={
+          !(editing && !showActions) && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="cursor-pointer gap-1.5"
+              onClick={() => setDuplicatesOpen(true)}
+            >
+              <CopyX className="h-4 w-4" />
+              Duplicate Images
+            </Button>
+          )
+        }
+      >
         <PreferenceSwitch
           label="Save Images Locally"
           description="Images are saved next to your media, or in the Path folder."
@@ -295,6 +314,7 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
           </PreferenceRow>
         )}
       </PreferenceCard>
+      <DuplicateImagesModal open={duplicatesOpen} onOpenChange={setDuplicatesOpen} />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { CancelCollectionSuggestionsScan } from "@/services/mediaserver/collection-suggestions";
+import { CancelDuplicateImagesScan } from "@/services/mediaserver/duplicate-images";
 import { subscribeToTasks } from "@/services/tasks";
 import { toast } from "sonner";
 
@@ -17,11 +18,12 @@ const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = [
 ];
 
 // The kinds of tasks with a window that shows their progress, notified while it's closed
-const WINDOW_PROGRESS_KINDS: BackgroundTask["kind"][] = ["collection_suggestions"];
+const WINDOW_PROGRESS_KINDS: BackgroundTask["kind"][] = ["collection_suggestions", "duplicate_images"];
 
 // The kinds of tasks that can be cancelled from their notification
 const CANCEL_TASK: Partial<Record<BackgroundTask["kind"], () => Promise<unknown>>> = {
   collection_suggestions: CancelCollectionSuggestionsScan,
+  duplicate_images: CancelDuplicateImagesScan,
 };
 
 // Keeps a progress toast one size, see globals.css
@@ -87,6 +89,17 @@ const finishedText = (task: BackgroundTask): { title: string; description?: stri
     const found = (task.result as { suggestions?: number } | undefined)?.suggestions ?? 0;
     return {
       title: found === 1 ? "Found 1 collection to create" : `Found ${found.toLocaleString()} collections to create`,
+    };
+  }
+  if (task.kind === "duplicate_images") {
+    const found = (task.result as { duplicates?: number } | undefined)?.duplicates ?? 0;
+    return {
+      title:
+        found === 0
+          ? "No duplicate images found"
+          : found === 1
+            ? "Found 1 duplicate image"
+            : `Found ${found.toLocaleString()} duplicate images`,
     };
   }
   if (task.kind === "saved_collections_bulk") return collectionsFinishedText(task);

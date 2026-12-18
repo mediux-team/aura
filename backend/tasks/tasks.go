@@ -26,6 +26,7 @@ const (
 	KindRetryAllFailed        = "retry_all_failed"
 	KindCollectionSuggestions = "collection_suggestions"
 	KindCreateCollections     = "create_collections"
+	KindDuplicateImages       = "duplicate_images"
 )
 
 // maxTaskErrors is how many errors a task keeps, the rest are in the log

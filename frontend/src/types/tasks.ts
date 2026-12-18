@@ -8,7 +8,8 @@ export type BackgroundTaskKind =
   | "silo_plugin_refresh"
   | "retry_all_failed"
   | "collection_suggestions"
-  | "create_collections";
+  | "create_collections"
+  | "duplicate_images";
 
 // A piece of work aura runs in the background, so it doesn't depend on a request staying open
 export interface BackgroundTask<Result = unknown> {

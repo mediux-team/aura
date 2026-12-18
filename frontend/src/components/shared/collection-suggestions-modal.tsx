@@ -60,7 +60,7 @@ const movieList = (s: CollectionSuggestion) =>
   s.movies.map((m) => (m.year ? `${m.title} (${m.year})` : m.title)).join(", ");
 
 // A task's progress, like "Checking movies: 1,204 of 3,168"
-function TaskProgress({ task, label }: { task: BackgroundTask; label: string }) {
+export function TaskProgress({ task, label }: { task: BackgroundTask; label: string }) {
   const percent = task.total > 0 ? Math.round((task.done / task.total) * 100) : 0;
   return (
     <div className="flex flex-col gap-2">

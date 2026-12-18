@@ -2,6 +2,7 @@
 
 ### Added
 
+- Settings > Images has Duplicate Images: scan for images aura saved that a newer one replaced, pick them in a folder tree and remove them.
 - The creator page shows the creator's links from their MediUX profile. [#165](https://github.com/mediux-team/aura/issues/165)
 
 ### Fixed

@@ -431,6 +431,22 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Create Suggested Collections",
 		Section: "MEDIA SERVER",
 	},
+	"GET:/api/mediaserver/images/duplicates": {
+		Label:   "Get Duplicate Images",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/images/duplicates/scan": {
+		Label:   "Scan for Duplicate Images",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/images/duplicates/scan/cancel": {
+		Label:   "Cancel the Duplicate Images Scan",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/images/duplicates/remove": {
+		Label:   "Remove Duplicate Images",
+		Section: "MEDIA SERVER",
+	},
 	"GET:/api/mediaserver/collections/item": {
 		Label:   "Get All Collection Children Items",
 		Section: "MEDIA SERVER",
