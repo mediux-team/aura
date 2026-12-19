@@ -12,6 +12,7 @@ const fixSteps: Record<string, string> = {
     "In Jellyfin, open the item's ⋯ menu, choose Identify and pick the right match, or add its TMDB ID in Edit Metadata.",
   Emby: "In Emby, open the item's ⋯ menu, choose Identify and pick the right match, or add its TMDB ID in Edit Metadata.",
   Silo: "In Silo, match the item to the right title so it has a TMDB ID.",
+  Tofa: "In Tofa, fix the item's match to the right title so it has a TMDB ID.",
 };
 
 // Shown in place of the sets for an item without a TMDB ID

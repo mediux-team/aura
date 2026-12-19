@@ -383,8 +383,8 @@ const MediaItemPage = () => {
         log("INFO", "Media Item Page", "Fetch", `Full Media Item Response`, { mediaItemResponse });
 
         // Check to see if the serverTypeResponse is valid
-        // Valid types are "Plex", "Emby", "Jellyfin", "Silo"
-        if (!["Plex", "Emby", "Jellyfin", "Silo"].includes(serverTypeResponse)) {
+        // Valid types are "Plex", "Emby", "Jellyfin", "Silo", "Tofa"
+        if (!["Plex", "Emby", "Jellyfin", "Silo", "Tofa"].includes(serverTypeResponse)) {
           setServerType("Media Server");
         } else {
           setServerType(serverTypeResponse);

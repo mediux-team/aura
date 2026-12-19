@@ -2,6 +2,7 @@ package mediux
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/logging"
 	"aura/models"
 	"context"
@@ -102,13 +103,13 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 			}
 		}
 	}
-	if len(missingMovies) == 0 {
+	if len(missingMovies) == 0 || !config.Current.MediaServer.CreatesCollections() {
 		missingMovies = nil
 	}
 
 	// Without a match, the collection aura can create, with the library's movies from it
 	var newCollection *models.NewCollection
-	if serverCollection == nil {
+	if serverCollection == nil && config.Current.MediaServer.CreatesCollections() {
 		movies := []models.NewCollectionMovie{}
 		for _, movieID := range collectionMovieIDs {
 			item := (*setItems)[movieID].MediaItem

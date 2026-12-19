@@ -55,16 +55,23 @@ interface ConfigSectionMediaServerProps {
   errorsUpdate?: (errors: Partial<Record<keyof AppConfigMediaServer, string>>) => void;
 }
 
-const SERVER_TYPES = ["Plex", "Emby", "Jellyfin", "Silo"];
+const SERVER_TYPES = ["Plex", "Emby", "Jellyfin", "Silo", "Tofa"];
 // Logo of each media server type, shown in the type list
 const SERVER_TYPE_ICONS: Record<string, string> = {
   Plex: "/plex-logo.svg",
   Emby: "/emby-logo.svg",
   Jellyfin: "/jellyfin-logo.svg",
   Silo: "/silo-logo.svg",
+  Tofa: "/tofa-logo.svg",
 };
 const USER_ID_REQUIRED_TYPES = new Set<string>(["Emby", "Jellyfin", "Silo"]);
-const DEFAULT_PORTS: Record<string, string> = { Plex: "32400", Emby: "8096", Jellyfin: "8096", Silo: "8090" };
+const DEFAULT_PORTS: Record<string, string> = {
+  Plex: "32400",
+  Emby: "8096",
+  Jellyfin: "8096",
+  Silo: "8090",
+  Tofa: "33333",
+};
 
 // Wait this long after the URL stops changing before checking the connection
 const URL_CHECK_DELAY = 800; // milliseconds
@@ -643,7 +650,9 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         help={
           value.type === "Silo"
             ? "An API key from an admin account. Setting its rate tier to elevated in Silo is recommended, as Silo limits how many requests an API key can make."
-            : undefined
+            : value.type === "Tofa"
+              ? "An API key from an admin account, made in Tofa with read only and can edit metadata turned on."
+              : undefined
         }
         htmlFor={`media-server-token-${value.id ?? "new"}`}
         dirty={dirtyFields.api_token}

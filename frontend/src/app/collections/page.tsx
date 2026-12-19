@@ -16,6 +16,7 @@ import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Button } from "@/components/ui/button";
 
 import { log } from "@/lib/logger";
+import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 
@@ -54,8 +55,10 @@ export default function CollectionsPage() {
   // The collections with saved images, by library and rating key
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
 
-  // The collections your movie libraries could have
+  // The collections your movie libraries could have, Tofa makes its own
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const mediaServerType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type);
+  const createsCollections = mediaServerType !== "Tofa";
 
   // State to track the CollectionsPageStore values
   const {
@@ -235,25 +238,31 @@ export default function CollectionsPage() {
               itemsPerPage={itemsPerPage}
               setItemsPerPage={setItemsPerPage}
             />
-            <Button variant="outline" className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
-              <Sparkles className="h-4 w-4" />
-              Collections to Create
-            </Button>
+            {createsCollections && (
+              <Button variant="outline" className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
+                <Sparkles className="h-4 w-4" />
+                Collections to Create
+              </Button>
+            )}
           </div>
-          <CollectionSuggestionsModal
-            open={suggestionsOpen}
-            onOpenChange={setSuggestionsOpen}
-            onCreated={() => void fetchCollections(true)}
-          />
+          {createsCollections && (
+            <CollectionSuggestionsModal
+              open={suggestionsOpen}
+              onOpenChange={setSuggestionsOpen}
+              onCreated={() => void fetchCollections(true)}
+            />
+          )}
 
           {/* No collections on the media server yet */}
           {!hasCollections && (
             <div className="mt-10 flex flex-col items-center gap-3 text-center">
               <p className="text-muted-foreground">Your media server has no collections yet.</p>
-              <Button className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
-                <Sparkles className="h-4 w-4" />
-                Find collections to create
-              </Button>
+              {createsCollections && (
+                <Button className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
+                  <Sparkles className="h-4 w-4" />
+                  Find collections to create
+                </Button>
+              )}
             </div>
           )}
 

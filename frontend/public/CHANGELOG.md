@@ -1,3 +1,11 @@
+## [1.2.0] - 2026-12-18
+
+### Added
+
+- Tofa is now supported as a main or other media server. aura applies posters, backdrops, logos, season posters, titlecards and collection posters and backdrops on Tofa.
+
+---
+
 ## [1.1.6] - 2026-12-18
 
 ### Added

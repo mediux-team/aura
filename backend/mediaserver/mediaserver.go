@@ -7,6 +7,7 @@ import (
 	"aura/mediaserver/localimage"
 	"aura/mediaserver/plex"
 	"aura/mediaserver/silo"
+	"aura/mediaserver/tofa"
 	"aura/mediux"
 	"aura/models"
 	"aura/utils"
@@ -106,6 +107,8 @@ func NewMediaServerClient(mediaServerConfig *config.Config_MediaServer) (MediaSe
 		return &ej.EJ{Config: *cfg}, logging.LogErrorInfo{}
 	case "Silo":
 		return &silo.Silo{Config: *cfg}, logging.LogErrorInfo{}
+	case "Tofa":
+		return &tofa.Tofa{Config: *cfg}, logging.LogErrorInfo{}
 	default:
 		return nil, logging.LogErrorInfo{
 			Message: fmt.Sprintf("unsupported media server type: %s", cfg.Type),

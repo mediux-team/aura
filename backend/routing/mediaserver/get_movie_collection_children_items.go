@@ -75,7 +75,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	// Get Poster Sets for the collection items
 	// For Plex Servers, we need to get an array of unique TMDB IDs from the collection items
 	// For Emby/Jellyfin, we can use the existing TMDB IDs in the collection items
-	// For Silo, TMDB collections have their TMDB ID, other collections use their movies like Plex
+	// For Silo and Tofa, TMDB collections have their TMDB ID, other collections use their movies like Plex
 	switch config.Current.MediaServer.Type {
 	case "Plex":
 		response.Sets, response.CollectionTMDBID, Err = mediux.GetCollectionImagesByMovieTMDBIDs(ctx, collectionMovieTMDBIDs(collectionItem))
@@ -84,7 +84,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-	case "Silo":
+	case "Silo", "Tofa":
 		if collectionItem.TMDB_ID != "" {
 			response.Sets, Err = mediux.GetCollectionImagesByTMDBID(ctx, collectionItem.TMDB_ID)
 			response.CollectionTMDBID = collectionItem.TMDB_ID

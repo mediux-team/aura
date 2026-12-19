@@ -70,6 +70,14 @@ func TestMediaServerTakesImage(t *testing.T) {
 		{"Plex", "season_backdrop", true},
 		{"Jellyfin", "season_backdrop", true},
 		{"Silo", "season_backdrop", true},
+		{"Tofa", "square_art", false},
+		{"Tofa", "thumb", false},
+		{"Tofa", "season_backdrop", false},
+		{"Tofa", "season_poster", true},
+		{"Tofa", "titlecard", true},
+		{"Tofa", "logo", true},
+		{"Tofa", "collection_logo", false},
+		{"Tofa", "collection_backdrop", true},
 	}
 	for _, tt := range tests {
 		if got := MediaServerTakesImage(tt.server, tt.imageType); got != tt.want {

@@ -361,6 +361,11 @@ func mappedLibraryTitles(server Config_MediaServer) []string {
 }
 
 // WebURL is where a browser opens the media server: the External URL, or the URL when there's none
+// CreatesCollections is whether aura can create collections and add movies to them on the server
+func (s Config_MediaServer) CreatesCollections() bool {
+	return s.Type != "Tofa"
+}
+
 func (s Config_MediaServer) WebURL() string {
 	if s.ExternalURL != "" {
 		return strings.TrimSuffix(s.ExternalURL, "/")

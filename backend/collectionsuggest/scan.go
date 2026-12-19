@@ -2,6 +2,7 @@ package collectionsuggest
 
 import (
 	"aura/cache"
+	"aura/config"
 	autodownload "aura/download/auto"
 	"aura/logging"
 	"aura/mediux"
@@ -97,6 +98,9 @@ func libraryMovies() (byLibrary map[string]map[string]models.MediaItem, movieIDs
 }
 
 func scan(ctx context.Context, task *tasks.Handle) (ScanResult, error) {
+	if config.Current.MediaServer.Type == "Tofa" {
+		return ScanResult{}, errors.New("creating collections isn't supported on Tofa yet")
+	}
 	if Err := refreshTitleIndex(ctx); Err.Message != "" {
 		logging.Event(ctx, logging.LevelWarn, "Couldn't refresh the MediUX title index, every collection's sets are looked up", map[string]any{"error": Err.Message})
 	}

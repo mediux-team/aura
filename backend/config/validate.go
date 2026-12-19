@@ -202,8 +202,8 @@ func validateMediaServer(ctx context.Context, MediaServer *Config_MediaServer, n
 	if MediaServer.Type == "" {
 		logAction.SetError(field("Type")+" is not set", "Media server type must be specified", nil)
 		isValid = false
-	} else if MediaServer.Type != "Plex" && MediaServer.Type != "Emby" && MediaServer.Type != "Jellyfin" && MediaServer.Type != "Silo" {
-		logAction.SetError(fmt.Sprintf("%s: '%s' is not a valid type", field("Type"), MediaServer.Type), "Valid types are Plex, Emby, Jellyfin, Silo", nil)
+	} else if MediaServer.Type != "Plex" && MediaServer.Type != "Emby" && MediaServer.Type != "Jellyfin" && MediaServer.Type != "Silo" && MediaServer.Type != "Tofa" {
+		logAction.SetError(fmt.Sprintf("%s: '%s' is not a valid type", field("Type"), MediaServer.Type), "Valid types are Plex, Emby, Jellyfin, Silo, Tofa", nil)
 		isValid = false
 	}
 

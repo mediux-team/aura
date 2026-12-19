@@ -20,7 +20,8 @@ Each movie or show in the set has its own options. Click an image type to turn i
 - **Movies and collections**: Poster, Backdrop, Logo, Square Art and Thumb.
 - **Shows**: Poster, Backdrop, Logo, Square Art, Thumb, Season Posters, Season Backdrops and Titlecards. Season posters and backdrops include the Specials (season 0).
 - **Square Art** is applied on Plex only. Other media servers save it next to your media when [Save Images Locally](/aura/settings/images/) is on.
-- **Thumb** is applied on Jellyfin and Emby only. Plex and Silo save it next to your media when [Save Images Locally](/aura/settings/images/) is on.
+- **Season Backdrops** aren't applied on Tofa, which only has season posters. Tofa saves them next to your media when [Save Images Locally](/aura/settings/images/) is on.
+- **Thumb** is applied on Jellyfin and Emby only. Plex, Silo and Tofa save it next to your media when [Save Images Locally](/aura/settings/images/) is on.
 
 Your [download defaults](/aura/settings/user-preferences/#download-defaults) are turned on to start with, or the item's library's [own image types](/aura/settings/user-preferences/#libraries) if it has them. The window shows how many images will be downloaded and their total size.
 
@@ -54,7 +55,7 @@ When a movie is added to the collection later, aura downloads its images from th
 
 ## Collection Images
 
-A collection set on a movie's page can also have the collection's own poster, backdrop, logo and square art. If the collection is on your media server, the download window shows a row for it at the top, for example **Collection: Toy Story**, with **Collection Poster**, **Collection Backdrop**, **Collection Logo** and **Collection Square Art**. Collection square art is applied on Plex only, and Silo skips the collection logo. They're checked to start with when they're in your [Download Defaults](/aura/settings/user-preferences/#download-defaults).
+A collection set on a movie's page can also have the collection's own poster, backdrop, logo and square art. If the collection is on your media server, the download window shows a row for it at the top, for example **Collection: Toy Story**, with **Collection Poster**, **Collection Backdrop**, **Collection Logo** and **Collection Square Art**. Collection square art is applied on Plex only, and Silo and Tofa skip the collection logo. They're checked to start with when they're in your [Download Defaults](/aura/settings/user-preferences/#download-defaults).
 
 - They're applied to the collection on your media server, after the movies, as their own entry in the [Download Queue](/aura/how-to-use/download-queue/), shown with the collection's name and poster.
 - They aren't saved, so Auto Download doesn't update them.
@@ -66,7 +67,7 @@ If your main media server doesn't have the collection yet, the row says **New co
 
 - aura checks again first. If the library already has a collection with the movie, for the same TMDB collection, or with the same name, that one is used and no collection is created.
 - When a new movie from the collection is added to the library later, aura adds it to the collection it created. Collections you made yourself aren't changed.
-- Collections are only created on the main media server: Plex, Emby, Jellyfin or Silo.
+- Collections are only created on the main media server: Plex, Emby, Jellyfin or Silo. Tofa makes its own collections, so aura doesn't create them there.
 
 ## Downloading
 

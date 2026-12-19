@@ -179,15 +179,18 @@ func IsTitleImage(imageType string) bool {
 }
 
 // MediaServerTakesImage is whether a media server type can use the image type.
-// Only Plex has square art, Plex and Silo have no thumb, and Silo collections only have a poster and backdrop.
+// Only Plex has square art, Plex, Silo and Tofa have no thumb, Tofa has no season backdrops,
+// and Silo and Tofa collections only have a poster and backdrop.
 func MediaServerTakesImage(serverType, imageType string) bool {
 	switch imageType {
 	case "square_art", "collection_square_art":
 		return serverType == "Plex"
 	case "thumb":
-		return serverType != "Plex" && serverType != "Silo"
+		return serverType != "Plex" && serverType != "Silo" && serverType != "Tofa"
+	case "season_backdrop":
+		return serverType != "Tofa"
 	case "collection_logo":
-		return serverType != "Silo"
+		return serverType != "Silo" && serverType != "Tofa"
 	}
 	return true
 }

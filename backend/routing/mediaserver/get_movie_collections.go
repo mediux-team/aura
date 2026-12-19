@@ -35,7 +35,7 @@ func GetMovieCollections(w http.ResponseWriter, r *http.Request) {
 
 	var Err logging.LogErrorInfo
 	switch config.Current.MediaServer.Type {
-	case "Plex", "Silo":
+	case "Plex", "Silo", "Tofa":
 		logging.DevMsg("Fetching movie collections from each movie library")
 		response.Collections, Err = getLibraryMovieCollections(ctx)
 		if Err.Message != "" {

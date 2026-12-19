@@ -9,7 +9,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 ![Settings > Media Servers](../../../assets/screenshots/settings_media_server.png)
 
-aura works with **Plex**, **Emby**, **Jellyfin** and **Silo**. You choose one **main** media server, and can add any number of **other** media servers.
+aura works with **Plex**, **Emby**, **Jellyfin**, **Silo** and **Tofa**. You choose one **main** media server, and can add any number of **other** media servers.
 
 - **The main media server** is the one you browse in aura. Its libraries are shown on the Media Items page, and your saved sets belong to its items.
 - **Other media servers** get the same images. When aura applies an image, it applies it on the main media server first, then on every other media server that has the same movie or show.
@@ -18,7 +18,7 @@ aura works with **Plex**, **Emby**, **Jellyfin** and **Silo**. You choose one **
 
 ### Type
 
-Plex, Emby, Jellyfin or Silo.
+Plex, Emby, Jellyfin, Silo or Tofa.
 
 ### Name
 
@@ -37,7 +37,7 @@ aura fills in the URL and token for you. You can also enter them yourself instea
 
 The address of your media server, including `http://` or `https://`. If you use an IP address, include the port, for example `http://192.168.1.10:32400`.
 
-For Silo, use the main Silo server URL, not its Jellyfin compatibility URL.
+For Silo, use the main Silo server URL, not its Jellyfin compatibility URL. Tofa uses port 33333 by default, for example `http://192.168.1.10:33333`.
 
 ### External URL
 
@@ -50,10 +50,11 @@ The API token aura uses to talk to your media server.
 - **Plex**: the Plex token, filled in by Sign in with Plex.
 - **Emby and Jellyfin**: create an API key in the server's dashboard, under API Keys.
 - **Silo**: create an API key from an admin account, as applying images needs admin access. Silo limits how many requests an API key can make, and aura makes one request per item while it loads your libraries. Set the API key's rate tier to **elevated** in Silo, especially for large libraries. If you still hit the limit, raise the Elevated API Key Rate Limit in Silo under **Admin > Settings > Security & Access**.
+- **Tofa**: create an API key from an admin account with **read only** and **can edit metadata** turned on. That lets aura read your libraries and set artwork, and nothing else. See [Tofa](#tofa) for what aura does differently on Tofa.
 
 ### User ID
 
-Emby and Jellyfin need the ID of an admin user, and Silo needs the profile ID of the API key's account. aura finds it automatically once the URL and token work, so you don't need to fill it in.
+Emby and Jellyfin need the ID of an admin user, and Silo needs the profile ID of the API key's account. aura finds it automatically once the URL and token work, so you don't need to fill it in. Plex and Tofa don't need one.
 
 ### Libraries
 
@@ -66,6 +67,15 @@ Adds a **New Episode Added** sort to the Media Items page, which puts the shows 
 ### Enable Plex Websocket Listener (Plex only)
 
 Keeps a connection open to Plex and listens for library refreshes. When Plex refreshes an item's metadata, it can replace your custom images with its own. With this on, aura notices and applies your saved images again straight away. Turn it off if you don't need it or it causes issues.
+
+### Tofa
+
+Tofa is in beta, and aura needs Tofa 0.15.0 or newer.
+
+- **Images**: Tofa takes posters, backdrops, logos, season posters and titlecards. It has no square art, thumb or season backdrops, so those are only saved when [Save Images Locally](/aura/settings/images/) is on.
+- **Collections**: Tofa makes collections from TMDB on its own, and aura applies their posters and backdrops. aura can't create collections or add movies to them on Tofa, so **Create Collection** and **Collections to Create** aren't shown. A collection with movies in more than one library is shown in the library with most of them.
+- **Local artwork**: Tofa also reads artwork files next to your media, but an image aura uploads is locked, so it's the one Tofa shows.
+- **First load**: Tofa's item list has no added dates, so aura gets each item's details the first time it loads a library. Later loads, even after a restart, only get the items Tofa says changed.
 
 ## Other Media Servers
 
@@ -84,7 +94,7 @@ Which main media server library each of this server's libraries matches. Images 
 - Items are matched by their TMDB ID, in the libraries that match the item's library on the main media server.
 - If the other media server has no matching edition of a movie, the image is applied to its base movie.
 - Collection images are only applied on the main media server.
-- Ratings are applied on every Plex and Silo media server, and labels on every Plex media server.
+- Ratings are applied on every Plex and Silo media server, and labels on every Plex media server. Tofa has neither.
 - Only the main media server saves images locally, and listens for Plex refreshes.
 - A media server that can't be reached is skipped and logged as a warning. It doesn't stop aura or the main media server.
 

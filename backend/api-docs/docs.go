@@ -8906,6 +8906,10 @@ const docTemplate = `{
                 "time_format": {
                     "description": "How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.",
                     "type": "string"
+                },
+                "upgrade_adds_download_defaults": {
+                    "description": "Whether upgrades add the Download Defaults an item has no saved set for. Defaults to true.",
+                    "type": "boolean"
                 }
             }
         },

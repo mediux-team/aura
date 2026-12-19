@@ -56,6 +56,7 @@ func ValidateMediaServerInfo(w http.ResponseWriter, r *http.Request) {
 	case "Plex":
 	case "Emby", "Jellyfin":
 	case "Silo":
+	case "Tofa":
 	default:
 		logAction.SetError("Unsupported Media Server type: "+mediaServerInfo.Type, "", nil)
 		httpx.SendResponse(w, ld, response)

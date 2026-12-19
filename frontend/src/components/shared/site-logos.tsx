@@ -6,6 +6,7 @@ const MEDIA_SERVER_LOGOS: Record<string, string> = {
   Emby: "/emby-logo.svg",
   Jellyfin: "/jellyfin-logo.svg",
   Silo: "/silo-logo.svg",
+  Tofa: "/tofa-logo.svg",
 };
 
 // MediaServerLogo is a media server's logo, none for a type without one

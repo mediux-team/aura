@@ -46,6 +46,7 @@ const mediaServerLogoMap: { [mediaServerType: string]: string } = {
   Silo: "/silo-logo.svg",
   Emby: "/emby-logo.svg",
   Jellyfin: "/jellyfin-logo.svg",
+  Tofa: "/tofa-logo.svg",
 };
 
 type MediaItemRatingsProps = {
@@ -71,6 +72,7 @@ const LOGO_RATIOS: { [logoUrl: string]: number } = {
   "/silo-logo.svg": 1,
   "/emby-logo.svg": 1,
   "/jellyfin-logo.svg": 1,
+  "/tofa-logo.svg": 0.83,
 };
 
 // Every logo covers about the same area, so wide and square logos look the same size

@@ -2,6 +2,7 @@ package creator
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -65,7 +66,7 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 					movies = append(movies, models.NewCollectionMovie{TMDB_ID: id, RatingKey: item.RatingKey, Title: item.Title, Year: item.Year})
 				}
 			}
-			if len(movies) > 0 {
+			if len(movies) > 0 && config.Current.MediaServer.CreatesCollections() {
 				set.NewCollection = &models.NewCollection{TMDB_ID: set.CollectionID, Title: title, LibraryTitle: lib.title, Movies: movies}
 			}
 		}()
@@ -76,6 +77,9 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 
 // missingMovies are the library's movies each of the set's collections in the library doesn't have, by rating key
 func missingMovies(set models.SetRef, lib library, movieIDs []string) map[string][]models.NewCollectionMovie {
+	if !config.Current.MediaServer.CreatesCollections() {
+		return nil
+	}
 	missing := map[string][]models.NewCollectionMovie{}
 	for _, option := range set.CollectionOptions {
 		if option.LibraryTitle != lib.title {

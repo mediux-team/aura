@@ -164,6 +164,22 @@ const AppStatusPage: React.FC = () => {
             </div>
           )}
 
+        {/* Tofa's item list has no dates, so each item's details are loaded the first time */}
+        {hasHydrated &&
+          status?.current_setup?.media_server?.type === "Tofa" &&
+          status?.app_loading_step === "Preloading Media Server Data into Cache" && (
+            <div className="mb-6 flex items-start gap-3 rounded-lg border border-sky-500/30 bg-sky-500/10 p-4 text-sm">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-500" />
+              <div>
+                <p className="font-medium text-foreground">Tofa may take a little longer to load</p>
+                <p className="mt-1 text-muted-foreground">
+                  aura gets each item&apos;s details from Tofa the first time, so loading larger libraries can take a
+                  few minutes. Later loads only get the items that changed.
+                </p>
+              </div>
+            </div>
+          )}
+
         {!hasHydrated ? (
           <div className="text-sm text-muted-foreground">Loading status...</div>
         ) : (
