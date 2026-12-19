@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -119,7 +120,7 @@ func TestEJDownloadApplyImage(t *testing.T) {
 		{ID: "season", Type: "season_poster", SeasonNumber: num(1), Extension: "png"},
 		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2), Extension: "png"},
 	} {
-		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
@@ -134,7 +135,7 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	}
 
 	// A new backdrop is moved to the front
-	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"}); Err.Message != "" {
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"})); Err.Message != "" {
 		t.Fatalf("applying the backdrop: %s", Err.Message)
 	}
 	if !slices.Contains(fake.requests, "POST /Items/200/Images/Backdrop/1/Index?newIndex=0") {
@@ -145,7 +146,7 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	fake.mu.Lock()
 	fake.requests = nil
 	fake.mu.Unlock()
-	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "season-backdrop", Type: "season_backdrop", SeasonNumber: num(1), Extension: "png"}); Err.Message != "" {
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(models.ImageFile{ID: "season-backdrop", Type: "season_backdrop", SeasonNumber: num(1), Extension: "png"})); Err.Message != "" {
 		t.Fatalf("applying the season backdrop: %s", Err.Message)
 	}
 	if string(fake.uploads["/Items/201/Images/Backdrop"]) != "image /assets/original/season-backdrop.png" {
@@ -156,7 +157,7 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	}
 
 	// A thumb is Jellyfin's Thumb image
-	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "thumb", Type: "thumb", Extension: "png"}); Err.Message != "" {
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(models.ImageFile{ID: "thumb", Type: "thumb", Extension: "png"})); Err.Message != "" {
 		t.Fatalf("applying the thumb: %s", Err.Message)
 	}
 	if string(fake.uploads["/Items/200/Images/Thumb"]) != "image /assets/original/thumb.png" {
@@ -170,12 +171,12 @@ func TestEJLogoAndSquareArt(t *testing.T) {
 	collection := &models.CollectionItem{Title: "300 Collection", RatingKey: "300"}
 
 	for _, image := range []models.ImageFile{{ID: "logo", Type: "logo", Extension: "png"}, {ID: "square", Type: "square_art", Extension: "png"}} {
-		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
 	for _, image := range []models.ImageFile{{ID: "clogo", Type: "collection_logo", Extension: "png"}, {ID: "csquare", Type: "collection_square_art", Extension: "png"}} {
-		if Err := e.ApplyCollectionImage(testContext(), collection, image); Err.Message != "" {
+		if Err := e.ApplyCollectionImage(testContext(), collection, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
@@ -195,7 +196,7 @@ func TestEJBackdropIndexFails(t *testing.T) {
 	movie := &models.MediaItem{Type: "movie", Title: "Movie", RatingKey: "100"}
 
 	// The error from moving the backdrop is returned, not a panic
-	Err := e.DownloadApplyImageToMediaItem(testContext(), movie, models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"})
+	Err := e.DownloadApplyImageToMediaItem(testContext(), movie, artwork.New(models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"}))
 	if Err.Message == "" {
 		t.Fatal("expected an error when the backdrop can't be moved")
 	}

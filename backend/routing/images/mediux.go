@@ -15,7 +15,7 @@ import (
 // @Summary      Get Mediux Image
 // @Description  Get an image from Mediux by asset ID, modified date and quality
 // @Tags         Images
-// @Produce      image/jpeg
+// @Produce      image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml
 // @Param        asset_id   query     string  true  "Asset ID of the image to fetch"
 // @Param        modified_date   query     string  true  "Modified date of the image in ISO format (e.g. 2024-01-01T12:00:00Z)"
 // @Param        quality   query     string  false  "Quality of the image to fetch (thumb, optimized, original). Default is thumb."
@@ -77,6 +77,9 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if imageType == "image/svg+xml" {
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+	}
 	w.Header().Set("Content-Type", imageType)
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)

@@ -1,8 +1,10 @@
 package mediaserver
 
 import (
+	"aura/cache"
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/mediaserver/ej"
 	"aura/mediaserver/localimage"
 	"aura/mediaserver/plex"
@@ -75,10 +77,10 @@ type MediaServerInterface interface {
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Download an image for a specific Media Item
-	DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo)
+	DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) (Err logging.LogErrorInfo)
 
 	// Apply a collection image to a specific Collection Item
-	ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo)
+	ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, source *artwork.Image) (Err logging.LogErrorInfo)
 
 	// Create a collection in a movie library with the movies, tmdbID is the TMDB collection it's for, overview is its description
 	CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo)
@@ -263,7 +265,8 @@ func DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 }
 
 func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
-	Err = DownloadApplyImageToMainMediaServer(ctx, item, imageFile)
+	source := itemArtwork(item, imageFile)
+	Err = applyMainImage(ctx, item, source)
 	if Err.Message != "" {
 		return Err
 	}
@@ -273,9 +276,11 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 	}
 
 	applyToOtherMediaServers(ctx, *item, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, imageFile)
+		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, source)
 	})
-	return logging.LogErrorInfo{}
+	// Ordinary secondary server errors are warnings. A conversion failure needs
+	// to reach Download History so the user can retry the image.
+	return source.ConversionError
 }
 
 // BeforeApplyImage runs before each image is applied, set by the test sandbox in dev builds
@@ -283,6 +288,18 @@ var BeforeApplyImage func(ctx context.Context, item models.MediaItem, image mode
 
 // DownloadApplyImageToMainMediaServer applies an image on the main media server only
 func DownloadApplyImageToMainMediaServer(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+	return applyMainImage(ctx, item, itemArtwork(item, imageFile))
+}
+
+func itemArtwork(item *models.MediaItem, file models.ImageFile) *artwork.Image {
+	source := artwork.New(file)
+	source.Label = utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, file)
+	source.Fetch = getImageForSave
+	return source
+}
+
+func applyMainImage(ctx context.Context, item *models.MediaItem, source *artwork.Image) logging.LogErrorInfo {
+	imageFile := source.File
 	if BeforeApplyImage != nil {
 		if Err := BeforeApplyImage(ctx, *item, imageFile); Err.Message != "" {
 			return Err
@@ -292,33 +309,49 @@ func DownloadApplyImageToMainMediaServer(ctx context.Context, item *models.Media
 	if Err.Message != "" {
 		return Err
 	}
-	if !config.AppliesImages() {
-		return saveImageOnly(ctx, msClient, item, imageFile)
+	if config.Current.Images.SaveImagesLocally.Enabled {
+		data, contentType, err := source.Bytes(ctx, localImageServers(*item, imageFile.Type)...)
+		if err.Message != "" {
+			return err
+		}
+		if err := saveImageLocally(ctx, item, imageFile, data, contentType, msClient.GetMediaItemDetails); err.Message != "" {
+			return err
+		}
+		if !config.AppliesImages() {
+			return logging.LogErrorInfo{}
+		}
 	}
-	return msClient.DownloadApplyImageToMediaItem(ctx, item, imageFile)
+	if !models.MediaServerTakesImage(config.Current.MediaServer.Type, imageFile.Type) {
+		logging.Event(ctx, logging.LevelDebug, utils.NotTakenOutcome(config.Current.MediaServer.Type, imageFile, config.Current.Images.SaveImagesLocally.Enabled), nil)
+		return logging.LogErrorInfo{}
+	}
+	return msClient.DownloadApplyImageToMediaItem(ctx, item, source)
+}
+
+// Only count servers that have the item in a mapped library and take this
+// artwork slot. A disabled or unrelated server must not force a conversion.
+func localImageServers(item models.MediaItem, slot string) []string {
+	var servers []string
+	if models.MediaServerTakesImage(config.Current.MediaServer.Type, slot) {
+		servers = append(servers, config.Current.MediaServer.Type)
+	}
+	for _, server := range otherMediaServers(nil) {
+		if !models.MediaServerTakesImage(server.Type, slot) {
+			continue
+		}
+		if _, _, ok := findInLibraryStore(cache.ServerLibraryStore(server.ID), mappedLibraries(server, item.LibraryTitle), item); ok {
+			servers = append(servers, server.Type)
+		}
+	}
+	return servers
 }
 
 // Set in tests
 var (
 	newMainMediaServerClient = NewMediaServerClient
-	getImageForSave          = mediux.GetImage
+	getImageForSave          = mediux.FetchImage
 	saveImageLocally         = localimage.SaveImageLocally
 )
-
-// saveImageOnly saves the image next to your media without applying it, for Apply Images off
-func saveImageOnly(ctx context.Context, msClient MediaServerInterface, item *models.MediaItem, imageFile models.ImageFile) logging.LogErrorInfo {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Saving %s Image for %s without applying it", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)), logging.LevelDebug)
-	defer logAction.Complete()
-	imageData, imageType, Err := getImageForSave(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
-	if Err.Message != "" {
-		return Err
-	}
-	if Err := saveImageLocally(ctx, item, imageFile, imageData, imageType, msClient.GetMediaItemDetails); Err.Message != "" {
-		return Err
-	}
-	logAction.SetOutcome("saved only, Apply Images to Media Server is off")
-	return logging.LogErrorInfo{}
-}
 
 // SetCollectionSummary sets a collection's description on the main media server
 func SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
@@ -366,8 +399,15 @@ var saveCollectionImageLocally = localimage.SaveCollectionImageLocally
 // saveApplyCollectionImage saves a collection image in the Save Images Locally Path when it's set, then applies it.
 // With Apply Images off, a saved image isn't applied. Without a Path, it's always applied, as it can't be saved anywhere.
 func saveApplyCollectionImage(ctx context.Context, msClient MediaServerInterface, collection *models.CollectionItem, imageFile models.ImageFile) (savedOnly bool, Err logging.LogErrorInfo) {
+	source := artwork.New(imageFile)
+	source.Label = utils.ImageLabel(collection.Title, 0, collection.LibraryTitle, imageFile)
+	source.Fetch = getImageForSave
 	if localimage.SavesCollectionImages() {
-		imageData, imageType, Err := getImageForSave(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(collection.Title, 0, collection.LibraryTitle, imageFile))
+		var servers []string
+		if models.MediaServerTakesImage(config.Current.MediaServer.Type, imageFile.Type) {
+			servers = append(servers, config.Current.MediaServer.Type)
+		}
+		imageData, imageType, Err := source.Bytes(ctx, servers...)
 		if Err.Message != "" {
 			return false, Err
 		}
@@ -378,5 +418,5 @@ func saveApplyCollectionImage(ctx context.Context, msClient MediaServerInterface
 			return true, logging.LogErrorInfo{}
 		}
 	}
-	return false, msClient.ApplyCollectionImage(ctx, collection, imageFile)
+	return false, msClient.ApplyCollectionImage(ctx, collection, source)
 }

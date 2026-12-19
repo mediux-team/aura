@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"context"
 	"slices"
@@ -33,7 +34,7 @@ func (f fakeMediaServer) GetMediaItemDetails(ctx context.Context, item *models.M
 	return true, logging.LogErrorInfo{}
 }
 
-func (f fakeMediaServer) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) logging.LogErrorInfo {
+func (f fakeMediaServer) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) logging.LogErrorInfo {
 	f.record("image " + item.RatingKey)
 	return logging.LogErrorInfo{}
 }
@@ -99,7 +100,7 @@ func setupOtherMediaServersTest(t *testing.T) (calls *[]string, details *int) {
 
 func applyImage(item models.MediaItem) {
 	applyToOtherMediaServers(context.Background(), item, "the poster image", nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, models.ImageFile{Type: "poster"})
+		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, artwork.New(models.ImageFile{Type: "poster"}))
 	})
 }
 

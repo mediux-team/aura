@@ -31,7 +31,6 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	Err = logging.LogErrorInfo{}
 
 	// The image extension must match the actual downloaded content type
-	// (MediUX images may be JPEG, PNG, WEBP, or GIF), not be assumed as JPEG
 	ext := utils.GetExtensionFromContentType(imageType)
 
 	newFilePath := ""
@@ -314,6 +313,10 @@ func makeFileBytesUnique(filePath string) error {
 		hex.EncodeToString(r),
 	)
 
+	// SVG is XML and cannot have raw text outside the root element.
+	if strings.EqualFold(path.Ext(filePath), ".svg") {
+		tag = "<!--" + tag + "-->"
+	}
 	if _, err := f.Write([]byte(tag)); err != nil {
 		return err
 	}

@@ -273,7 +273,7 @@ func applySavedItem(ctx, logCtx context.Context, server config.Config_MediaServe
 	results, _ := applyImages(logCtx, ctx, item, images, func(ctx context.Context, item *models.MediaItem, image models.ImageFile) logging.LogErrorInfo {
 		imageCtx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Applying the %s image", image.Type), logging.LevelDebug)
 		defer logAction.Complete()
-		return msClient.DownloadApplyImageToMediaItem(imageCtx, item, image)
+		return msClient.DownloadApplyImageToMediaItem(imageCtx, item, itemArtwork(item, image))
 	}, nil)
 	for _, result := range results {
 		if result.Stopped {

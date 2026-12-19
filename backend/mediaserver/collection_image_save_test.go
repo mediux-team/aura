@@ -3,6 +3,7 @@ package mediaserver
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -16,8 +17,8 @@ type collectionFake struct {
 	fakeMediaServer
 }
 
-func (f collectionFake) ApplyCollectionImage(ctx context.Context, collection *models.CollectionItem, imageFile models.ImageFile) logging.LogErrorInfo {
-	f.record("applied " + imageFile.Type)
+func (f collectionFake) ApplyCollectionImage(ctx context.Context, collection *models.CollectionItem, source *artwork.Image) logging.LogErrorInfo {
+	f.record("applied " + source.File.Type)
 	return logging.LogErrorInfo{}
 }
 
@@ -27,10 +28,11 @@ func TestSaveApplyCollectionImage(t *testing.T) {
 		config.Current, getImageForSave, saveCollectionImageLocally = previousConfig, previousGet, previousSave
 	})
 
+	config.Current.MediaServer.Type = "Plex"
 	calls := []string{}
 	fake := collectionFake{fakeMediaServer{calls: &calls, details: new(int), mu: &sync.Mutex{}}}
-	getImageForSave = func(ctx context.Context, image models.ImageFile, quality mediux.ImageQuality, label string) ([]byte, string, logging.LogErrorInfo) {
-		return []byte("image"), "image/jpeg", logging.LogErrorInfo{}
+	getImageForSave = func(ctx context.Context, image models.ImageFile, quality mediux.ImageQuality, label string) (mediux.DownloadedImage, logging.LogErrorInfo) {
+		return mediux.DownloadedImage{Data: []byte("image"), ContentType: "image/jpeg", Quality: mediux.ImageQualityOriginal}, logging.LogErrorInfo{}
 	}
 	saveCollectionImageLocally = func(ctx context.Context, collection models.CollectionItem, image models.ImageFile, data []byte, imageType string) logging.LogErrorInfo {
 		calls = append(calls, "saved "+image.Type)

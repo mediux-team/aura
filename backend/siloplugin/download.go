@@ -5,6 +5,7 @@ import (
 	autodownload "aura/download/auto"
 	downloadqueue "aura/download/queue"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -15,7 +16,6 @@ import (
 
 // Set in tests
 var (
-	getImage     = mediux.GetImage
 	getQueueJobs = database.GetAllDownloadQueueJobs
 	addToQueue   = downloadqueue.AddToQueue
 )
@@ -29,10 +29,12 @@ type QueueOptions struct {
 	WholeSet     bool // The set is saved with the Download Defaults' types, otherwise only the used image's type
 }
 
-// Download returns the original image for a token, then queues its set in the background
+// Download returns a Silo-compatible image for a token, then queues its set in the background
 func Download(ctx context.Context, token DownloadToken, options QueueOptions) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
 	image := models.ImageFile{ID: token.ImageID, Modified: token.Modified, Type: token.ImageType, SeasonNumber: token.SeasonNumber, EpisodeNumber: token.EpisodeNumber}
-	imageData, imageType, Err = getImage(ctx, image, mediux.ImageQualityOriginal, mediux.ItemImageLabel(token.TMDB_ID, token.ItemType, "", image))
+	source := artwork.New(image)
+	source.Label = mediux.ItemImageLabel(token.TMDB_ID, token.ItemType, "", image)
+	imageData, imageType, Err = source.Bytes(ctx, "Silo")
 	if Err.Message != "" {
 		return nil, "", Err
 	}

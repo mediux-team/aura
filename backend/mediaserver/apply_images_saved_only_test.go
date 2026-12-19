@@ -22,8 +22,8 @@ func setupSavedOnlyTest(t *testing.T, applyImages, saveLocally bool) (calls *[]s
 	config.Current.Images.SaveImagesLocally.Enabled = saveLocally
 
 	newMainMediaServerClient = newOtherMediaServerClient
-	getImageForSave = func(ctx context.Context, image models.ImageFile, quality mediux.ImageQuality, label string) ([]byte, string, logging.LogErrorInfo) {
-		return []byte("image"), "jpg", logging.LogErrorInfo{}
+	getImageForSave = func(ctx context.Context, image models.ImageFile, quality mediux.ImageQuality, label string) (mediux.DownloadedImage, logging.LogErrorInfo) {
+		return mediux.DownloadedImage{Data: []byte("image"), ContentType: "jpg", Quality: mediux.ImageQualityOriginal}, logging.LogErrorInfo{}
 	}
 	saveImageLocally = func(ctx context.Context, item *models.MediaItem, image models.ImageFile, data []byte, imageType string,
 		getMediaItemDetails func(ctx context.Context, item *models.MediaItem) (bool, logging.LogErrorInfo)) logging.LogErrorInfo {

@@ -304,7 +304,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
 
       <PreferenceRow
         label="Download Quality"
-        help="Optimized images are smaller. Original images are the full quality, and the largest."
+        help="Optimized uses MediUX’s smaller JPG when available. Original keeps the full-quality file. Logos always use the original. If your server can’t read the format, aura converts it to PNG."
         htmlFor="mediux-download-quality-trigger"
         dirty={dirtyFields.download_quality}
         error={errors.download_quality}

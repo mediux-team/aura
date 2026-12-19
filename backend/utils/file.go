@@ -40,6 +40,8 @@ func GetExtensionFromContentType(contentType string) string {
 		return ".webp"
 	case "image/gif":
 		return ".gif"
+	case "image/svg+xml":
+		return ".svg"
 	case "image/avif":
 		return ".avif"
 	default:

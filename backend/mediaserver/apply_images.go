@@ -3,6 +3,7 @@ package mediaserver
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/silo"
 	"aura/models"
 	"context"
 	"fmt"
@@ -74,6 +75,7 @@ func applyImages(ctx, stop context.Context, item models.MediaItem, images []mode
 	if len(images) == 0 {
 		return results, updated
 	}
+	ctx = silo.WithArtworkBatch(ctx, images)
 	if BeforeApplyImages != nil {
 		ctx = BeforeApplyImages(ctx, item, images)
 	}

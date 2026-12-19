@@ -3,7 +3,7 @@ package plex
 import (
 	"aura/config"
 	"aura/logging"
-	"aura/mediux"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils"
 	"context"
@@ -17,35 +17,28 @@ import (
 	"golang.org/x/text/language"
 )
 
-func applyImageToMediaItemViaMediuxURL(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey string, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
-	fileDownloadName := utils.GetFileDownloadName(item.Title, imageFile)
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Plex: Applying '%s' Image via MediUX URL", fileDownloadName), logging.LevelDebug)
-	defer logAction.Complete()
-
-	Err = logging.LogErrorInfo{}
-
-	// Construct the MediUX Image URL
-	imageURL, skip, Err := plexImageURL(ctx, imageFile)
-	if Err.Message != "" {
+// Plex accepts either a URL query parameter or the raw image in the POST body.
+func (p *Plex) applyArtwork(ctx context.Context, key string, source *artwork.Image) logging.LogErrorInfo {
+	imageType := plexImageKind(source.File.Type, true)
+	// Construct the URL for the Plex API request
+	base, err := url.Parse(p.Config.URL)
+	if err != nil {
+		return logging.LogErrorInfo{Message: "Failed to parse Plex URL", Help: err.Error()}
+	}
+	base.Path = path.Join(base.Path, "library", "metadata", key, imageType)
+	return source.Import(ctx, "Plex", func(remote artwork.Remote) logging.LogErrorInfo {
+		u := *base // A PNG retry must not inherit the failed JPG's url parameter.
+		headers := map[string]string{}
+		if remote.URL != "" {
+			query := u.Query()
+			query.Set("url", remote.URL)
+			u.RawQuery = query.Encode()
+		} else {
+			headers["Content-Type"] = "image/png"
+		}
+		_, _, Err := makeRequestWithHeaders(ctx, p.Config, u.String(), "POST", remote.PNG, headers)
 		return Err
-	}
-	if skip != "" {
-		logAction.AppendWarning("message", skip)
-		logAction.SetOutcome("skipped")
-		return logging.LogErrorInfo{}
-	}
-
-	// Refresh the Plex Item
-	//RefreshItemMetadata(ctx, msConfig, item, itemRatingKey, false)
-
-	// Set the Poster using the MediUX URL
-	Err = applyImageToMediaItem(ctx, msConfig, item, itemRatingKey, imageURL, imageFile.Type)
-	if Err.Message != "" {
-		return Err
-	}
-
-	return Err
+	})
 }
 
 func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey, imageKey, imageType string) (Err logging.LogErrorInfo) {
@@ -121,31 +114,4 @@ func plexImageKind(imageType string, plural bool) string {
 		return kind + "s"
 	}
 	return kind
-}
-
-// plexImageURL is the MediUX URL Plex gets the image from, skip says why Plex can't use the image.
-// Plex can't use WebP, so WebP square art uses MediUX's JPG copy. Logos keep their own file for the transparency.
-func plexImageURL(ctx context.Context, image models.ImageFile) (imageURL, skip string, Err logging.LogErrorInfo) {
-	switch image.Type {
-	case "logo", "collection_logo":
-		extension, Err := mediux.ImageExtension(ctx, image)
-		if Err.Message != "" {
-			return "", "", Err
-		}
-		if extension == "webp" {
-			return "", "Plex can't use a WebP logo, and its JPG copy has no transparency", logging.LogErrorInfo{}
-		}
-		imageURL, Err = mediux.FullQualityImageURL(ctx, image)
-		return imageURL, "", Err
-	case "square_art", "collection_square_art":
-		extension, Err := mediux.ImageExtension(ctx, image)
-		if Err.Message != "" {
-			return "", "", Err
-		}
-		if extension == "webp" {
-			return mediux.JPGImageURL(image), "", logging.LogErrorInfo{}
-		}
-	}
-	imageURL, Err = mediux.ImageURL(ctx, image, mediux.ImageQualityOriginal)
-	return imageURL, "", Err
 }

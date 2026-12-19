@@ -5,6 +5,7 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils/httpx"
 	"context"
@@ -436,7 +437,7 @@ func TestUploadImage(t *testing.T) {
 	}
 
 	// Tofa has no season backdrops, so it isn't sent
-	if Err := tofa.DownloadApplyImageToMediaItem(ctx, &show, models.ImageFile{ID: "f", Type: "season_backdrop", SeasonNumber: intPtr(1)}); Err.Message != "" || len(fake.uploads) != len(tests) {
+	if Err := tofa.DownloadApplyImageToMediaItem(ctx, &show, artwork.New(models.ImageFile{ID: "f", Type: "season_backdrop", SeasonNumber: intPtr(1)})); Err.Message != "" || len(fake.uploads) != len(tests) {
 		t.Errorf("a season backdrop should be skipped, got %s", Err.Message)
 	}
 }
@@ -476,7 +477,7 @@ func TestCollections(t *testing.T) {
 		t.Error("the backdrop on another site should say it isn't there")
 	}
 	// Collection logos aren't on Tofa
-	if Err := tofa.ApplyCollectionImage(ctx, &collection, models.ImageFile{ID: "x", Type: "collection_logo"}); Err.Message != "" || fake.collectionPut != "" {
+	if Err := tofa.ApplyCollectionImage(ctx, &collection, artwork.New(models.ImageFile{ID: "x", Type: "collection_logo"})); Err.Message != "" || fake.collectionPut != "" {
 		t.Errorf("a collection logo should be skipped, got %q %s", fake.collectionPut, Err.Message)
 	}
 	if _, Err := tofa.CreateMovieCollection(ctx, movies, "New", "1", "", nil); Err.Message == "" {

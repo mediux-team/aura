@@ -10,10 +10,11 @@ import (
 )
 
 func makeRequest(ctx context.Context, msConfig config.Config_MediaServer, url string, method string, body []byte) (resp *http.Response, respBody []byte, Err logging.LogErrorInfo) {
-	// Make the HTTP Headers for this request
-	headers := make(map[string]string)
-	headers = AddPlexHeaders(msConfig, headers)
+	return makeRequestWithHeaders(ctx, msConfig, url, method, body, map[string]string{})
+}
 
+func makeRequestWithHeaders(ctx context.Context, msConfig config.Config_MediaServer, url, method string, body []byte, headers map[string]string) (resp *http.Response, respBody []byte, Err logging.LogErrorInfo) {
+	headers = AddPlexHeaders(msConfig, headers)
 	// Make the HTTP request to Plex
 	resp, respBody, Err = httpx.MakeHTTPRequest(ctx, url, method, headers, 60, body, "Plex")
 	if Err.Message != "" {

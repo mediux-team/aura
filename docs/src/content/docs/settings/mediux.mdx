@@ -33,10 +33,17 @@ aura only asks to see your follows and hides. **Sign Out** signs aura out of you
 
 The quality of the images aura downloads and applies to your media server.
 
-| Option        | What it does                                                                |
-| ------------- | --------------------------------------------------------------------------- |
-| **Optimized** | Compressed images, smaller and faster to download. This is the default.     |
-| **Original**  | The full-quality file the creator uploaded. Larger, and slower to download. |
+| Option        | What it does                                                   |
+| ------------- | -------------------------------------------------------------- |
+| **Optimized** | Uses MediUX’s smaller JPG when available. This is the default. |
+| **Original**  | Uses the full-quality file the creator uploaded.               |
+
+Logos always use the original to keep transparency. If a media server can't read the file format,
+aura converts the image to PNG for that server. For animated GIFs, the PNG shows the first frame.
+
+When **Save Images Locally** is on, aura saves one file. If any server with the item needs a
+conversion for that artwork slot, aura saves the PNG and still sends the original to servers that
+support it. Changing the setting leaves existing files alone until you download them again.
 
 <Aside>
   **Simultaneous Downloads**, how many images download at once, is in [User

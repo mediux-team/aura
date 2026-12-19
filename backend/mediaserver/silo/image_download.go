@@ -1,17 +1,43 @@
 package silo
 
 import (
-	"aura/config"
 	"aura/logging"
-	"aura/mediaserver/localimage"
+	"aura/mediaserver/artwork"
 	"aura/mediux"
 	"aura/models"
 	"aura/utils"
 	"context"
 	"fmt"
+	"sync"
 )
 
-func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+type directArtworkKey struct{}
+
+// WithArtworkBatch keeps a plugin refresh for one slot from replacing a PNG
+// uploaded directly for another slot on the same item.
+func WithArtworkBatch(ctx context.Context, files []models.ImageFile) context.Context {
+	if len(files) < 2 {
+		return ctx // A single image's resolved URL or PNG decides how to apply it.
+	}
+	// Only look up legacy files if Silo would use the plugin. All concurrent
+	// uploads for the item need the same decision before scheduling a refresh.
+	direct := sync.OnceValue(func() bool {
+		for _, file := range files {
+			if !models.MediaServerTakesImage("Silo", file.Type) || mediux.UsesJPG(file) {
+				continue
+			}
+			ext, err := mediux.ImageExtension(ctx, file)
+			if err.Message == "" && ext != "" && !artwork.SupportsImageFormat("Silo", ext) {
+				return true
+			}
+		}
+		return false
+	})
+	return context.WithValue(ctx, directArtworkKey{}, direct)
+}
+
+func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) (Err logging.LogErrorInfo) {
+	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)),
 		logging.LevelDebug)
@@ -26,48 +52,24 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 	}
 	logAction.AppendResult("image_rating_key", itemRatingKey)
 
-	// If SaveImageLocally is enabled, save the image next to the content as well
-	// Silo does not use the saved image, so the image is still applied using the MediUX URL
-	// Only the main media server saves images locally
-	saveLocally := config.Current.Images.SaveImagesLocally.Enabled && s.Config.IsMain()
-	if saveLocally {
-		// Get the Image from MediUX
-		// mediux.GetImage will handle checking the temp folder and caching based on config
-		imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
-		if Err.Message != "" {
-			return Err
-		}
-
-		// Save the Image Locally
-		Err = localimage.SaveImageLocally(ctx, item, imageFile, imageData, imageType, s.GetMediaItemDetails)
-		if Err.Message != "" {
-			return Err
-		}
-	}
-
-	// Silo has no square art, so it's only saved
 	if !models.MediaServerTakesImage(s.Config.Type, imageFile.Type) {
-		logAction.SetOutcome(utils.NotTakenOutcome(s.Config.Type, imageFile, saveLocally))
+		logAction.SetOutcome(utils.NotTakenOutcome(s.Config.Type, imageFile, false))
 		return logging.LogErrorInfo{}
 	}
 
-	// With the aura plugin, a refresh gets the saved set's images from the plugin, so the item's images stay unlocked
-	if auraPluginActive(ctx, s, item.LibraryTitle) {
-		scheduleUnlockAndRefresh(ctx, s, *item)
-		logAction.AppendResult("aura_plugin", "Silo will refresh the item to get the image from the aura plugin")
-		return logging.LogErrorInfo{}
+	direct, _ := ctx.Value(directArtworkKey{}).(func() bool)
+	apply := func() logging.LogErrorInfo {
+		return source.Import(ctx, "Silo", func(remote artwork.Remote) logging.LogErrorInfo {
+			// The plugin fetches public URLs and cannot import our in-memory PNG.
+			if remote.URL != "" && auraPluginActive(ctx, s, item.LibraryTitle) && (direct == nil || !direct()) {
+				scheduleUnlockAndRefresh(ctx, s, *item)
+				logAction.AppendResult("aura_plugin", "Silo will refresh the item to get the image from the aura plugin")
+				return logging.LogErrorInfo{}
+			}
+			return applyImageToMediaItem(ctx, s.Config, item, itemRatingKey, remote, imageFile.Type)
+		})
 	}
-
-	// Construct the MediUX Image URL
-	// Silo downloads the image from MediUX itself
-	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return *logAction.Error
-	}
-
-	// Apply the Image to the Media Item
-	Err = applyImageToMediaItem(ctx, s.Config, item, itemRatingKey, imageURL, imageFile.Type)
+	Err = apply()
 	if Err.Message == "" {
 		return logging.LogErrorInfo{}
 	}
@@ -90,5 +92,5 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 	}
 	logAction.AppendResult("new_image_rating_key", itemRatingKey)
 
-	return applyImageToMediaItem(ctx, s.Config, item, itemRatingKey, imageURL, imageFile.Type)
+	return apply()
 }

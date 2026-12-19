@@ -4,15 +4,13 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/logging"
-	"aura/mediux"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils"
 	"aura/utils/httpx"
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"mime/multipart"
 	"strconv"
 
 	"golang.org/x/text/cases"
@@ -231,7 +229,8 @@ func (s *Silo) GetCollectionItemImage(ctx context.Context, collection *models.Co
 	return getArtwork(ctx, s.Config, artworkPath)
 }
 
-func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, source *artwork.Image) (Err logging.LogErrorInfo) {
+	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Applying %s Image to Collection '%s' | %s [%s]",
 		cases.Title(language.English).String(imageFile.Type), collectionItem.Title, collectionItem.LibraryTitle, collectionItem.RatingKey,
@@ -244,13 +243,6 @@ func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 		return logging.LogErrorInfo{}
 	}
 
-	// Silo downloads the image from MediUX
-	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return *logAction.Error
-	}
-
 	kind := "poster"
 	if imageFile.Type == "collection_backdrop" {
 		kind = "backdrop"
@@ -261,21 +253,7 @@ func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 		return *logAction.Error
 	}
 
-	var body bytes.Buffer
-	form := multipart.NewWriter(&body)
-	if err := form.WriteField("source_url", imageURL); err != nil {
-		logAction.SetError("Failed to build the image request", "", map[string]any{"error": err.Error()})
-		return *logAction.Error
-	}
-	if err := form.Close(); err != nil {
-		logAction.SetError("Failed to build the image request", "", map[string]any{"error": err.Error()})
-		return *logAction.Error
-	}
-
-	_, _, Err = makeRequestWithHeaders(ctx, s.Config, u.String(), "PUT", body.Bytes(), map[string]string{"Content-Type": form.FormDataContentType()})
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return *logAction.Error
-	}
-	return logging.LogErrorInfo{}
+	return source.Import(ctx, "Silo", func(remote artwork.Remote) logging.LogErrorInfo {
+		return sendArtworkForm(ctx, s.Config, u.String(), "PUT", "", remote)
+	})
 }

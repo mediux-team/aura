@@ -8,6 +8,7 @@ import (
 	"aura/utils"
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"path"
@@ -20,6 +21,37 @@ import (
 
 // GetImage gets an image from MediUX, or the cache folder. itemLabel names the item and image in the cache log.
 func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQuality, itemLabel string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+	result, err := FetchImage(ctx, image, imageQuality, itemLabel)
+	return result.Data, result.ContentType, err
+}
+
+// DownloadedImage identifies the actual source, since an original JPEG and
+// an optimized JPG have the same MIME type but different URLs.
+type DownloadedImage struct {
+	Data        []byte
+	ContentType string
+	Quality     ImageQuality
+}
+
+func FetchImage(ctx context.Context, image models.ImageFile, quality ImageQuality, label string) (DownloadedImage, logging.LogErrorInfo) {
+	if image.ID == "" {
+		return DownloadedImage{}, logging.LogErrorInfo{Message: "Asset ID is required to download an image"}
+	}
+	quality = resolvedQuality(image, quality)
+	data, contentType, err := getImage(ctx, image, quality, label)
+	if missingJPG(quality, err) {
+		quality = ImageQualityOriginal
+		data, contentType, err = getImage(ctx, image, quality, label)
+	}
+	return DownloadedImage{Data: data, ContentType: contentType, Quality: quality}, err
+}
+
+func missingJPG(quality ImageQuality, err logging.LogErrorInfo) bool {
+	status := err.Detail["status_code"]
+	return quality == ImageQualityOptimized && (status == http.StatusNotFound || status == http.StatusGone)
+}
+
+func getImage(ctx context.Context, image models.ImageFile, imageQuality ImageQuality, itemLabel string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Getting %s Image for Asset ID '%s'",
 		cases.Title(language.English).String(string(imageQuality)), image.ID), logging.LevelDebug)
 	defer logAction.Complete()
@@ -41,6 +73,10 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 
 	// An image never changes, a new one gets a new ID. The extension comes from the content type.
 	fileNameBase := image.ID
+	// Older full-size entries can be optimized JPGs, even for non-JPG originals.
+	if imageQuality == ImageQualityOriginal {
+		fileNameBase += "-original"
+	}
 
 	// Serve the image from the cache folder when it is there
 	if config.Current.Images.CacheImages.Enabled {
@@ -56,13 +92,22 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	// It may be because caching is disabled, the file doesn't exist, or reading the cached file failed
 
 	// Construct the MediUX URL
-	mediuxURL, Err := ImageURL(ctx, image, imageQuality)
+	var mediuxURL string
+	if imageQuality == ImageQualityOriginal {
+		mediuxURL, Err = FullQualityImageURL(ctx, image)
+	} else {
+		mediuxURL, Err = ImageURL(ctx, image, imageQuality)
+	}
 	if Err.Message != "" {
 		return imageData, imageType, Err
 	}
 
 	// Make the HTTP Request to MediUX
-	resp, respBody, Err := makeRequest(ctx, mediuxURL, "GET", nil, false)
+	resp, respBody, Err := makeRequest(ctx, mediuxURL, "GET", nil, true)
+	if missingJPG(imageQuality, Err) {
+		logAction.AppendWarning("message", "MediUX has no JPG copy, downloading the original")
+		return nil, "", Err
+	}
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return imageData, imageType, *logAction.Error
@@ -89,11 +134,12 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 			})
 		return imageData, imageType, *logAction.Error
 	}
-	imageType = respContentType
+	imageType, _, _ = strings.Cut(strings.ToLower(respContentType), ";")
+	imageType = strings.TrimSpace(imageType)
 	imageData = respBody
 
 	logAction.AppendResult("size", logging.FormatBytes(int64(len(imageData))))
-	logAction.AppendResult("imageType", respContentType)
+	logAction.AppendResult("imageType", imageType)
 	logAction.AppendResult("source", "MediUX")
 
 	// Save it to the cache folder in the background
@@ -112,6 +158,7 @@ var cachedImageTypes = []struct{ extension, contentType string }{
 	{".webp", "image/webp"},
 	{".gif", "image/gif"},
 	{".avif", "image/avif"},
+	{".svg", "image/svg+xml"},
 }
 
 // readCachedImage reads an image from the cache folder, whichever type it was saved as

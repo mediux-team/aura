@@ -22,6 +22,11 @@ type apiConfig struct {
 	} `json:"editions"`
 	Images struct {
 		Templates imageTemplates `json:"templates"`
+		Areas     struct {
+			Assets struct {
+				JPG *bool `json:"jpg"`
+			} `json:"assets"`
+		} `json:"areas"`
 	} `json:"images"`
 }
 
@@ -42,10 +47,11 @@ var defaultImageTemplates = imageTemplates{
 
 var loadedConfig = struct {
 	sync.Mutex
-	languages map[string]string
-	editions  map[string]string
-	templates imageTemplates
-	readAt    time.Time
+	languages   map[string]string
+	editions    map[string]string
+	templates   imageTemplates
+	jpgDisabled bool
+	readAt      time.Time
 }{templates: defaultImageTemplates}
 
 // loadAPIConfig reads the MediUX config when it hasn't been read lately
@@ -84,6 +90,7 @@ func loadAPIConfig(ctx context.Context) {
 	loadedConfig.languages = languages
 	loadedConfig.editions = editions
 	loadedConfig.templates = templates
+	loadedConfig.jpgDisabled = cfg.Images.Areas.Assets.JPG != nil && !*cfg.Images.Areas.Assets.JPG
 	loadedConfig.readAt = time.Now()
 	loadedConfig.Unlock()
 }

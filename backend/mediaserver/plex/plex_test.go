@@ -3,15 +3,19 @@ package plex
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -116,12 +120,12 @@ func TestPlexApplyImageAndRate(t *testing.T) {
 		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2), Extension: "png"},
 	}
 	for _, image := range images {
-		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
 	// A season the show doesn't have can't be applied
-	if Err := p.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "x", Type: "season_poster", SeasonNumber: num(9), Extension: "png"}); Err.Message == "" {
+	if Err := p.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(models.ImageFile{ID: "x", Type: "season_poster", SeasonNumber: num(9), Extension: "png"})); Err.Message == "" {
 		t.Error("an image for a missing season should fail")
 	}
 
@@ -162,26 +166,64 @@ func TestPlexLogoAndSquareArt(t *testing.T) {
 		{ID: "webplogo", Type: "logo", Extension: "webp"},
 	}
 	for _, image := range images {
-		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
+		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
 	collection := &models.CollectionItem{Title: "300 Collection", RatingKey: "300"}
 	for _, image := range []models.ImageFile{{ID: "clogo", Type: "collection_logo", Extension: "png"}, {ID: "csquare", Type: "collection_square_art", Extension: "png"}} {
-		if Err := p.ApplyCollectionImage(testContext(), collection, image); Err.Message != "" {
+		if Err := p.ApplyCollectionImage(testContext(), collection, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
 
-	// Plex can't use the WebP logo, so it's skipped
+	// The WebP logo keeps its transparency, even with optimized quality.
 	want := []string{
 		"POST /library/metadata/200/clearLogos?url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Flogo.png",
 		"POST /library/metadata/200/squareArts?url=" + url.QueryEscape(mediux.JPGImageURL(images[1])),
+		"POST /library/metadata/200/clearLogos?url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Fwebplogo.webp",
 		"POST /library/metadata/300/clearLogos?url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Fclogo.png",
 		"POST /library/metadata/300/squareArts?url=" + url.QueryEscape(mediux.JPGImageURL(models.ImageFile{ID: "csquare"})),
 	}
 	if !slices.Equal(fake.changes, want) {
 		t.Errorf("changes = %q\nwant %q", fake.changes, want)
+	}
+}
+
+func TestMissingJPGUploadedToPlexAsPNG(t *testing.T) {
+	previous := config.Current.Mediux.DownloadQuality
+	config.Current.Mediux.DownloadQuality = "optimized"
+	t.Cleanup(func() { config.Current.Mediux.DownloadQuality = previous })
+
+	data, err := os.ReadFile("../artwork/testdata/alpha.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := artwork.New(models.ImageFile{ID: "asset", Type: "poster", Extension: "avif"})
+	source.Fetch = func(context.Context, models.ImageFile, mediux.ImageQuality, string) (mediux.DownloadedImage, logging.LogErrorInfo) {
+		return mediux.DownloadedImage{Data: data, ContentType: "image/avif", Quality: mediux.ImageQualityOriginal}, logging.LogErrorInfo{}
+	}
+
+	var attempts atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if attempts.Add(1) == 1 {
+			if r.URL.Query().Get("url") != mediux.JPGImageURL(source.File) {
+				t.Errorf("expected JPG URL, got %s", r.URL)
+			}
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if r.URL.Query().Has("url") || r.Header.Get("Content-Type") != "image/png" {
+			t.Errorf("expected a PNG upload without a URL, got %s %s", r.URL, r.Header.Get("Content-Type"))
+		}
+		if _, err := png.Decode(r.Body); err != nil {
+			t.Errorf("invalid PNG body: %v", err)
+		}
+	}))
+	defer server.Close()
+	p := Plex{Config: config.Config_MediaServer{Type: "Plex", URL: server.URL}}
+	if failure := p.applyArtwork(testContext(), "200", source); failure.Message != "" || attempts.Load() != 2 {
+		t.Fatalf("attempts = %d, error = %s", attempts.Load(), failure.Message)
 	}
 }
 

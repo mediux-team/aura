@@ -4,6 +4,8 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediaserver/artwork"
+	"aura/mediux"
 	"aura/models"
 	"context"
 	"encoding/json"
@@ -11,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -164,8 +167,8 @@ func TestDownloadApplyImageWithAuraPlugin(t *testing.T) {
 	config.Current.Images.SaveImagesLocally.Enabled = false
 
 	item := &models.MediaItem{TMDB_ID: "1", Type: "movie", Title: "Hope", LibraryTitle: "Movies", RatingKey: "movie-tmdb-1"}
-	image := models.ImageFile{ID: "00000000-0000-4000-8000-000000000001", Type: "poster", Modified: time.Now()}
-	if Err := s.DownloadApplyImageToMediaItem(testContext(), item, image); Err.Message != "" {
+	image := models.ImageFile{ID: "00000000-0000-4000-8000-000000000001", Type: "poster", Extension: "png", Modified: time.Now()}
+	if Err := s.DownloadApplyImageToMediaItem(testContext(), item, artwork.New(image)); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
 	if f.applied != 0 {
@@ -205,12 +208,63 @@ func TestSiloLogoAndSquareArt(t *testing.T) {
 	item := &models.MediaItem{TMDB_ID: "1", Type: "movie", Title: "300", LibraryTitle: "4K Movies", RatingKey: "movie-tmdb-1"}
 	for _, imageType := range []string{"logo", "square_art"} {
 		image := models.ImageFile{ID: "00000000-0000-4000-8000-000000000001", Type: imageType, Extension: "png"}
-		if Err := s.DownloadApplyImageToMediaItem(testContext(), item, image); Err.Message != "" {
+		if Err := s.DownloadApplyImageToMediaItem(testContext(), item, artwork.New(image)); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", imageType, Err.Message)
 		}
 	}
 	// Silo has no square art
 	if !slices.Equal(f.appliedTypes, []string{"logo"}) {
 		t.Errorf("applied %q, want only the logo", f.appliedTypes)
+	}
+}
+
+func TestMixedFormatsUseDirectSiloUploads(t *testing.T) {
+	previous := config.Current.Mediux.DownloadQuality
+	config.Current.Mediux.DownloadQuality = "original"
+	t.Cleanup(func() { config.Current.Mediux.DownloadQuality = previous })
+	fake, s := newFakeSiloAuraPlugin(t, nil)
+	item := &models.MediaItem{TMDB_ID: "1", Type: "movie", Title: "Movie", LibraryTitle: "Movies", RatingKey: "movie-tmdb-1"}
+	images := []models.ImageFile{{ID: "poster", Type: "poster", Extension: "png"}, {ID: "logo", Type: "logo", Extension: "avif"}}
+	ctx := WithArtworkBatch(testContext(), images)
+	if err := s.DownloadApplyImageToMediaItem(ctx, item, artwork.New(images[0])); err.Message != "" {
+		t.Fatal(err.Message)
+	}
+	if fake.applied != 1 {
+		t.Fatal("mixed images must be applied directly to avoid overwriting the converted logo on refresh")
+	}
+}
+
+func TestSiloBatchResolvesMissingLogoExtension(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ext := strings.TrimPrefix(r.URL.Path, "/assets/legacy-logo-")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]string{"extension": ext}})
+	}))
+	defer api.Close()
+	previous := mediux.APIURL
+	mediux.APIURL = api.URL
+	t.Cleanup(func() { mediux.APIURL = previous })
+
+	for _, ext := range []string{"png", "avif"} {
+		t.Run(ext, func(t *testing.T) {
+			fake, s := newFakeSiloAuraPlugin(t, nil)
+			item := &models.MediaItem{Type: "movie", LibraryTitle: "Movies", RatingKey: "movie-" + ext}
+			images := []models.ImageFile{{ID: "poster", Type: "poster", Extension: "png"}, {ID: "legacy-logo-" + ext, Type: "logo"}}
+			ctx := WithArtworkBatch(testContext(), images)
+			if err := s.DownloadApplyImageToMediaItem(ctx, item, artwork.New(images[0])); err.Message != "" {
+				t.Fatal(err.Message)
+			}
+			pendingRefreshesMu.Lock()
+			timer := pendingRefreshes[item.RatingKey]
+			if timer != nil {
+				timer.Stop()
+				delete(pendingRefreshes, item.RatingKey)
+			}
+			pendingRefreshesMu.Unlock()
+			wantPlugin := ext == "png"
+			if (timer != nil) != wantPlugin || (fake.applied == 0) != wantPlugin {
+				t.Errorf("plugin refresh = %t, direct uploads = %d, want plugin = %t", timer != nil, fake.applied, wantPlugin)
+			}
+		})
 	}
 }

@@ -4129,7 +4129,12 @@ const docTemplate = `{
             "get": {
                 "description": "Get an image from Mediux by asset ID, modified date and quality",
                 "produces": [
-                    "image/jpeg"
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "image/avif",
+                    "image/gif",
+                    "image/svg+xml"
                 ],
                 "tags": [
                     "Images"
@@ -6971,9 +6976,11 @@ const docTemplate = `{
         },
         "/api/plugin/silo/download/{token}": {
             "get": {
-                "description": "For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the original image. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.",
+                "description": "For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the image in a Silo-compatible format, using PNG when conversion is needed. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.",
                 "produces": [
-                    "image/jpeg"
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
                 ],
                 "tags": [
                     "Silo Plugin"

@@ -2,7 +2,7 @@ package ej
 
 import (
 	"aura/logging"
-	"aura/mediux"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils"
 	"context"
@@ -12,7 +12,8 @@ import (
 	"golang.org/x/text/language"
 )
 
-func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, source *artwork.Image) (Err logging.LogErrorInfo) {
+	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Applying %s Image to %s",
 		ej.Config.Type, cases.Title(language.English).String(imageFile.Type), utils.CollectionItemInfo(*collectionItem),
@@ -26,8 +27,7 @@ func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.C
 	}
 
 	// Get the MediUX Image Data
-	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal,
-		utils.ImageLabel(collectionItem.Title, 0, collectionItem.LibraryTitle, imageFile))
+	imageData, imageType, Err := source.Bytes(ctx, ej.Config.Type)
 	if Err.Message != "" {
 		return Err
 	}

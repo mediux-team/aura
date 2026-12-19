@@ -4,7 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/logging"
-	"aura/mediux"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils"
 	"aura/utils/httpx"
@@ -190,7 +190,8 @@ func (t *Tofa) GetCollectionItemImage(ctx context.Context, collectionItem *model
 	return imageData, logging.LogErrorInfo{}
 }
 
-func (t *Tofa) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+func (t *Tofa) ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, source *artwork.Image) (Err logging.LogErrorInfo) {
+	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Tofa: Applying %s Image to Collection '%s' | %s [%s]",
 		cases.Title(language.English).String(imageFile.Type), collectionItem.Title, collectionItem.LibraryTitle, collectionItem.RatingKey,
@@ -209,7 +210,7 @@ func (t *Tofa) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 		return *logAction.Error
 	}
 
-	imageData, contentType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, collectionItem.Title)
+	imageData, contentType, Err := source.Bytes(ctx, t.Config.Type)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return *logAction.Error

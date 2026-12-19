@@ -11,7 +11,27 @@ import (
 	"sync"
 )
 
-// ImageURL is where an image is on MediUX, in a quality. Original is the JPG when the Download Quality is optimized, except for logos.
+// resolvedQuality selects the same source for cache lookups and URL imports.
+func resolvedQuality(image models.ImageFile, quality ImageQuality) ImageQuality {
+	if quality == ImageQualityOriginal && config.Current.Mediux.DownloadQuality == "optimized" {
+		quality = ImageQualityOptimized
+	}
+	if quality == ImageQualityOptimized {
+		loadedConfig.Lock()
+		disabled := loadedConfig.jpgDisabled
+		loadedConfig.Unlock()
+		if disabled || isLogo(image.Type) || strings.EqualFold(strings.TrimPrefix(image.Extension, "."), "svg") {
+			return ImageQualityOriginal
+		}
+	}
+	return quality
+}
+
+func UsesJPG(image models.ImageFile) bool {
+	return resolvedQuality(image, ImageQualityOriginal) == ImageQualityOptimized
+}
+
+// ImageURL selects a MediUX URL using the configured download quality.
 func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQuality) (imageURL string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Constructing Image URL for Asset ID '%s'", image.ID), logging.LevelTrace)
 	defer logAction.Complete()
@@ -26,15 +46,7 @@ func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 		return "", *logAction.Error
 	}
 
-	// With the Download Quality set to optimized, Original is the JPG too
-	if imageQuality != ImageQualityThumb && config.Current.Mediux.DownloadQuality == "optimized" {
-		imageQuality = ImageQualityOptimized
-	}
-	// Logos have no JPG copy on MediUX, so they always use their own file
-	if imageQuality == ImageQualityOptimized && isLogo(image.Type) {
-		imageQuality = ImageQualityOriginal
-	}
-
+	imageQuality = resolvedQuality(image, imageQuality)
 	templates := imageTemplatesFor()
 	switch imageQuality {
 	case ImageQualityThumb:

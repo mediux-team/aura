@@ -2,6 +2,7 @@ package localimage
 
 import (
 	"aura/logging"
+	"bytes"
 	"fmt"
 	"io"
 	"maps"
@@ -14,7 +15,7 @@ import (
 )
 
 // imageExtensions are the extensions an older copy of a saved image can have
-var imageExtensions = []string{".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+var imageExtensions = []string{".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 
 // auraTag is the line aura adds to the end of every image it saves, AURA in older versions
 var auraTag = regexp.MustCompile(`\n(?:aura|AURA):(\d{8}T\d{6}\.\d{9}Z):[0-9a-f]{12}$`)
@@ -41,6 +42,9 @@ func savedAt(filePath string) (at time.Time, found bool) {
 	tail := make([]byte, info.Size()-start)
 	if _, err := f.ReadAt(tail, start); err != nil && err != io.EOF {
 		return time.Time{}, false
+	}
+	if strings.EqualFold(path.Ext(filePath), ".svg") {
+		tail = bytes.TrimSuffix(tail, []byte("-->"))
 	}
 	match := auraTag.FindSubmatch(tail)
 	if match == nil {

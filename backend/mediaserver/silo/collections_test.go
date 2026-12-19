@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/logging"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"context"
 	"net/http"
@@ -127,7 +128,7 @@ func TestSiloCollections(t *testing.T) {
 
 	// Silo downloads the image from MediUX
 	image := models.ImageFile{ID: "asset", Type: "collection_poster", Extension: "png", Modified: time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)}
-	if Err := s.ApplyCollectionImage(ctx, &collection, image); Err.Message != "" {
+	if Err := s.ApplyCollectionImage(ctx, &collection, artwork.New(image)); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
 	if !strings.HasPrefix(fake.contentType, "multipart/form-data") || !strings.Contains(fake.sourceURL, "asset") {
@@ -136,7 +137,7 @@ func TestSiloCollections(t *testing.T) {
 
 	// Silo collections have no logo or square art, so they're skipped without asking Silo
 	for _, imageType := range []string{"collection_logo", "collection_square_art"} {
-		if Err := s.ApplyCollectionImage(ctx, &collection, models.ImageFile{ID: "other", Type: imageType, Extension: "png"}); Err.Message != "" {
+		if Err := s.ApplyCollectionImage(ctx, &collection, artwork.New(models.ImageFile{ID: "other", Type: imageType, Extension: "png"})); Err.Message != "" {
 			t.Errorf("the %s should be skipped: %s", imageType, Err.Message)
 		}
 	}

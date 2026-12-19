@@ -3,8 +3,7 @@ package tofa
 import (
 	"aura/config"
 	"aura/logging"
-	"aura/mediaserver/localimage"
-	"aura/mediux"
+	"aura/mediaserver/artwork"
 	"aura/models"
 	"aura/utils"
 	"aura/utils/httpx"
@@ -17,39 +16,20 @@ import (
 	"strconv"
 )
 
-func (t *Tofa) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
+func (t *Tofa) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) (Err logging.LogErrorInfo) {
+	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Tofa: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)),
 		logging.LevelDebug)
 	defer logAction.Complete()
 
-	saveLocally := config.Current.Images.SaveImagesLocally.Enabled && t.Config.IsMain()
-	takesImage := models.MediaServerTakesImage(t.Config.Type, imageFile.Type)
-	if !saveLocally && !takesImage {
+	if !models.MediaServerTakesImage(t.Config.Type, imageFile.Type) {
 		logAction.SetOutcome(utils.NotTakenOutcome(t.Config.Type, imageFile, false))
 		return logging.LogErrorInfo{}
 	}
-
-	// Get the Image from MediUX, Tofa takes the image itself
-	imageData, contentType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
+	imageData, contentType, Err := source.Bytes(ctx, t.Config.Type)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return *logAction.Error
-	}
-
-	// If SaveImageLocally is enabled, save the image next to the content as well
-	// Only the main media server saves images locally
-	if saveLocally {
-		Err = localimage.SaveImageLocally(ctx, item, imageFile, imageData, contentType, t.GetMediaItemDetails)
-		if Err.Message != "" {
-			return Err
-		}
-	}
-
-	// Tofa has no square art or season backdrops, so they're only saved
-	if !takesImage {
-		logAction.SetOutcome(utils.NotTakenOutcome(t.Config.Type, imageFile, saveLocally))
-		return logging.LogErrorInfo{}
+		return Err
 	}
 
 	Err = uploadImage(ctx, t.Config, *item, imageFile, imageData, contentType)
@@ -160,10 +140,7 @@ func imageForm(imageFile models.ImageFile, imageData []byte, contentType string)
 	if contentType == "" {
 		contentType = "image/jpeg"
 	}
-	extension := map[string]string{"image/png": ".png", "image/webp": ".webp"}[contentType]
-	if extension == "" {
-		extension = ".jpg"
-	}
+	extension := utils.GetExtensionFromContentType(contentType)
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	header := textproto.MIMEHeader{}

@@ -79,9 +79,9 @@ func GetImages(w http.ResponseWriter, r *http.Request) {
 
 // Download godoc
 // @Summary      Download an Image for the Silo Plugin
-// @Description  For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the original image. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.
+// @Description  For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the image in a Silo-compatible format, using PNG when conversion is needed. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.
 // @Tags         Silo Plugin
-// @Produce      image/jpeg
+// @Produce      image/jpeg,image/png,image/webp
 // @Param        token   path      string  true   "Signed download token"
 // @Param        notify        query     string  false  "1 to only queue the set, without the image"
 // @Param        autodownload  query     string  false  "1 to save the set with Auto Download on"

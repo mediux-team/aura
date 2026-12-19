@@ -4,6 +4,7 @@
 
 - Tofa is now supported as a main or other media server. aura applies posters, backdrops, logos, season posters, titlecards and collection posters and backdrops on Tofa.
 - Added "Add Download Defaults When Upgrading" to Settings, on by default. Turn it off to keep your own artwork: upgrades then only change the image types your saved sets have, instead of also adding Download Defaults the item has no saved set for.
+- Added per-server artwork format compatibility and automatic PNG conversion.
 
 ---
 

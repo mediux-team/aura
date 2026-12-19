@@ -1,6 +1,7 @@
 package localimage
 
 import (
+	"bytes"
 	"os"
 	"path"
 	"slices"
@@ -25,6 +26,23 @@ func writeImage(t *testing.T, folder, name, tag string) string {
 func exists(filePath string) bool {
 	_, err := os.Lstat(filePath)
 	return err == nil
+}
+
+func TestSVGTag(t *testing.T) {
+	file := path.Join(t.TempDir(), "logo.svg")
+	if err := os.WriteFile(file, []byte("<svg/>"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := makeFileBytesUnique(file); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || !bytes.HasPrefix(data, []byte("<svg/><!--\naura:")) || !bytes.HasSuffix(data, []byte("-->")) {
+		t.Fatalf("invalid SVG %q %v", data, err)
+	}
+	if _, ok := savedAt(file); !ok {
+		t.Fatal("SVG tag missing")
+	}
 }
 
 func TestSavedAt(t *testing.T) {
