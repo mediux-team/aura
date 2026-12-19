@@ -6,6 +6,10 @@
 - Added "Add Download Defaults When Upgrading" to Settings, on by default. Turn it off to keep your own artwork: upgrades then only change the image types your saved sets have, instead of also adding Download Defaults the item has no saved set for.
 - Added per-server artwork format compatibility and automatic PNG conversion.
 
+### Updated
+
+- The Statistics page now hides the "Only in" dropdowns when there are no items to show.
+
 ---
 
 ## [1.1.6] - 2026-12-18

@@ -151,6 +151,10 @@ export function MediaServerCard({
   showSeasonsEpisodes: boolean;
 }) {
   const notLoaded = !server.main && server.counts.items === 0;
+  const differences = [
+    { id: "only-in-main", name: mainName, items: server.only_in_main, total: server.only_in_main_count },
+    { id: "only-in-server", name: server.name, items: server.only_in_server, total: server.only_in_server_count },
+  ].filter(({ total }) => total > 0);
   return (
     <div className="min-w-0 space-y-3 rounded-lg border p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -194,20 +198,18 @@ export function MediaServerCard({
               <div className="text-xs text-muted-foreground">Only in {server.name}</div>
             </div>
           </div>
-          <Accordion type="multiple" className="w-full">
-            <AccordionItem value="only-in-main">
-              <AccordionTrigger className="py-2 text-sm">Only in {mainName}</AccordionTrigger>
-              <AccordionContent>
-                <ItemList items={server.only_in_main} total={server.only_in_main_count} />
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="only-in-server" className="border-b-0">
-              <AccordionTrigger className="py-2 text-sm">Only in {server.name}</AccordionTrigger>
-              <AccordionContent>
-                <ItemList items={server.only_in_server} total={server.only_in_server_count} />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+          {differences.length > 0 && (
+            <Accordion type="multiple" className="w-full">
+              {differences.map(({ id, name, items, total }) => (
+                <AccordionItem key={id} value={id}>
+                  <AccordionTrigger className="py-2 text-sm">Only in {name}</AccordionTrigger>
+                  <AccordionContent>
+                    <ItemList items={items} total={total} />
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
           {(server.unmapped_libraries?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground">
               Not compared, as they don&apos;t match a {mainName} library: {server.unmapped_libraries?.join(", ")}
