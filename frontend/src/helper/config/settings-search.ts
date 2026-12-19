@@ -448,6 +448,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Add Download Defaults When Upgrading",
+    description: "Upgrades add the Download Defaults an item has no saved set for",
+    keywords: ["upgrade", "download defaults", "own artwork", "missing types"],
+    configPath: "upgrade_adds_download_defaults",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Your Favorite Creators",
     description: "List of your favorite MediUX creators, and a different order for each image type",
     keywords: [

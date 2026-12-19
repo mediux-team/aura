@@ -87,6 +87,7 @@ export const defaultAppConfig = (): AppConfig =>
       default_add_to_db_only: false,
       auto_download_new_items: false,
       auto_upgrade_sets: false,
+      upgrade_adds_download_defaults: true,
       favorite_creators: [],
       page_views: {},
       simultaneous_downloads: 3,

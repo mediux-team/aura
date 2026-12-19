@@ -50,7 +50,7 @@ func UpgradeSavedSets(ctx context.Context) (result UpgradeSavedSetsResult, Err l
 // UpgradeSets moves the image types of saved sets to a set from a higher ranked favorite creator, for the items given or every saved item.
 // Any favorite creator ranks above a creator who isn't one, and a type the saved sets only wait on ranks last. Each image type moves on its own, to the best ranked creator with a set
 // that has it, so the types a creator doesn't have stay with the saved set. A set with Auto Upgrade off keeps its types.
-// The Download Defaults the item doesn't have yet are added too. The new sets have Auto Download on.
+// The Download Defaults the item doesn't have yet are added too, while Add Download Defaults is on. The new sets have Auto Download on.
 // Saving them clears the types on the other sets, and a set with no types left is removed. source is what started it.
 func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result UpgradeSavedSetsResult, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Upgrading Saved Sets", logging.LevelInfo)
@@ -101,8 +101,12 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 	for _, item := range items {
 		result.Checked++
 
-		defaults := DownloadDefaultTypes(item.MediaItem.LibraryTitle)
-		upgrades := upgradeItemTypes(item, defaults.ForSetType(item.MediaItem.Type), order, favorites, setsByRank)
+		// Without Add Download Defaults, only the types the saved sets have are upgraded
+		var defaults models.SelectedTypes
+		if prefs.UpgradeAddsDownloadDefaults {
+			defaults = DownloadDefaultTypes(item.MediaItem.LibraryTitle).ForSetType(item.MediaItem.Type)
+		}
+		upgrades := upgradeItemTypes(item, defaults, order, favorites, setsByRank)
 		if len(upgrades) == 0 {
 			continue
 		}

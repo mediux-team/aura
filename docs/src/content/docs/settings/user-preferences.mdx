@@ -147,13 +147,17 @@ The **Upgrade Saved Sets** job checks your saved sets against your favorite crea
 
 - Any favorite creator ranks above creators who aren't favorites.
 - Only the types the new set has move to it. The rest stay with the old set. For example, if your saved set has titlecards and a favorite creator's set only has a poster, the poster comes from the favorite and the titlecards stay.
-- Types in your [download defaults](#download-defaults) that the item doesn't have yet are added from a favorite creator's set when it has them.
+- Types in your [download defaults](#download-defaults) that the item has no saved set for are added from a favorite creator's set when it has them. Turn off [Add Download Defaults When Upgrading](#add-download-defaults-when-upgrading) to keep your own artwork for those types.
 - The new set has Auto Download on, and is added to the Download Queue.
 - The old set is removed once all of its types have moved.
 - When a favorite creator adds a type later, like titlecards, the next run moves it to their set.
 - Sets with **Auto Upgrade** turned off keep their types. Turn it off in the download window, or when you edit a saved set.
 
 The **play button** runs the upgrade now. You can also upgrade chosen sets from the [Saved Items](/aura/how-to-use/saved-items/) page. Each upgraded set sends a Download Queue notification that says which types moved from which creator, and which old sets were removed. It's **From: Upgrades** for the job and **From: Upgrade to Favorite Creators** for the Saved Items page.
+
+### Add Download Defaults When Upgrading
+
+On by default. Upgrades also add your [download defaults](#download-defaults) that an item has no saved set for, like a logo when you only saved a poster set. Turn it off if you use your own artwork for those types. Upgrades then only change the types your saved sets have. It applies to the **Upgrade Saved Sets** job and to **Upgrade to Favorite Creators** on the Saved Items page.
 
 <Aside>Turn on at least one of the automatic options to choose your favorite creators.</Aside>
 
@@ -191,6 +195,7 @@ UserPreferences:
   DefaultAutoUpgrade: true
   AutoDownloadNewItems: false
   AutoUpgradeSets: false
+  UpgradeAddsDownloadDefaults: true
   FavoriteCreators:
     - creator-one
     - creator-two

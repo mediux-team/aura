@@ -39,6 +39,7 @@ interface UserPreferences {
   defaultAddToDBOnly: boolean;
   autoDownloadNewItems: boolean;
   autoUpgradeSets: boolean;
+  upgradeAddsDownloadDefaults: boolean;
   favoriteCreators: string[]; // MediUX usernames ranked best first
   favoriteCreatorsByType: Partial<Record<TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, string[]>>; // An image type's own favorite creators, ranked best first
   pageViews: Record<string, PageView>; // Each page's sort and filter options, by page
@@ -84,6 +85,7 @@ interface UserPreferencesStore extends UserPreferences {
   setDefaultAddToDBOnly: (defaultAddToDBOnly: boolean) => void;
   setAutoDownloadNewItems: (autoDownloadNewItems: boolean) => void;
   setAutoUpgradeSets: (autoUpgradeSets: boolean) => void;
+  setUpgradeAddsDownloadDefaults: (upgradeAddsDownloadDefaults: boolean) => void;
   setFavoriteCreators: (favoriteCreators: string[]) => void;
   // An image type's own favorite creators, or null to use Your Favorite Creators
   setFavoriteCreatorsForType: (imageType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, favoriteCreators: string[] | null) => void;
@@ -114,6 +116,7 @@ const defaultPreferences = (): UserPreferences => ({
   defaultAddToDBOnly: false,
   autoDownloadNewItems: false,
   autoUpgradeSets: false,
+  upgradeAddsDownloadDefaults: true,
   favoriteCreators: [],
   favoriteCreatorsByType: {},
   pageViews: {},
@@ -138,6 +141,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   default_add_to_db_only: preferences.defaultAddToDBOnly,
   auto_download_new_items: preferences.autoDownloadNewItems,
   auto_upgrade_sets: preferences.autoUpgradeSets,
+  upgrade_adds_download_defaults: preferences.upgradeAddsDownloadDefaults,
   favorite_creators: preferences.favoriteCreators,
   favorite_creators_by_type: preferences.favoriteCreatorsByType,
   page_views: preferences.pageViews,
@@ -162,6 +166,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   defaultAddToDBOnly: preferences.default_add_to_db_only ?? false,
   autoDownloadNewItems: preferences.auto_download_new_items ?? false,
   autoUpgradeSets: preferences.auto_upgrade_sets ?? false,
+  upgradeAddsDownloadDefaults: preferences.upgrade_adds_download_defaults ?? true,
   favoriteCreators: preferences.favorite_creators ?? [],
   favoriteCreatorsByType: preferences.favorite_creators_by_type ?? {},
   pageViews: preferences.page_views ?? {},
@@ -275,6 +280,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ autoUpgradeSets });
         queueServerSave();
       },
+      setUpgradeAddsDownloadDefaults: (upgradeAddsDownloadDefaults: boolean) => {
+        set({ upgradeAddsDownloadDefaults });
+        queueServerSave();
+      },
       setFavoriteCreators: (favoriteCreators: string[]) => {
         set({ favoriteCreators });
         queueServerSave();
@@ -341,6 +350,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         defaultAddToDBOnly: state.defaultAddToDBOnly,
         autoDownloadNewItems: state.autoDownloadNewItems,
         autoUpgradeSets: state.autoUpgradeSets,
+        upgradeAddsDownloadDefaults: state.upgradeAddsDownloadDefaults,
         favoriteCreators: state.favoriteCreators,
         favoriteCreatorsByType: state.favoriteCreatorsByType,
         pageViews: state.pageViews,
@@ -385,6 +395,7 @@ const syncFromServer = () => {
     defaultAddToDBOnly: store.defaultAddToDBOnly,
     autoDownloadNewItems: store.autoDownloadNewItems ?? false,
     autoUpgradeSets: store.autoUpgradeSets ?? false,
+    upgradeAddsDownloadDefaults: store.upgradeAddsDownloadDefaults ?? true,
     favoriteCreators: store.favoriteCreators ?? [],
     favoriteCreatorsByType: store.favoriteCreatorsByType ?? {},
     pageViews: store.pageViews ?? {},

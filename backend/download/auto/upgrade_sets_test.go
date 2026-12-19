@@ -80,9 +80,10 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	plexRefreshBatchTimers = false
 	t.Cleanup(func() { plexRefreshBatchTimers = true })
 	config.Current.UserPreferences = config.Config_UserPreferences{
-		AutoUpgradeSets:  true,
-		FavoriteCreators: []string{"first", "second"},
-		DownloadDefaults: []string{"poster", "backdrop", "titlecard"},
+		AutoUpgradeSets:             true,
+		UpgradeAddsDownloadDefaults: true,
+		FavoriteCreators:            []string{"first", "second"},
+		DownloadDefaults:            []string{"poster", "backdrop", "titlecard"},
 	}
 	return &queued
 }
@@ -222,6 +223,31 @@ func TestUpgradeSavedSetsKeepsTypesTheFavoriteDoesntHave(t *testing.T) {
 	}
 	got = queuedByID(*queued)
 	if len(got["10"].PosterSets) != 1 || got["10"].PosterSets[0].SelectedTypes != (models.SelectedTypes{Poster: true, Titlecard: true}) {
+		t.Fatalf("queued = %+v", *queued)
+	}
+}
+
+// With Add Download Defaults off, only the types the saved sets have are upgraded, so your own images of the others stay
+func TestUpgradeSavedSetsWithoutAddingDownloadDefaults(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	firstShow := withImages(testSet("first-10", "first", "show", 0, day, "10"), "10", "poster", "backdrop")
+	creatorSets := map[string]models.CreatorSetsResponse{"first": {ShowSets: []models.SetRef{firstShow}}}
+	saved := []models.DBSavedItem{savedItem("10", "show", savedSet("old-10", "someone", "show", false, models.SelectedTypes{Titlecard: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+	config.Current.UserPreferences.UpgradeAddsDownloadDefaults = false
+
+	// The favorite's poster and backdrop aren't added
+	if result, _ := UpgradeSavedSets(testContext()); result.Upgraded != 0 || len(*queued) != 0 {
+		t.Fatalf("nothing should be added, queued %+v", *queued)
+	}
+
+	// Titlecards from the favorite still take over the saved ones
+	creatorSets["first"] = models.CreatorSetsResponse{ShowSets: []models.SetRef{withImages(firstShow, "10", "titlecard")}}
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := queuedByID(*queued)
+	if len(got["10"].PosterSets) != 1 || got["10"].PosterSets[0].SelectedTypes != (models.SelectedTypes{Titlecard: true}) {
 		t.Fatalf("queued = %+v", *queued)
 	}
 }

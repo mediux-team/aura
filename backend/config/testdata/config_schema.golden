@@ -159,3 +159,4 @@ UserPreferences.ShowImageName: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
 UserPreferences.SimultaneousDownloads: int
 UserPreferences.TimeFormat: string
+UserPreferences.UpgradeAddsDownloadDefaults: bool

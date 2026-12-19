@@ -39,6 +39,8 @@ export function FavoriteCreatorsCard() {
   const setAutoDownloadNewItems = useUserPreferencesStore((state) => state.setAutoDownloadNewItems);
   const autoUpgradeSets = useUserPreferencesStore((state) => state.autoUpgradeSets);
   const setAutoUpgradeSets = useUserPreferencesStore((state) => state.setAutoUpgradeSets);
+  const upgradeAddsDownloadDefaults = useUserPreferencesStore((state) => state.upgradeAddsDownloadDefaults);
+  const setUpgradeAddsDownloadDefaults = useUserPreferencesStore((state) => state.setUpgradeAddsDownloadDefaults);
   const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
   const setFavoriteCreators = useUserPreferencesStore((state) => state.setFavoriteCreators);
   const savedFavoriteCreators = useOnboardingStore(
@@ -162,7 +164,7 @@ export function FavoriteCreatorsCard() {
           onConfirm={upgradeAllSets}
           disabled={!autoUpgradeSets || upgradingSets || favoriteCreators.length === 0}
           title="Upgrade Saved Sets?"
-          description="Every saved set is checked against your favorite creators. When a higher ranked creator has a set for the item, the new set replaces it, using your Download Defaults, and is added to the Download Queue. Sets with Auto Upgrade off are kept."
+          description="Every saved set is checked against your favorite creators. When a higher ranked creator has a set for the item, it takes over the image types it has and is added to the Download Queue. Sets with Auto Upgrade off are kept."
           confirmText="Upgrade Saved Sets"
         >
           <Play className="h-3.5 w-3.5" />
@@ -170,6 +172,14 @@ export function FavoriteCreatorsCard() {
           <span className="sr-only">Upgrade Saved Sets</span>
         </ConfirmDestructiveDialogActionButton>
       </PreferenceSwitch>
+
+      <PreferenceSwitch
+        label="Add Download Defaults When Upgrading"
+        description="Image types an item has no saved set for."
+        help="Upgrades also add your Download Defaults that an item has no saved set for, from a favorite creator's set that has them. Turn it off if you use your own artwork for those types, so upgrades only change the types your saved sets have. This also applies to Upgrade to Favorite Creators on Saved Items."
+        checked={upgradeAddsDownloadDefaults}
+        onCheckedChange={setUpgradeAddsDownloadDefaults}
+      />
 
       <div className="space-y-4 px-4 py-4 sm:px-5">
         {!autoDownloadNewItems && !autoUpgradeSets ? (

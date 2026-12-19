@@ -122,6 +122,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		DefaultAddToDBOnly:               false,
 		AutoDownloadNewItems:             false,
 		AutoUpgradeSets:                  false,
+		UpgradeAddsDownloadDefaults:      true,
 		FavoriteCreators:                 []string{},
 		PageViews:                        map[string]map[string]any{},
 		SimultaneousDownloads:            DefaultSimultaneousDownloads,
