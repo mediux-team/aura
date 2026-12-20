@@ -23,13 +23,13 @@ require (
 	github.com/go-openapi/jsonpointer v1.0.4 // indirect
 	github.com/go-openapi/jsonreference v1.0.4 // indirect
 	github.com/go-openapi/spec v1.0.4 // indirect
-	github.com/go-openapi/swag/conv v0.30.1 // indirect
-	github.com/go-openapi/swag/jsonutils v0.30.1 // indirect
-	github.com/go-openapi/swag/loading v0.30.1 // indirect
-	github.com/go-openapi/swag/pools v0.30.1 // indirect
-	github.com/go-openapi/swag/stringutils v0.30.1 // indirect
-	github.com/go-openapi/swag/typeutils v0.30.1 // indirect
-	github.com/go-openapi/swag/yamlutils v0.30.1 // indirect
+	github.com/go-openapi/swag/conv v0.31.0 // indirect
+	github.com/go-openapi/swag/jsonutils v0.31.0 // indirect
+	github.com/go-openapi/swag/loading v0.31.0 // indirect
+	github.com/go-openapi/swag/pools v0.31.0 // indirect
+	github.com/go-openapi/swag/stringutils v0.31.0 // indirect
+	github.com/go-openapi/swag/typeutils v0.31.0 // indirect
+	github.com/go-openapi/swag/yamlutils v0.31.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/lestrrat-go/blackmagic v1.0.4 // indirect
@@ -39,7 +39,7 @@ require (
 	github.com/lestrrat-go/httprc/v3 v3.0.6 // indirect
 	github.com/lestrrat-go/jwx/v3 v3.5.1 // indirect
 	github.com/lestrrat-go/option/v2 v2.0.0 // indirect
-	github.com/ncruces/go-strftime v1.2.1 // indirect
+	github.com/ncruces/go-strftime v1.2.2 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/swaggo/files v1.0.1 // indirect
@@ -50,7 +50,7 @@ require (
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/tools v0.54.0 // indirect
-	modernc.org/libc v1.83.2 // indirect
+	modernc.org/libc v1.83.3 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.2 // indirect
 )

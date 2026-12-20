@@ -9,6 +9,8 @@
 ### Updated
 
 - The Statistics page now hides the "Only in" dropdowns when there are no items to show.
+- Updated the backend dependencies to latest versions for better security and performance.
+- Updated the frontend dependencies to latest versions for better security and performance.
 
 ---
 
