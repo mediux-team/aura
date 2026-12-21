@@ -47,6 +47,7 @@ yarn-error.log*
 
 # Mac files
 *.DS_Store
+Icon?
 
 # Local files 
 local/*
