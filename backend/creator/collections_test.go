@@ -2,6 +2,7 @@ package creator
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/logging"
 	"aura/models"
 	"context"
@@ -68,6 +69,9 @@ func TestWithCollections(t *testing.T) {
 
 func TestFindGivesCollectionSetsTheirCollection(t *testing.T) {
 	store, _ := setupCreator(t)
+	previousSuffix := config.Current.UserPreferences.StripCollectionSuffix
+	t.Cleanup(func() { config.Current.UserPreferences.StripCollectionSuffix = previousSuffix })
+	config.Current.UserPreferences.StripCollectionSuffix = true
 	previous := collectionInfo
 	t.Cleanup(func() { collectionInfo = previous })
 	collectionInfo = func(ctx context.Context, id string) (string, []string, logging.LogErrorInfo) {
@@ -85,7 +89,7 @@ func TestFindGivesCollectionSetsTheirCollection(t *testing.T) {
 	if Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
-	if len(result.Sets) != 1 || result.Sets[0].NewCollection == nil || len(result.Sets[0].NewCollection.Movies) != 2 {
+	if len(result.Sets) != 1 || result.Sets[0].NewCollection == nil || result.Sets[0].NewCollection.Title != "The Matrix" || len(result.Sets[0].NewCollection.Movies) != 2 {
 		t.Errorf("sets = %+v", result.Sets)
 	}
 }

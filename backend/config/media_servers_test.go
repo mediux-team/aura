@@ -8,6 +8,29 @@ import (
 	"testing"
 )
 
+func TestNewCollectionTitle(t *testing.T) {
+	previous := Current.UserPreferences
+	t.Cleanup(func() { Current.UserPreferences = previous })
+	Current.UserPreferences = DefaultConfig().UserPreferences
+	if got := NewCollectionTitle("Spirit Collection"); got != "Spirit Collection" {
+		t.Fatalf("default changed the title to %q", got)
+	}
+	Current.UserPreferences.StripCollectionSuffix = true
+	for title, want := range map[string]string{
+		"Spirit Collection":         "Spirit",
+		" Spirit  COLLECTION ":      "Spirit",
+		"Spirit":                    "Spirit",
+		"Collection":                "Collection",
+		"The Collection of Stories": "The Collection of Stories",
+		"Recollection":              "Recollection",
+		"Spirit Collection (2021)":  "Spirit Collection (2021)",
+	} {
+		if got := NewCollectionTitle(title); got != want || NewCollectionTitle(got) != want {
+			t.Errorf("NewCollectionTitle(%q) = %q, want %q", title, got, want)
+		}
+	}
+}
+
 func libraries(titles ...string) []models.LibrarySection {
 	var sections []models.LibrarySection
 	for _, title := range titles {

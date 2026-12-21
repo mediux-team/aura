@@ -3,6 +3,8 @@ package localimage
 import (
 	"aura/config"
 	"aura/models"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -102,6 +104,31 @@ func TestCollectionImagePath(t *testing.T) {
 	} {
 		if got := templatedPath(tc.template, "/images", "/images", vars, ".jpg"); got != tc.want {
 			t.Errorf("%s = %q, want %q", tc.template, got, tc.want)
+		}
+	}
+}
+
+func TestCollectionFoldersUseServerTitle(t *testing.T) {
+	previous, background := config.Current, runInBackground
+	t.Cleanup(func() { config.Current, runInBackground = previous, background })
+	runInBackground = func(fn func()) { fn() }
+	root := t.TempDir()
+	config.Current = config.DefaultConfig()
+	config.Current.UserPreferences.StripCollectionSuffix = true
+	config.Current.Images.SaveImagesLocally.Path = root
+	config.Current.Images.SaveImagesLocally.NameTemplates.CollectionPoster = "{{Title}}/collection-poster"
+
+	for _, tc := range []struct{ title, folder string }{
+		{config.NewCollectionTitle("Spirit Collection"), "Spirit"},
+		{"Existing Collection", "Existing Collection"},
+	} {
+		collection := models.CollectionItem{Title: tc.title, LibraryTitle: "Movies"}
+		image := models.ImageFile{Type: "collection_poster"}
+		if err := SaveCollectionImageLocally(t.Context(), collection, image, []byte("poster"), "image/jpeg"); err.Message != "" {
+			t.Fatal(err.Message)
+		}
+		if _, err := os.Stat(filepath.Join(root, tc.folder, "collection-poster.jpg")); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

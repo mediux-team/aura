@@ -54,6 +54,12 @@ While it's off:
 - The Plex Event Listener doesn't apply images again after Plex refreshes an item.
 - Collection images are saved only too when [Path](/aura/settings/images/#path) is set. Without a Path they're still applied, as they can't be saved anywhere.
 
+### Remove Collection Suffix
+
+Turn this on to drop the final word “Collection” from names when aura creates collections in any library. It applies to individual downloads and **Collections to Create**. The default is off.
+
+For example, aura creates **Spirit** from **Spirit Collection**. If your [collection file names](/aura/settings/images/#collection-file-names) use `{{Title}}` for the folder, aura saves the artwork in `Spirit/` so Kometa can find it there. Existing collections and folders keep their names.
+
 ### Remove Missing Saved Sets
 
 Never by default. Choose 1, 3, 7 or 14 days to remove the saved sets of items that have been missing from your main media server that long. The days are full 24 hours, counted from the library load that found the item gone, and the **Check for Media Item Changes** job removes them on its next run after that.
@@ -183,6 +189,7 @@ UserPreferences:
       - poster
   SimultaneousDownloads: 3
   ApplyImages: true
+  StripCollectionSuffix: false
   RemoveMissingSavedItemsAfterDays: 0
   HomePage: dashboard
   DateFormat: auto

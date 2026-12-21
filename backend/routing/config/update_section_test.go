@@ -126,6 +126,19 @@ func TestUpdateConfigSectionSavesOnlyTheChangedField(t *testing.T) {
 	}
 }
 
+func TestStripCollectionSuffixPreference(t *testing.T) {
+	store := setupConfigSectionTest(t)
+	for _, tc := range []struct{ value, title string }{{"true", "Spirit"}, {"false", "Spirit Collection"}} {
+		code, response, message := patchConfigSection(t, "user_preferences", `{"strip_collection_suffix":`+tc.value+`}`)
+		if code != http.StatusOK || !response.Changed || response.Status.CurrentSetup.UserPreferences.StripCollectionSuffix != (tc.value == "true") {
+			t.Fatalf("preference %s: status %d, error %q", tc.value, code, message)
+		}
+		if store.values["UserPreferences.StripCollectionSuffix"] != tc.value || config.NewCollectionTitle("Spirit Collection") != tc.title {
+			t.Errorf("expected %q after saving %s", tc.title, tc.value)
+		}
+	}
+}
+
 func TestUpdateConfigSectionMergesNestedFields(t *testing.T) {
 	setupConfigSectionTest(t)
 

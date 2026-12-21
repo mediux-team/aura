@@ -156,7 +156,7 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 		}
 		if newCollection != nil && len(ownImages) > 0 {
 			created := *newCollection
-			created.Title = body.Collection.Title
+			created.Title = config.NewCollectionTitle(body.Collection.Title)
 			setRef.NewCollection = &created
 		}
 		if len(collectionOptions) > 0 && len(ownImages) > 0 {

@@ -119,6 +119,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		DefaultAutoAddNewCollectionItems: false,
 		DefaultAutoUpgrade:               true,
 		DefaultCollectionAutoDownload:    true,
+		StripCollectionSuffix:            false,
 		DefaultAddToDBOnly:               false,
 		AutoDownloadNewItems:             false,
 		AutoUpgradeSets:                  false,

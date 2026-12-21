@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"aura/config"
 	"aura/models"
 	"slices"
 	"strings"
@@ -336,6 +337,8 @@ func (msc *MediaServerCollectionsCache) rankCollectionsForMovie(collectionTMDBID
 	msc.mu.RLock()
 	defer msc.mu.RUnlock()
 
+	// Match both naming styles without changing the title on an existing collection.
+	collectionTitle = config.NewCollectionTitle(collectionTitle)
 	inMediuxCollection := make(map[string]bool, len(collectionMovieTMDBIDs))
 	for _, id := range collectionMovieTMDBIDs {
 		inMediuxCollection[id] = true
@@ -385,7 +388,7 @@ func (msc *MediaServerCollectionsCache) rankCollectionsForMovie(collectionTMDBID
 			if collectionTMDBID != "" && collection.TMDB_ID == collectionTMDBID {
 				s.sameTMDB = 1
 			}
-			sameTitle := collectionTitle != "" && strings.EqualFold(strings.TrimSpace(collection.Title), strings.TrimSpace(collectionTitle))
+			sameTitle := collectionTitle != "" && strings.EqualFold(config.NewCollectionTitle(collection.Title), collectionTitle)
 			// A bigger collection like a franchise box set only has a few of the MediUX collection's movies
 			if s.sameTMDB == 1 || sameTitle || s.overlap >= s.others {
 				s.match = 1

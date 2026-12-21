@@ -60,6 +60,7 @@ func testConfig() Config {
 	}
 	cfg.UserPreferences.DownloadDefaults = []string{"poster", "titlecard"}
 	cfg.UserPreferences.DefaultAddToDBOnly = true
+	cfg.UserPreferences.StripCollectionSuffix = true
 	return cfg
 }
 

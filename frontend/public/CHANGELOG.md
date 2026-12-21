@@ -1,5 +1,9 @@
 ## [1.2.1] - 2026-12-XX
 
+### Added
+
+- Added "Remove Collection Suffix" to User Preferences for Kometa compatibility. When enabled, aura creates a Collection without the word Collection of its title. aura will also use that name for the asset folder.
+
 ---
 
 ## [1.2.0] - 2026-12-21

@@ -2,6 +2,7 @@ package mediaserver
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/database"
 	"aura/logging"
 	"aura/models"
@@ -75,9 +76,12 @@ func TestCreateCollectionForMovie(t *testing.T) {
 	}
 
 	// Asked again, the collection is there and isn't created twice. As aura created it, the movie it's missing is added.
+	previousSuffix := config.Current.UserPreferences.StripCollectionSuffix
+	t.Cleanup(func() { config.Current.UserPreferences.StripCollectionSuffix = previousSuffix })
+	config.Current.UserPreferences.StripCollectionSuffix = true
 	createdWith = nil
 	collection, created, Err = CreateCollectionForMovie(ctx, "122", "Movies", "The Lord of the Rings Collection")
-	if Err.Message != "" || created || collection.RatingKey != "900" || createdWith != nil {
+	if Err.Message != "" || created || collection.RatingKey != "900" || collection.Title != "The Lord of the Rings Collection" || createdWith != nil {
 		t.Errorf("second = %v %+v %q", created, collection, Err.Message)
 	}
 	if len(addedMissing) != 1 || addedMissing[0].RatingKey != "r122" || addedAfter != 1 {
@@ -97,7 +101,7 @@ func TestCreateCollectionForMovie(t *testing.T) {
 	}
 	createdWith = nil
 	collection, created, Err = CreateCollectionForMovie(ctx, "120", "Movies", "The Lord of the Rings Collection")
-	if Err.Message != "" || !created || forgotten != "900" || len(createdWith) != 2 {
+	if Err.Message != "" || !created || forgotten != "900" || len(createdWith) != 2 || collection.Title != "The Lord of the Rings" {
 		t.Errorf("after deleting = %v %+v %q, forgot %q", created, collection, Err.Message, forgotten)
 	}
 
@@ -114,7 +118,13 @@ func TestCreateCollectionForMovie(t *testing.T) {
 	addedMissing, recorded = nil, false
 	cache.CollectionsStore.SetAllCollections([]models.CollectionItem{{RatingKey: "mine", Title: "the lord of the rings collection", LibraryTitle: "Movies"}})
 	collection, created, _ = CreateCollectionForMovie(ctx, "120", "Movies", "The Lord of the Rings Collection")
-	if created || collection.RatingKey != "mine" || addedMissing != nil {
+	if created || collection.RatingKey != "mine" || collection.Title != "the lord of the rings collection" || addedMissing != nil {
 		t.Errorf("same title = %v %+v, added %+v", created, collection, addedMissing)
+	}
+
+	cache.CollectionsStore.SetAllCollections([]models.CollectionItem{{RatingKey: "kometa", Title: "Spirit", LibraryTitle: "Movies"}})
+	collection, created, Err = CreateCollectionForMovie(ctx, "120", "Movies", "Spirit Collection")
+	if Err.Message != "" || created || collection.RatingKey != "kometa" || collection.Title != "Spirit" {
+		t.Errorf("existing Kometa collection = %+v, created %v, error %q", collection, created, Err.Message)
 	}
 }

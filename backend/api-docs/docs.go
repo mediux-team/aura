@@ -8910,6 +8910,10 @@ const docTemplate = `{
                     "description": "How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.",
                     "type": "integer"
                 },
+                "strip_collection_suffix": {
+                    "description": "Omit a trailing \"Collection\" when naming new collections.",
+                    "type": "boolean"
+                },
                 "time_format": {
                     "description": "How pages show times, one of TimeFormats. auto follows the browser. Defaults to auto.",
                     "type": "string"

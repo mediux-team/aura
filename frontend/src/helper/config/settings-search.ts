@@ -420,6 +420,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Remove Collection Suffix",
+    description: "Omit the word Collection at the end of new collection names and asset folders",
+    keywords: ["collection", "suffix", "kometa", "asset folder", "strip", "name"],
+    configPath: "strip_collection_suffix",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Remove Missing Saved Sets",
     description: "Remove the saved sets of items missing from the media server after some days",
     keywords: ["remove", "delete", "missing", "not on server", "removed", "orphaned", "clean up", "saved sets", "days"],

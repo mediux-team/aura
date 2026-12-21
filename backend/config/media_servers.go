@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 )
@@ -360,12 +361,28 @@ func mappedLibraryTitles(server Config_MediaServer) []string {
 	return libraries
 }
 
-// WebURL is where a browser opens the media server: the External URL, or the URL when there's none
+// NewCollectionTitle is used for previews and again at creation, including
+// requests from clients that send the original TMDB title.
+func NewCollectionTitle(title string) string {
+	title = strings.TrimSpace(title)
+	if !Current.UserPreferences.StripCollectionSuffix {
+		return title
+	}
+	for {
+		last := strings.LastIndexFunc(title, unicode.IsSpace)
+		if last < 0 || !strings.EqualFold(strings.TrimSpace(title[last:]), "Collection") {
+			return title
+		}
+		title = strings.TrimSpace(title[:last])
+	}
+}
+
 // CreatesCollections is whether aura can create collections and add movies to them on the server
 func (s Config_MediaServer) CreatesCollections() bool {
 	return s.Type != "Tofa"
 }
 
+// WebURL is where a browser opens the media server: the External URL, or the URL when there's none
 func (s Config_MediaServer) WebURL() string {
 	if s.ExternalURL != "" {
 		return strings.TrimSuffix(s.ExternalURL, "/")

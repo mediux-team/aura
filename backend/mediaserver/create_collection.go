@@ -41,6 +41,7 @@ var createCollectionMu sync.Mutex
 // with the library's movies from it. When the library already has a collection with the movie, for the TMDB
 // collection or with the same title, that one is returned and none is created.
 func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, title string) (collection models.CollectionItem, created bool, Err logging.LogErrorInfo) {
+	title = config.NewCollectionTitle(title)
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Creating the Collection '%s' in '%s'", title, libraryTitle), logging.LevelInfo)
 	defer logAction.Complete()
 
@@ -103,7 +104,7 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 		logAction.SetError(fmt.Sprintf("'%s' has none of the collection's movies", libraryTitle), "", nil)
 		return collection, false, *logAction.Error
 	}
-	if strings.TrimSpace(title) == "" {
+	if title == "" {
 		logAction.SetError("The collection needs a title", "", nil)
 		return collection, false, *logAction.Error
 	}
@@ -115,7 +116,7 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 	}
 
 	library := models.LibrarySection{LibrarySectionBase: section.LibrarySectionBase}
-	collection, Err = createMovieCollection(ctx, library, strings.TrimSpace(title), collectionID, overview, items)
+	collection, Err = createMovieCollection(ctx, library, title, collectionID, overview, items)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return collection, false, *logAction.Error
@@ -177,7 +178,7 @@ func existingCollection(collectionID, libraryTitle, movieTMDBID string, movieIDs
 		return match, true
 	}
 	for _, collection := range cache.CollectionsStore.GetAllCollections() {
-		if collection.LibraryTitle == libraryTitle && strings.EqualFold(strings.TrimSpace(collection.Title), strings.TrimSpace(title)) {
+		if collection.LibraryTitle == libraryTitle && strings.EqualFold(config.NewCollectionTitle(collection.Title), title) {
 			collection.MediaItems = nil
 			return collection, true
 		}

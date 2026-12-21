@@ -158,5 +158,6 @@ UserPreferences.ShowDateModified: bool
 UserPreferences.ShowImageName: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
 UserPreferences.SimultaneousDownloads: int
+UserPreferences.StripCollectionSuffix: bool
 UserPreferences.TimeFormat: string
 UserPreferences.UpgradeAddsDownloadDefaults: bool

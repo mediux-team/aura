@@ -2,6 +2,7 @@ package collectionsuggest
 
 import (
 	"aura/cache"
+	"aura/config"
 	autodownload "aura/download/auto"
 	"aura/logging"
 	"aura/models"
@@ -123,6 +124,25 @@ func TestScan(t *testing.T) {
 		MediaItems: []models.MediaItem{{TMDB_ID: "363088"}, {TMDB_ID: "640146"}}})
 	if got := Get(); len(got.Suggestions) != 0 {
 		t.Errorf("suggestions = %+v, want none once the collection is there", got.Suggestions)
+	}
+}
+
+func TestCollectionNamesFollowPreferenceWithoutRescan(t *testing.T) {
+	fakeMediux(t)
+	previous := config.Current.UserPreferences.StripCollectionSuffix
+	t.Cleanup(func() { config.Current.UserPreferences.StripCollectionSuffix = previous })
+	keep([]Suggestion{{Title: "Spirit Collection", TMDB_ID: "1", LibraryTitle: "Movies"}}, 1)
+	for _, enabled := range []bool{true, false} {
+		config.Current.UserPreferences.StripCollectionSuffix = enabled
+		want := "Spirit Collection"
+		if enabled {
+			want = "Spirit"
+		}
+		list := Get().Suggestions
+		picked, found := find("1", "Movies")
+		if len(list) != 1 || list[0].Title != want || !found || picked.Title != want {
+			t.Errorf("preview = %v, picked = %v, want %q", list, picked, want)
+		}
 	}
 }
 

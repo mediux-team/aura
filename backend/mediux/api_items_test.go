@@ -2,6 +2,7 @@ package mediux
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/models"
 	"encoding/json"
 	"testing"
@@ -119,6 +120,14 @@ func TestGetMovieItemCollectionSetsNewCollection(t *testing.T) {
 	if created == nil || created.TMDB_ID != "500" || created.Title != "The Collection" || created.LibraryTitle != "Movies" ||
 		len(created.Movies) != 2 || created.Movies[1].RatingKey != "r11" || sets[0].Collection != nil {
 		t.Fatalf("new collection = %+v", created)
+	}
+
+	previousSuffix := config.Current.UserPreferences.StripCollectionSuffix
+	t.Cleanup(func() { config.Current.UserPreferences.StripCollectionSuffix = previousSuffix })
+	config.Current.UserPreferences.StripCollectionSuffix = true
+	preview, Err := GetMovieItemCollectionSets(testContext(), "10", "Movies", "", &setItems)
+	if Err.Message != "" || len(preview) != 1 || preview[0].NewCollection == nil || preview[0].NewCollection.Title != "The" {
+		t.Fatalf("collection preview = %+v, %q", preview, Err.Message)
 	}
 
 	if id, movies, Err := MovieCollection(testContext(), "10"); Err.Message != "" || id != "500" || len(movies) != 2 || movies[1] != "11" {

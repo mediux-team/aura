@@ -235,6 +235,7 @@ export interface AppConfigUserPreferences {
   date_format?: DateFormat; // How pages show dates
   time_format?: TimeFormat; // How pages show times
   apply_images?: boolean; // Whether downloads apply images to the media servers, only off while Save Images Locally is on
+  strip_collection_suffix?: boolean; // Omit a trailing "Collection" when naming new collections
   remove_missing_saved_items_after_days?: number; // Days a saved item can be missing from the main media server before its saved sets are removed, 0 keeps them
 }
 

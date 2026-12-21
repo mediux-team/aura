@@ -67,7 +67,7 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 				}
 			}
 			if len(movies) > 0 && config.Current.MediaServer.CreatesCollections() {
-				set.NewCollection = &models.NewCollection{TMDB_ID: set.CollectionID, Title: title, LibraryTitle: lib.title, Movies: movies}
+				set.NewCollection = &models.NewCollection{TMDB_ID: set.CollectionID, Title: config.NewCollectionTitle(title), LibraryTitle: lib.title, Movies: movies}
 			}
 		}()
 	}

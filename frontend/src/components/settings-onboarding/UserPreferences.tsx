@@ -94,6 +94,9 @@ export function UserPreferencesCard() {
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
+  const createsCollections = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type !== "Tofa");
+  const stripCollectionSuffix = useUserPreferencesStore((state) => state.stripCollectionSuffix);
+  const setStripCollectionSuffix = useUserPreferencesStore((state) => state.setStripCollectionSuffix);
 
   const { densityStep, setDensityStep } = useViewDensity();
 
@@ -194,6 +197,15 @@ export function UserPreferencesCard() {
           disabled={!savesLocally}
           onCheckedChange={setApplyImages}
         />
+        {createsCollections && (
+          <PreferenceSwitch
+            label="Remove Collection Suffix"
+            description="Shorten names like “Spirit Collection” to “Spirit” when aura creates a collection."
+            help="Applies to all libraries. Asset folders named after the collection use the shorter name too, which helps with Kometa. Existing collections and folders keep their names."
+            checked={stripCollectionSuffix}
+            onCheckedChange={setStripCollectionSuffix}
+          />
+        )}
         <PreferenceRow
           label="Remove Missing Saved Sets"
           description={

@@ -4,6 +4,7 @@ package collectionsuggest
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/models"
 	"aura/tasks"
 	"cmp"
@@ -59,6 +60,8 @@ func Get() Suggestions {
 	result := Suggestions{ScannedAt: store.scannedAt, MoviesChecked: store.moviesChecked, Suggestions: []Suggestion{}}
 	for _, s := range store.suggestions {
 		if stillMissing(s) {
+			// Keep the scan's original title so switching the preference needs no rescan.
+			s.Title = config.NewCollectionTitle(s.Title)
 			result.Suggestions = append(result.Suggestions, s)
 		}
 	}
@@ -87,6 +90,7 @@ func find(tmdbID, libraryTitle string) (Suggestion, bool) {
 	defer store.Unlock()
 	for _, s := range store.suggestions {
 		if s.TMDB_ID == tmdbID && s.LibraryTitle == libraryTitle {
+			s.Title = config.NewCollectionTitle(s.Title)
 			return s, true
 		}
 	}
