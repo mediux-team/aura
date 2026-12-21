@@ -12,6 +12,10 @@
 - Updated the backend dependencies to latest versions for better security and performance.
 - Updated the frontend dependencies to latest versions for better security and performance.
 
+### Fixed
+
+- Upgrading from v0.9.116 or older no longer stops partway, which left Saved Sets, the Download Queue and MediUX sign in not working. If your upgrade stopped, updating finishes it.
+
 ---
 
 ## [1.1.6] - 2026-12-18

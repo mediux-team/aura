@@ -263,6 +263,11 @@ func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
 		}
 	}
 
+	// Reading the saved sets needs the tables of every migration, so they are counted last
+	if _, Err := database.BackfillDownloadEvents(ctx); Err.Message != "" {
+		return migrationsPerformed, Err
+	}
+
 	logAction.SetOutcomef("%d migrations, version %d to %d", migrationsPerformed, currentVersion, database.LATEST_DB_VERSION)
 	return migrationsPerformed, Err
 }

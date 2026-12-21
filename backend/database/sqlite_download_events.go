@@ -102,7 +102,7 @@ INSERT INTO DownloadEvents (
 }
 
 // BackfillDownloadEvents counts each saved set as one download, with the images of its selected types the item has.
-// They're dated by when the set was last downloaded, and marked as estimated.
+// They're dated by when the set was last downloaded, and marked as estimated. Nothing is counted once there are download events.
 func BackfillDownloadEvents(ctx context.Context) (events int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Counting Downloads from the Saved Sets", logging.LevelTrace)
 	defer logAction.Complete()
@@ -110,6 +110,14 @@ func BackfillDownloadEvents(ctx context.Context) (events int, Err logging.LogErr
 	conn, _, Err := GetDBConnection(ctx)
 	if Err.Message != "" {
 		return 0, Err
+	}
+	var counted bool
+	if err := conn.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM DownloadEvents);`).Scan(&counted); err != nil {
+		logAction.SetError("Failed to check for download events", err.Error(), nil)
+		return 0, *logAction.Error
+	}
+	if counted {
+		return 0, logging.LogErrorInfo{}
 	}
 	saved, Err := GetAllSavedSets(ctx, models.DBFilter{ItemsPerPage: -1})
 	if Err.Message != "" {

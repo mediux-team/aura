@@ -47,6 +47,9 @@ func TestBackfillDownloadEvents(t *testing.T) {
 	if Err.Message != "" || events != 2 {
 		t.Fatalf("BackfillDownloadEvents = %d, %s", events, Err.Message)
 	}
+	if events, Err := BackfillDownloadEvents(ctx); Err.Message != "" || events != 0 {
+		t.Errorf("counting again = %d, %s, want the sets counted once", events, Err.Message)
+	}
 
 	type row struct {
 		kind, source, imageTypes, createdAt string
