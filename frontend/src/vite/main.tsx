@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router";
 
 import { glidePosters, pickColorsOnHover } from "@/vite/poster-glide";
+import { preloadPages } from "@/vite/preload-pages";
 import { routes } from "@/vite/routes";
 import { rememberScroll } from "@/vite/scroll-memory";
 import { tiltCards } from "@/vite/tilt-cards";
@@ -17,6 +18,7 @@ rememberScroll(router);
 glidePosters(router);
 pickColorsOnHover();
 tiltCards();
+preloadPages(router);
 watchThemeColor();
 
 const root = document.getElementById("root");
