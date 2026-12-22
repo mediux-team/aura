@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Automated Utility for Retrieval of Assets</strong><br />
-  Browse, preview and apply <a href="https://mediux.io">MediUX</a> image sets to your Plex, Emby, Jellyfin and Silo libraries, and keep them up to date.
+  Browse, preview and apply <a href="https://mediux.io">MediUX</a> image sets to your Plex, Emby, Jellyfin, Silo and Tofa libraries, and keep them up to date.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 
 ## Features
 
-- <img src="https://api.iconify.design/lucide/server.svg?color=%238b5cf6" width="16" height="16" alt="" /> **Works with your media server**: Plex, Emby, Jellyfin and Silo. Use one as your main server and apply the same images to any number of others.
+- <img src="https://api.iconify.design/lucide/server.svg?color=%238b5cf6" width="16" height="16" alt="" /> **Works with your media server**: Plex, Emby, Jellyfin, Silo and Tofa. Use one as your main server and apply the same images to any number of others.
 - <img src="https://api.iconify.design/lucide/images.svg?color=%238b5cf6" width="16" height="16" alt="" /> **Browse and preview**: see every MediUX set for a movie, show or collection next to what your media server has now, and pick the images you want.
 - <img src="https://api.iconify.design/lucide/refresh-cw.svg?color=%238b5cf6" width="16" height="16" alt="" /> **Auto Download**: saved sets are checked for new and changed images, new episodes and replaced files, and updated on your media server.
 - <img src="https://api.iconify.design/lucide/star.svg?color=%238b5cf6" width="16" height="16" alt="" /> **Favorite creators**: new items get images from the creators you rank, and saved sets can be upgraded to a better ranked creator's set.
