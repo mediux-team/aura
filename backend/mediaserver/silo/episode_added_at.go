@@ -2,6 +2,7 @@ package silo
 
 import (
 	"aura/logging"
+	"aura/models"
 	"aura/utils/httpx"
 	"context"
 	"strconv"
@@ -29,7 +30,7 @@ func (s *Silo) latestEpisodeAddedAt(ctx context.Context, sectionID string, start
 	if kept, ok := s.episodeAddedAt[sectionID]; ok && startIndex != 0 {
 		return kept, logging.LogErrorInfo{}
 	}
-	latest, Err := s.fetchLatestEpisodeAddedAt(ctx, sectionID)
+	latest, Err := s.fetchLatestEpisodeAddedAt(ctx, sectionID, time.Time{})
 	if Err.Message != "" {
 		return nil, Err
 	}
@@ -40,7 +41,14 @@ func (s *Silo) latestEpisodeAddedAt(ctx context.Context, sectionID string, start
 	return latest, logging.LogErrorInfo{}
 }
 
-func (s *Silo) fetchLatestEpisodeAddedAt(ctx context.Context, sectionID string) (map[string]int64, logging.LogErrorInfo) {
+// ShowsWithNewEpisodes gets the shows with episodes added to the library since then, by the show's content ID,
+// and when the newest of them was added
+func (s *Silo) ShowsWithNewEpisodes(ctx context.Context, section models.LibrarySection, since time.Time) (map[string]int64, logging.LogErrorInfo) {
+	return s.fetchLatestEpisodeAddedAt(ctx, section.ID, since)
+}
+
+// fetchLatestEpisodeAddedAt gets every episode of the library, or only the ones added since then when it's set
+func (s *Silo) fetchLatestEpisodeAddedAt(ctx context.Context, sectionID string, since time.Time) (map[string]int64, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo: Fetching Episode Added Dates", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -58,6 +66,9 @@ func (s *Silo) fetchLatestEpisodeAddedAt(ctx context.Context, sectionID string) 
 		query.Set("library_id", sectionID)
 		query.Set("type", "episode")
 		query.Set("limit", strconv.Itoa(episodePageSize))
+		if !since.IsZero() {
+			query.Set("added_after", since.UTC().Format(time.RFC3339))
+		}
 		if cursor != "" {
 			query.Set("cursor", cursor)
 		}

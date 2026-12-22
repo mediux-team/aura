@@ -71,6 +71,45 @@ func TestFormatReasonDate(t *testing.T) {
 	}
 }
 
+func TestCheckShowsWithNewEpisodes(t *testing.T) {
+	oldCheck, oldGet := checkItem, getSavedSets
+	t.Cleanup(func() { checkItem, getSavedSets = oldCheck, oldGet })
+
+	saved := map[string]models.DBPosterSetDetail{
+		"titlecards": {SelectedTypes: models.SelectedTypes{Titlecard: true}, AutoDownload: true},
+		"seasons":    {SelectedTypes: models.SelectedTypes{SeasonPoster: true}, AutoDownload: true},
+		"poster":     {SelectedTypes: models.SelectedTypes{Poster: true}, AutoDownload: true},
+		"off":        {SelectedTypes: models.SelectedTypes{Titlecard: true}},
+	}
+	getSavedSets = func(_ context.Context, f models.DBFilter) (out database.PagedSavedItems, Err logging.LogErrorInfo) {
+		if set, ok := saved[f.ItemTMDB_ID]; ok {
+			out.Items = []models.DBSavedItem{{MediaItem: models.MediaItem{TMDB_ID: f.ItemTMDB_ID, LibraryTitle: "Series"}, PosterSets: []models.DBPosterSetDetail{set}}}
+		}
+		return out, Err
+	}
+	var mu sync.Mutex
+	checked := map[string]string{}
+	checkItem = func(ctx context.Context, item models.DBSavedItem) AutoDownloadResult {
+		mu.Lock()
+		defer mu.Unlock()
+		checked[item.MediaItem.TMDB_ID] = sourceOf(ctx)
+		return AutoDownloadResult{OverallResult: "success"}
+	}
+
+	shows := []models.MediaItem{}
+	for _, id := range []string{"titlecards", "seasons", "poster", "off", "not saved"} {
+		shows = append(shows, models.MediaItem{TMDB_ID: id, LibraryTitle: "Series"})
+	}
+	count, Err := CheckShowsWithNewEpisodes(testContext(), shows)
+	if Err.Message != "" || count != 2 {
+		t.Errorf("checked %d shows, %s, want 2", count, Err.Message)
+	}
+	// Only the shows with something to apply to an episode or season
+	if len(checked) != 2 || checked["titlecards"] != models.SourceNewEpisodes || checked["seasons"] != models.SourceNewEpisodes {
+		t.Errorf("checked = %v", checked)
+	}
+}
+
 func TestCheckItemsRunsSeveralAtOnce(t *testing.T) {
 	oldCheck := checkItem
 	t.Cleanup(func() { checkItem = oldCheck })

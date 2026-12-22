@@ -86,6 +86,9 @@ func (s *Silo) getLibrarySectionItems(ctx context.Context, section models.Librar
 		latestEpAdded = dates
 	}
 
+	// The Provider IDs of the page's movies
+	lookupMovieInfo(ctx, s.Config, catalogItems)
+
 	for _, catalogItem := range catalogItems {
 		var item models.MediaItem
 		item.RatingKey = catalogItem.ContentID

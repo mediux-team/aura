@@ -133,6 +133,33 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 	return len(changed), logging.LogErrorInfo{}
 }
 
+// CheckShowsWithNewEpisodes checks the shows that have a saved set with Auto Download on and season images or titlecards selected.
+// It returns how many shows were checked.
+func CheckShowsWithNewEpisodes(ctx context.Context, shows []models.MediaItem) (checked int, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Checking Shows with New Episodes", logging.LevelInfo)
+	defer logAction.Complete()
+
+	toCheck := []models.DBSavedItem{}
+	for _, show := range shows {
+		saved, found, Err := latestSavedItem(ctx, show)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			return 0, Err
+		}
+		if found && slices.ContainsFunc(saved.PosterSets, func(set models.DBPosterSetDetail) bool {
+			types := set.SelectedTypes
+			return set.AutoDownload && (types.SeasonPoster || types.SeasonBackdrop || types.Titlecard)
+		}) {
+			toCheck = append(toCheck, saved)
+		}
+	}
+
+	counts, _ := checkSavedItems(ctx, toCheck, models.SourceNewEpisodes)
+	logAction.SetOutcomef("%d of %d shows checked: %d queued, %d with warnings, %d failed, %d unchanged",
+		len(toCheck), len(shows), counts["success"], counts["warning"], counts["error"], counts["skipped"])
+	return len(toCheck), logging.LogErrorInfo{}
+}
+
 // checkSavedItems checks the saved items, and returns how many items had each result, and each item that wasn't skipped.
 // source is what started the check, and the items are checked in ctx's run.
 func checkSavedItems(ctx context.Context, items []models.DBSavedItem, source string) (map[string]int, []CheckedItem) {

@@ -13,7 +13,7 @@ These are the changes since v1.2.1. No endpoint or field was removed or renamed,
 - **Signing out of MediUX:** `DELETE /api/mediux/account` no longer signs out while a sign in is waiting for approval. It only stops the sign in. See [Follow and Hide Creators](#follow-and-hide-creators).
 - **Collection images:** they can now be PNG, so use the response's `Content-Type`.
 - **Season backdrops on Tofa:** asking for one now fails, it returned the season's poster before.
-- **New values:** the task kind `media_items_bulk`, and the source `radarr_webhook` in downloads, history and statistics.
+- **New values:** the task kind `media_items_bulk`, and the sources `radarr_webhook` and `new_episodes` in downloads, history and statistics.
 - **Message text:** titles are now in single quotes, so don't match on it.
 
 ## What's New
@@ -279,6 +279,10 @@ JSON responses are now compressed when the request has `Accept-Encoding: gzip`. 
 Shows on a Silo main server now have `latest_episode_added_at`, in Unix seconds, like the other servers. It was always `0` before. So `GET /api/mediaserver/library/items` can now return `has_episode_added_at` as `true` for Silo, and `recently_added` in `GET /api/home` can have shows with `new_episode`. The dates appear after the libraries load again.
 
 The web UI now calls the `newEpisodeAdded` sort "Recently updated". Its value and order are the same: shows by `latest_episode_added_at`, and movies by `added_at`. `has_episode_added_at` is now about the whole library, so it stays `true` when the filters only match movies.
+
+## New Episodes on Silo
+
+When Silo is the main media server, the `check_for_new_media_items` job also runs the Auto Download check for shows with new episodes. Its downloads have the source `new_episodes` wherever `updated_sets` can be, and count as `update`. aura shows it as "New Episodes".
 
 ## Items Missing an Image Type
 

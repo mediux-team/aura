@@ -51,7 +51,7 @@ The API token aura uses to talk to your media server.
 
 - **Plex**: the Plex token, filled in by Sign in with Plex.
 - **Emby and Jellyfin**: create an API key in the server's dashboard, under API Keys.
-- **Silo**: create an API key from an admin account, as applying images needs admin access. Silo limits how many requests an API key can make, and aura makes one request per item while it loads your libraries. Set the API key's rate tier to **elevated** in Silo, especially for large libraries. If you still hit the limit, raise the Elevated API Key Rate Limit in Silo under **Admin > Settings > Security & Access**.
+- **Silo**: create an API key from an admin account, as applying images needs admin access. Silo limits how many requests an API key can make, and aura makes one request per show the first time it loads your libraries, and again about once a week. Movies are looked up together, or one at a time on older versions of Silo. Set the API key's rate tier to **elevated** in Silo, especially for large libraries. If you still hit the limit, raise the Elevated API Key Rate Limit in Silo under **Admin > Settings > Security & Access**.
 - **Tofa**: create an API key from an admin account with **read only** and **can edit metadata** turned on. That lets aura read your libraries and set artwork, and nothing else. See [Tofa](#tofa) for what aura does differently on Tofa.
 
 ### User ID

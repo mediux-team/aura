@@ -59,7 +59,7 @@ var jobDefinitions = []jobDefinition{
 		Key:         JobKeyCheckForNewMediaItems,
 		Name:        "Check for New Media Items",
 		LogName:     "Check for New Media Items",
-		Description: "Asks your Media Server libraries for their newest movies and shows, and adds the ones aura doesn't have yet. It only looks at the newest items, so it can run often.",
+		Description: "Asks your Media Server libraries for their newest movies and shows, and adds the ones aura doesn't have yet. It only looks at the newest items, so it can run often. On Silo, it also applies the saved titlecards and season images of new episodes.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckForNewMediaItems },
 		Default:     config.JobDefaults.CheckForNewMediaItems,
 		Start:       StartCheckForNewMediaItemsJob,

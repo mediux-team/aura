@@ -16,6 +16,7 @@ const (
 	SourceDownloadQueue  = "download_queue"        // The download window's old Add to Queue button, shown as the Download Window
 	SourceAutoDownload   = "auto_download"         // The Auto Download job
 	SourceUpdatedSets    = "updated_sets"          // The Check MediUX for Updated Sets job
+	SourceNewEpisodes    = "new_episodes"          // The Check for New Media Items job, for shows with new episodes
 	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Items page
 	SourceSonarrWebhook  = "sonarr_webhook"        // Titlecards applied again after Sonarr upgraded or renamed an episode
 	SourceRadarrWebhook  = "radarr_webhook"        // A movie's images applied again after Radarr imported, upgraded or renamed its file
@@ -61,6 +62,7 @@ var sourceLabels = map[string]string{
 	SourceSiloPlugin:                    "Silo Plugin",
 	SourceAutoDownload:                  "Auto Download",
 	SourceUpdatedSets:                   "Updated Sets Job",
+	SourceNewEpisodes:                   "New Episodes",
 	SourceAutoRecheck:                   "Auto Download Recheck",
 	SourceSonarrWebhook:                 "Sonarr Webhook",
 	SourceRadarrWebhook:                 "Radarr Webhook",
@@ -141,5 +143,5 @@ func IsRedownload(source string) bool {
 
 // IsAutoDownload is whether the source is an Auto Download check, which downloads the images that changed
 func IsAutoDownload(source string) bool {
-	return source == SourceAutoDownload || source == SourceUpdatedSets || source == SourceAutoRecheck
+	return source == SourceAutoDownload || source == SourceUpdatedSets || source == SourceNewEpisodes || source == SourceAutoRecheck
 }

@@ -2,11 +2,23 @@ package jobs
 
 import (
 	"aura/config"
+	autodownload "aura/download/auto"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/mediux"
 	"context"
+	"time"
 )
+
+// checkNewEpisodes runs the AutoDownload check for the shows with new episodes, so their titlecards don't wait for the Auto Download job
+func checkNewEpisodes(ctx context.Context) logging.LogErrorInfo {
+	shows := mediaserver.CheckForNewEpisodes(ctx, time.Now())
+	if len(shows) == 0 {
+		return logging.LogErrorInfo{}
+	}
+	_, Err := autodownload.CheckShowsWithNewEpisodes(ctx, shows)
+	return Err
+}
 
 func runCheckForNewMediaItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
@@ -19,6 +31,9 @@ func runCheckForNewMediaItemsJobBody(ctx context.Context) {
 	// Each MediUX path is asked for once per run
 	ctx = mediux.OncePerRun(ctx)
 	_, Err := mediaserver.CheckForNewMediaItems(ctx)
+	if Err.Message == "" {
+		Err = checkNewEpisodes(ctx)
+	}
 	endJob(ctx, action, JobKeyCheckForNewMediaItems, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()

@@ -10,6 +10,7 @@ const SOURCE_LABELS: Record<string, string> = {
   silo_plugin: "Silo Plugin",
   auto_download: "Auto Download",
   updated_sets: "Updated Sets Job",
+  new_episodes: "New Episodes",
   auto_download_recheck: "Auto Download Recheck",
   sonarr_webhook: "Sonarr Webhook",
   radarr_webhook: "Radarr Webhook",
