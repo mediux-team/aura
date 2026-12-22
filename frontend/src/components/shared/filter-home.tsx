@@ -201,7 +201,7 @@ export function FilterHome({
             { value: "dateAdded", label: "Date added", type: "date" },
             ...(hasUpdatedAt ? [{ value: "dateUpdated", label: "Date updated", type: "date" as const }] : []),
             ...(hasEpisodeAddedAt
-              ? [{ value: "newEpisodeAdded", label: "New episode added", type: "date" as const }]
+              ? [{ value: "newEpisodeAdded", label: "Recently updated", type: "date" as const }]
               : []),
             { value: "dateReleased", label: "Date released", type: "date" },
             { value: "title", label: "Title", type: "string" },

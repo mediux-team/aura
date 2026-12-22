@@ -61,7 +61,7 @@ type Result struct {
 	TotalPages        int              `json:"total_pages"`
 	Libraries         []LibrarySummary `json:"libraries"`
 	HasUpdatedAt      bool             `json:"has_updated_at"`       // Whether the "Date Updated" sort is useful
-	HasEpisodeAddedAt bool             `json:"has_episode_added_at"` // Whether the "Latest Episode Added" sort is useful
+	HasEpisodeAddedAt bool             `json:"has_episode_added_at"` // Whether the "Recently updated" sort is useful, for any item in the library
 	LastFullUpdate    int64            `json:"last_full_update"`
 	WithoutTMDBCount  int              `json:"without_tmdb_count"` // Items without a TMDB ID in the libraries asked for
 }
@@ -75,7 +75,6 @@ func Find(store *cache.MediaServerLibraryCache, q Query) Result {
 
 	for _, item := range matched {
 		result.HasUpdatedAt = result.HasUpdatedAt || item.UpdatedAt > 0
-		result.HasEpisodeAddedAt = result.HasEpisodeAddedAt || item.LatestEpisodeAddedAt > 0
 	}
 
 	// The page, kept within the pages there are
@@ -177,6 +176,7 @@ func snapshot(store *cache.MediaServerLibraryCache, result *Result) []Item {
 			seen[key] = true
 		}
 		counts[section.Title]++
+		result.HasEpisodeAddedAt = result.HasEpisodeAddedAt || m.LatestEpisodeAddedAt > 0
 		items = append(items, ItemOf(m))
 	})
 	for i := range result.Libraries {

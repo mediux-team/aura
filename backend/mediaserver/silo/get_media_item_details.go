@@ -148,6 +148,12 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 		for _, season := range item.Series.Seasons {
 			item.Series.EpisodeCount += len(season.Episodes)
 		}
+		// The details don't have the episodes' added dates, so keep the one from the library
+		if item.LatestEpisodeAddedAt == 0 {
+			if cached, found := libraryStore(s.Config).GetMediaItemFromSectionByTMDBID(item.LibraryTitle, item.TMDB_ID); found {
+				item.LatestEpisodeAddedAt = cached.LatestEpisodeAddedAt
+			}
+		}
 	}
 
 	// Check if Media Item exists in DB

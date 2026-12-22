@@ -9,6 +9,7 @@
 - Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and you can open both larger.
 - You can now follow and hide MediUX creators from aura, on a creator's page and in User Preferences. If you're already signed in to MediUX, you have to sign in once more to allow it.
 - Added a Job Failed notification, so you know when a scheduled job like Backup Database stops working. It's on by default, and you can change or turn it off in Settings.
+- Added the "Recently updated" sort on Media Items for Silo. Shows with new episodes also show up in Recently Added with No Saved Set on the Dashboard, like they do for Emby and Jellyfin.
 - Added Sort & Filter to the Standalone tab in Saved Items, like the Sets and Collections tabs have. The search bar works there now too.
 - Added Bulk Edit to the Standalone tab in Saved Items, to delete the images of several items or turn off their Auto Download at once.
 
@@ -17,6 +18,7 @@
 - Collections and standalone images now use the same download window as sets. For standalone images, you can also pick which image types to download.
 - Standalone images now say when they replace an image from one of your saved sets, on the Media Item page and in the download window.
 - The lists of creators you follow and hide moved from the MediUX settings to User Preferences.
+- The "New episode added" sort on Media Items is now called "Recently updated", and stays available when you only show movies. It sorts shows by their newest episode, and movies by when they were added.
 - The Sort & Filter button is now on the left on Media Items, Collections and creator pages, like on the other pages.
 - Messages, notifications and logs now show titles in single quotes, like 'Dune (2021)', so they stand out in a sentence.
 - Recent Activity on the Dashboard now shows up to three stacked posters for a group of downloads. A collection that isn't on your main server shows its saved poster.

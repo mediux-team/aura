@@ -747,8 +747,8 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       {value.type === "Plex" && isMainServer && (
         <PreferenceSwitch
           label='Enable "Sort by Episode Added Date"'
-          description="Adds the New Episode Added sort on the Media Items page."
-          help="Adds the New Episode Added sort on the Media Items page. It needs an extra request to Plex for every show, so turning it off makes large libraries load faster."
+          description="Adds the Recently updated sort on the Media Items page."
+          help="Adds the Recently updated sort on the Media Items page, which puts shows with new episodes and new movies first. aura has to ask Plex for every episode, so turning it off makes large libraries load faster."
           checked={!!value.enable_sort_by_episode_added_date}
           onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
           disabled={!editing}

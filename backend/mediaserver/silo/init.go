@@ -9,6 +9,8 @@ import (
 
 type Silo struct {
 	Config config.Config_MediaServer
+
+	episodeAddedAt map[string]map[string]int64 // Each library's latest episode dates, kept while it loads
 }
 
 func (s *Silo) GetAdminUser(ctx context.Context, msConfig config.Config_MediaServer) (userID string, Err logging.LogErrorInfo) {

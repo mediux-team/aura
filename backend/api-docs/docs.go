@@ -10297,7 +10297,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "has_episode_added_at": {
-                    "description": "Whether the \"Latest Episode Added\" sort is useful",
+                    "description": "Whether the \"Recently updated\" sort is useful, for any item in the library",
                     "type": "boolean"
                 },
                 "has_updated_at": {

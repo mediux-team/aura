@@ -89,6 +89,10 @@ func TestFindPagesAndTotals(t *testing.T) {
 	if !result.HasEpisodeAddedAt || result.HasUpdatedAt {
 		t.Errorf("has episode added = %v, has updated = %v, want true and false", result.HasEpisodeAddedAt, result.HasUpdatedAt)
 	}
+	// The sort stays when only movies are shown, they use their date added
+	if movies := Find(testStore(t), Query{Libraries: []string{"Movies"}}); !movies.HasEpisodeAddedAt {
+		t.Error("has episode added = false with only movies shown, want true")
+	}
 }
 
 func TestNeighbours(t *testing.T) {

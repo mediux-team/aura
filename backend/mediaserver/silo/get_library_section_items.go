@@ -75,6 +75,17 @@ func (s *Silo) getLibrarySectionItems(ctx context.Context, section models.Librar
 		logAction.AppendWarning("db_states_error", dbErr.Message)
 	}
 
+	// The newest episode's added date for each show.
+	// Skipped for the newest items, it gets every episode of the library
+	var latestEpAdded map[string]int64
+	if section.Type != "movie" && !newestFirst && s.Config.IsMain() {
+		dates, datesErr := s.latestEpisodeAddedAt(ctx, section.ID, startIndex)
+		if datesErr.Message != "" {
+			logAction.AppendWarning("latest_episode_added_at", "Failed to get the latest episode added dates for shows")
+		}
+		latestEpAdded = dates
+	}
+
 	for _, catalogItem := range catalogItems {
 		var item models.MediaItem
 		item.RatingKey = catalogItem.ContentID
@@ -119,6 +130,7 @@ func (s *Silo) getLibrarySectionItems(ctx context.Context, section models.Librar
 		}
 		if item.Type == "show" {
 			item.SeasonCount, item.EpisodeCount = itemInfo.SeasonCount, itemInfo.EpisodeCount
+			item.LatestEpisodeAddedAt = latestEpAdded[item.RatingKey]
 		}
 		if itemInfo.IMDB_ID != "" {
 			item.Guids = append(item.Guids, models.MediaItemGuid{Provider: "imdb", ID: itemInfo.IMDB_ID})
