@@ -1,7 +1,10 @@
 package mediux
 
 import (
+	"aura/logging"
 	"aura/models"
+	"context"
+	"slices"
 	"testing"
 )
 
@@ -48,6 +51,57 @@ func TestGetStandaloneAssets(t *testing.T) {
 	assets, _ = GetStandaloneAssets(testContext(), "show", "100", map[int]bool{2: true})
 	if len(assets) != 2 || assets[1].ID != "s2" {
 		t.Errorf("assets = %+v, want the square art and season 2's poster", assets)
+	}
+}
+
+func TestGetAvailableStandaloneAssets(t *testing.T) {
+	bodies := map[string]string{
+		"/config":            testConfig,
+		"/shows/100/assets":  `{"data":{"posters":[],"backdrops":[],"logos":[],"squareArts":[` + asset("sq", "null") + `],"thumbs":[]}}`,
+		"/shows/100":         `{"data":{"kind":"show","id":100,"title":"Show","seasons":[{"id":11,"seasonNumber":1,"episodes":[]},{"id":12,"seasonNumber":2,"episodes":[]}]}}`,
+		"/seasons/11/assets": `not json`,
+		"/seasons/12/assets": `{"data":{"posters":[` + asset("s2", "null") + `],"backdrops":[],"episodes":[]}}`,
+	}
+	// The images found, with the run's status
+	get := func() ([]string, MissingStandaloneAssets, logging.LogErrorInfo, string) {
+		ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
+		action := ld.AddAction("Test", logging.LevelInfo)
+		assets, missing, Err := GetAvailableStandaloneAssets(logging.WithCurrentAction(ctx, action), "show", "100", nil)
+		action.Complete()
+		ids := []string{}
+		for _, a := range assets {
+			ids = append(ids, a.ID)
+		}
+		return ids, missing, Err, action.Status
+	}
+
+	// One season failed, the other images are kept
+	fakeAPI(t, bodies)
+	ids, missing, Err, status := get()
+	if Err.Message != "" || status == logging.StatusError {
+		t.Fatalf("error = %q, status = %q, want no error", Err.Message, status)
+	}
+	if !slices.Equal(ids, []string{"sq", "s2"}) || !slices.Equal(missing.Seasons, []int{1}) || missing.Err.Message == "" {
+		t.Errorf("ids = %v, missing = %+v, want sq and s2 without season 1", ids, missing)
+	}
+	// Background jobs need every image
+	if assets, Err := GetStandaloneAssets(testContext(), "show", "100", nil); Err.Message == "" || assets != nil {
+		t.Errorf("assets = %+v, want an error", assets)
+	}
+
+	// The show's seasons couldn't be read
+	bodies["/shows/100"] = `not json`
+	fakeAPI(t, bodies)
+	ids, missing, Err, status = get()
+	if Err.Message != "" || status == logging.StatusError || !slices.Equal(ids, []string{"sq"}) || len(missing.Seasons) != 0 || missing.Err.Message == "" {
+		t.Errorf("ids = %v, missing = %+v, error = %q, status = %q, want only sq", ids, missing, Err.Message, status)
+	}
+
+	// Nothing loaded
+	bodies["/shows/100/assets"] = `not json`
+	fakeAPI(t, bodies)
+	if _, _, Err, _ := get(); Err.Message == "" {
+		t.Error("want an error")
 	}
 }
 

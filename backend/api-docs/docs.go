@@ -6798,7 +6798,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The images MediUX has for a movie or show that aren't in a set, with the ones saved for the item. Each standalone image is saved for its own spot, like season 2's poster, and sets don't replace it during Auto Download.",
+                "description": "The images MediUX has for a movie or show that aren't in a set, with the ones saved for the item. Each standalone image is saved for its own spot, like season 2's poster, and sets don't replace it during Auto Download. When some of a show's seasons can't be loaded, incomplete is true and the other images are still returned.",
                 "produces": [
                     "application/json"
                 ],
@@ -13091,6 +13091,17 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.StandaloneAsset"
                     }
+                },
+                "failed_seasons": {
+                    "description": "The seasons that couldn't be loaded, empty with incomplete when it's all of them",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "incomplete": {
+                    "description": "Some season images couldn't be loaded and aren't in assets",
+                    "type": "boolean"
                 },
                 "saved": {
                     "description": "The item's saved standalone images",

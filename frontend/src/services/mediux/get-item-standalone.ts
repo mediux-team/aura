@@ -9,6 +9,8 @@ import type { SavedAsset, StandaloneAsset } from "@/types/media-and-posters/stan
 export interface ItemStandaloneResponse {
   assets: StandaloneAsset[]; // MediUX's standalone images for the item
   saved: SavedAsset[]; // The item's saved standalone images
+  incomplete: boolean; // Some season images couldn't be loaded and aren't in assets
+  failed_seasons: number[]; // The seasons that couldn't be loaded, empty with incomplete when it's all of them
 }
 
 // GetItemStandaloneAssets gets the images MediUX has for an item that aren't in a set, and the ones saved for it

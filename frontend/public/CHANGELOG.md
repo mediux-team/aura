@@ -5,6 +5,10 @@
 - Added "Creators New to You" to the Dashboard, with recent sets for your items by creators you've never saved or downloaded from. It shows one set for each creator, and New Sets has a "New to you" filter to see them all.
 - Dashboard sections can now be moved as well as hidden. Open Customize to drag them into the order you like, or use the arrows. The order is the same on every device.
 
+### Fixed
+
+- Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
+
 ---
 
 ## [1.2.1] - 2026-12-22

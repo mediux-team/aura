@@ -77,12 +77,45 @@ func standaloneAsset(ctx context.Context, asset apiAsset, imageType string, tmdb
 	return &models.StandaloneAsset{ImageFile: *image, Creator: asset.Creator.Username, Created: asset.CreatedAt}
 }
 
+// MissingStandaloneAssets is what couldn't be loaded of a show's season images
+type MissingStandaloneAssets struct {
+	Seasons []int                // The season numbers that failed, empty when the show's seasons couldn't be read
+	Err     logging.LogErrorInfo // The first error, empty when nothing is missing
+}
+
 // GetStandaloneAssets is every standalone image MediUX has for a movie or show, newest first in each spot.
 // A show's season images come from each season, only the seasons in onlySeasons when it isn't nil.
+// It fails when any of them can't be loaded.
 func GetStandaloneAssets(ctx context.Context, itemType, tmdbID string, onlySeasons map[int]bool) (assets []models.StandaloneAsset, Err logging.LogErrorInfo) {
+	assets, found, Err := titleStandaloneAssets(ctx, itemType, tmdbID)
+	if Err.Message != "" || !found || itemType != "show" {
+		return assets, Err
+	}
+	seasonAssets, missing := seasonStandaloneAssets(ctx, tmdbID, onlySeasons)
+	if missing.Err.Message != "" {
+		return nil, missing.Err
+	}
+	return append(assets, seasonAssets...), logging.LogErrorInfo{}
+}
+
+// GetAvailableStandaloneAssets is GetStandaloneAssets, but season images that can't be loaded are left out and listed in missing
+func GetAvailableStandaloneAssets(ctx context.Context, itemType, tmdbID string, onlySeasons map[int]bool) (assets []models.StandaloneAsset, missing MissingStandaloneAssets, Err logging.LogErrorInfo) {
+	assets, found, Err := titleStandaloneAssets(ctx, itemType, tmdbID)
+	if Err.Message != "" || !found || itemType != "show" {
+		return assets, missing, Err
+	}
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting the season images", logging.LevelDebug)
+	defer logAction.Complete()
+	logAction.FailuresAsWarnings()
+	seasonAssets, missing := seasonStandaloneAssets(ctx, tmdbID, onlySeasons)
+	return append(assets, seasonAssets...), missing, logging.LogErrorInfo{}
+}
+
+// titleStandaloneAssets is a movie or show's own standalone images. found is false when MediUX doesn't have the title.
+func titleStandaloneAssets(ctx context.Context, itemType, tmdbID string) (assets []models.StandaloneAsset, found bool, Err logging.LogErrorInfo) {
 	id, err := strconv.Atoi(tmdbID)
 	if err != nil {
-		return nil, logging.LogErrorInfo{Message: "'" + tmdbID + "' isn't a TMDB ID"}
+		return nil, false, logging.LogErrorInfo{Message: "'" + tmdbID + "' isn't a TMDB ID"}
 	}
 	family := "movies"
 	if itemType == "show" {
@@ -93,10 +126,10 @@ func GetStandaloneAssets(ctx context.Context, itemType, tmdbID string, onlySeaso
 	var title apiTitleAssets
 	status, Err := getAPI(ctx, "/"+family+"/"+tmdbID+"/assets", &title, nil)
 	if status == http.StatusNotFound {
-		return assets, logging.LogErrorInfo{}
+		return assets, false, logging.LogErrorInfo{}
 	}
 	if Err.Message != "" {
-		return nil, Err
+		return nil, false, Err
 	}
 	for _, slot := range []struct {
 		assets    []apiAsset
@@ -108,13 +141,15 @@ func GetStandaloneAssets(ctx context.Context, itemType, tmdbID string, onlySeaso
 			}
 		}
 	}
-	if itemType != "show" {
-		return assets, logging.LogErrorInfo{}
-	}
+	return assets, true, logging.LogErrorInfo{}
+}
 
+// seasonStandaloneAssets is the standalone images of a show's seasons and episodes, with the seasons that failed
+func seasonStandaloneAssets(ctx context.Context, tmdbID string, onlySeasons map[int]bool) (assets []models.StandaloneAsset, missing MissingStandaloneAssets) {
+	id, _ := strconv.Atoi(tmdbID)
 	var show apiShowSeasons
 	if _, Err := getAPI(ctx, "/shows/"+tmdbID, &show, nil); Err.Message != "" {
-		return nil, Err
+		return nil, MissingStandaloneAssets{Err: Err}
 	}
 	seasons := show.Seasons[:0:0]
 	for _, season := range show.Seasons {
@@ -165,11 +200,15 @@ func GetStandaloneAssets(ctx context.Context, itemType, tmdbID string, onlySeaso
 	})
 	for i := range seasons {
 		if errs[i].Message != "" {
-			return nil, errs[i]
+			missing.Seasons = append(missing.Seasons, seasons[i].SeasonNumber)
+			if missing.Err.Message == "" {
+				missing.Err = errs[i]
+			}
+			continue
 		}
 		assets = append(assets, bySeason[i]...)
 	}
-	return assets, logging.LogErrorInfo{}
+	return assets, missing
 }
 
 // GetAsset is a standalone image's latest details on MediUX. found is false when MediUX no longer has it,

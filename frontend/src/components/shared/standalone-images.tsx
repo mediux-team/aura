@@ -1,8 +1,8 @@
-import { formatImageTypeLabel } from "@/helper/format-image-type";
+import { formatImageTypeLabel, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
 import { GetItemStandaloneAssets } from "@/services/mediux/get-item-standalone";
-import { Check, Clock, Download, TriangleAlert, User } from "lucide-react";
+import { Check, Clock, Download, RotateCw, TriangleAlert, User } from "lucide-react";
 import { toast } from "sonner";
 
 import { useEffect, useMemo, useState } from "react";
@@ -76,6 +76,17 @@ const imageLabel = (image: StandaloneAsset) =>
     episode_number: image.episode_number,
   });
 
+// How many failed seasons are named before only their number is shown
+const MAX_NAMED_SEASONS = 3;
+
+// What to say when some season images couldn't be loaded
+const missingSeasonsText = (seasons: number[]) => {
+  if (seasons.length === 0) return "Couldn't load the season images.";
+  if (seasons.length > MAX_NAMED_SEASONS) return `Couldn't load the images for ${seasons.length} seasons.`;
+  const names = seasons.map((season) => (season === 0 ? "the Specials" : `Season ${season}`));
+  return `Couldn't load the images for ${joinNames(names)}.`;
+};
+
 // The images MediUX has for a movie or show that aren't in a set, by creator. Each one is saved for its own spot.
 export function StandaloneImages({
   mediaItem,
@@ -90,13 +101,25 @@ export function StandaloneImages({
   const [saved, setSaved] = useState<SavedAsset[]>([]);
   const [queued, setQueued] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<StandaloneAsset[] | null>(null);
+  // What couldn't be loaded, empty when everything was
+  const [problem, setProblem] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!mediaItem.tmdb_id) return;
     let cancelled = false;
     void GetItemStandaloneAssets(mediaItem.tmdb_id, mediaItem.type, mediaItem.library_title, mediaItem.edition).then(
       (resp) => {
-        if (cancelled || resp.status === "error" || !resp.data) return;
+        if (cancelled) return;
+        setRetrying(false);
+        if (resp.status === "error" || !resp.data) {
+          setProblem(`Couldn't load the standalone images. ${resp.error?.message ?? ""}`.trim());
+          // A failed retry keeps the images already shown
+          if (attempt === 0) onLoaded?.(0, []);
+          return;
+        }
+        setProblem(resp.data.incomplete ? missingSeasonsText(resp.data.failed_seasons ?? []) : "");
         setAssets(resp.data.assets ?? []);
         setSaved(resp.data.saved ?? []);
         const loaded = resp.data.assets ?? [];
@@ -106,7 +129,7 @@ export function StandaloneImages({
     return () => {
       cancelled = true;
     };
-  }, [mediaItem.tmdb_id, mediaItem.type, mediaItem.library_title, mediaItem.edition, onLoaded]);
+  }, [mediaItem.tmdb_id, mediaItem.type, mediaItem.library_title, mediaItem.edition, onLoaded, attempt]);
 
   // The seasons and episodes the item has, others are dimmed
   const onServer = useMemo(() => {
@@ -138,7 +161,7 @@ export function StandaloneImages({
 
   const savedBySpot = useMemo(() => new Map(saved.map((asset) => [imageSpot(asset), asset])), [saved]);
 
-  if (groups.length === 0) return null;
+  if (groups.length === 0 && !problem) return null;
 
   return (
     <section className="mt-8" aria-label="Standalone images">
@@ -152,6 +175,29 @@ export function StandaloneImages({
           </p>
         </PopoverHelp>
       </div>
+
+      {problem && (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-yellow-500/10 px-3 py-2 text-sm"
+        >
+          <TriangleAlert className="h-4 w-4 shrink-0 text-yellow-500" />
+          <p className="min-w-0 flex-1">{problem}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 cursor-pointer"
+            disabled={retrying}
+            onClick={() => {
+              setRetrying(true);
+              setAttempt((prev) => prev + 1);
+            }}
+          >
+            <RotateCw className={cn("h-3.5 w-3.5", retrying && "animate-spin")} />
+            Try again
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4">
         {groups.map(({ creator, images }) => (

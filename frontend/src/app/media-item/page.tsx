@@ -1053,6 +1053,7 @@ const MediaItemPage = () => {
           {/* Images that aren't in a set, after the sets */}
           {!isLoading && !hasError && !withoutTMDB && mediaItem.tmdb_id && (
             <StandaloneImages
+              key={`${mediaItem.library_title}|${mediaItem.tmdb_id}|${mediaItem.edition ?? ""}`}
               mediaItem={mediaItem}
               onLoaded={handleStandaloneLoaded}
               hiddenCreators={hiddenStandaloneCreators}
