@@ -83,6 +83,7 @@ export interface HomeActivity {
 // Many downloads from one source close together, like the images Collections to Create downloads
 export interface HomeActivityGroup {
   count: number; // Downloads in it
+  items?: number; // The different movies, shows and collections in it
   entries: HomeActivity[]; // The newest of them, newest first
 }
 

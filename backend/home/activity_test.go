@@ -38,7 +38,7 @@ func TestGroupActivity(t *testing.T) {
 		t.Errorf("Naruto = %+v", rows[1].Activity)
 	}
 	group := rows[2]
-	if group.Group == nil || group.Group.Count != 30 || len(group.Group.Entries) != 30 || group.Images != 60 ||
+	if group.Group == nil || group.Group.Count != 30 || group.Group.Items != 30 || len(group.Group.Entries) != 30 || group.Images != 60 ||
 		group.Source != models.SourceFavoriteCreatorsNewCollection || group.Type != "collection" || group.LibraryTitle != "Movies" {
 		t.Errorf("burst = %+v, group %+v", group.Activity, group.Group)
 	}
@@ -50,6 +50,17 @@ func TestGroupActivity(t *testing.T) {
 	window := append(events[:3:3], event(2*time.Minute, "Dune Collection", "5", models.SourceDownloadWindow, 1))
 	if rows := groupActivity(window, 12); len(rows) != 1 || rows[0].Group == nil || rows[0].Group.Count != 3 || rows[0].Images != 4 {
 		t.Errorf("Download Window rows = %d, want one burst of 3", len(rows))
+	}
+
+	// Several downloads of one item count it once
+	same := []models.DownloadEvent{
+		event(0, "Dune Collection", "1", models.SourceDownloadWindow, 1),
+		event(time.Minute, "Dune Collection", "2", models.SourceDownloadWindow, 1),
+		event(2*time.Minute, "Dune Collection", "3", models.SourceDownloadWindow, 1),
+		event(3*time.Minute, "Alien Collection", "4", models.SourceDownloadWindow, 1),
+	}
+	if rows := groupActivity(same, 12); len(rows) != 1 || rows[0].Group == nil || rows[0].Group.Count != 4 || rows[0].Group.Items != 2 {
+		t.Errorf("rows = %+v, want one burst of 4 downloads for 2 collections", rows)
 	}
 
 	// The limit counts a burst as one row

@@ -1232,6 +1232,9 @@ definitions:
         items:
           $ref: '#/definitions/home.Activity'
         type: array
+      items:
+        description: The different movies, shows and collections in it
+        type: integer
     type: object
   home.AutoDownload:
     properties:

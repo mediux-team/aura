@@ -338,6 +338,7 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
   const [open, setOpen] = useState(false);
   const group = entry.group!;
   const more = group.count - group.entries.length;
+  const items = group.items ?? group.count; // Data the browser kept from an older version has no items
 
   return (
     <li className="py-2.5">
@@ -351,7 +352,7 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
             )}
           </div>
           <div className="truncate text-xs text-muted-foreground">
-            {KIND_LABELS[entry.kind] ?? entry.kind} sets for {counted(group.count, GROUP_NOUNS[entry.type] ?? "item")}
+            {KIND_LABELS[entry.kind] ?? entry.kind} sets for {counted(items, GROUP_NOUNS[entry.type] ?? "item")}
           </div>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <span title={formatDateAndTime(entry.created_at)}>{formatTimeAgo(entry.created_at)}</span>

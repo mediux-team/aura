@@ -22,6 +22,7 @@ const (
 // ActivityGroup is many downloads from one source close together, like the images Collections to Create downloads
 type ActivityGroup struct {
 	Count   int        `json:"count"`   // Downloads in it
+	Items   int        `json:"items"`   // The different movies, shows and collections in it
 	Entries []Activity `json:"entries"` // The newest of them, newest first
 }
 
@@ -79,6 +80,7 @@ type groupedEntry struct {
 // groupEntries is a burst's downloads, before their items are found
 type groupEntries struct {
 	Count   int
+	Items   int
 	Entries []activityEntry
 }
 
@@ -118,7 +120,9 @@ func burst(entries []activityEntry) groupedEntry {
 	row := groupedEntry{activityEntry: activityEntry{Activity: Activity{
 		Type: first.Type, LibraryTitle: first.LibraryTitle, Source: first.Source, Kind: first.Kind, CreatedAt: first.CreatedAt,
 	}}}
+	items := map[string]bool{}
 	for _, entry := range entries {
+		items[itemKey(entry)] = true
 		if entry.Type != row.Type {
 			row.Type = ""
 		}
@@ -135,8 +139,17 @@ func burst(entries []activityEntry) groupedEntry {
 	if len(shown) > groupEntriesShown {
 		shown = shown[:groupEntriesShown]
 	}
-	row.Group = &groupEntries{Count: len(entries), Entries: shown}
+	row.Group = &groupEntries{Count: len(entries), Items: len(items), Entries: shown}
 	return row
+}
+
+// itemKey is the same for every download of one item in a library, whatever its edition
+func itemKey(entry activityEntry) string {
+	id := entry.tmdbID
+	if id == "" {
+		id = entry.Title
+	}
+	return entry.Type + "|" + entry.LibraryTitle + "|" + id
 }
 
 // withItem finds the row's item or collection, and each of its burst's
@@ -145,7 +158,7 @@ func withItem(row *groupedEntry, saved []database.SavedCollection) {
 		findItem(&row.activityEntry, saved)
 		return
 	}
-	group := &ActivityGroup{Count: row.Group.Count, Entries: make([]Activity, len(row.Group.Entries))}
+	group := &ActivityGroup{Count: row.Group.Count, Items: row.Group.Items, Entries: make([]Activity, len(row.Group.Entries))}
 	for i := range row.Group.Entries {
 		entry := row.Group.Entries[i]
 		findItem(&entry, saved)

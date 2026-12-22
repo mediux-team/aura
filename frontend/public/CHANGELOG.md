@@ -22,6 +22,7 @@
 ### Fixed
 
 - Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
+- A group of downloads in Recent Activity now counts each movie, show or collection once. Four downloads for one show said "4 shows" before.
 - The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
 - View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
 

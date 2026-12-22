@@ -9797,6 +9797,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/home.Activity"
                     }
+                },
+                "items": {
+                    "description": "The different movies, shows and collections in it",
+                    "type": "integer"
                 }
             }
         },
