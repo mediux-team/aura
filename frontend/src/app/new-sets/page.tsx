@@ -14,6 +14,7 @@ import {
   FilterSection,
   SegmentedControl,
 } from "@/components/shared/filter-panel";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -228,6 +229,21 @@ function NewSetsPage() {
 
   return (
     <div className="flex w-full flex-col items-center px-4 pt-4 pb-8 sm:px-10">
+      <div className="mb-4 w-full">
+        <h1 className="text-2xl font-semibold">{scope === "all" ? "New Sets on MediUX" : "New Sets for Your Items"}</h1>
+        <p className="text-sm text-muted-foreground">
+          {scope === "all" ? (
+            <>
+              Sets recently added or updated on <MediuxLink />, including titles you don&apos;t have.
+            </>
+          ) : (
+            <>
+              Sets recently added or updated on <MediuxLink /> for movies and shows on your media server.
+            </>
+          )}
+        </p>
+      </div>
+
       {/* Every set, or the sets for your items */}
       <SegmentedControl
         ariaLabel="New Sets"
