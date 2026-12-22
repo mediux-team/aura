@@ -1,6 +1,7 @@
 package home
 
 import (
+	"aura/database"
 	"aura/models"
 	"fmt"
 	"testing"
@@ -54,5 +55,32 @@ func TestGroupActivity(t *testing.T) {
 	// The limit counts a burst as one row
 	if rows := groupActivity(events, 3); len(rows) != 3 || rows[2].Group == nil {
 		t.Errorf("limited rows = %d", len(rows))
+	}
+}
+
+func TestSavedPoster(t *testing.T) {
+	saved := []database.SavedCollection{
+		{LibraryTitle: "Movies", CollectionTMDB_ID: "726871", CollectionTitle: "Dune Collection", ImageType: "collection_poster", ImageID: "movies"},
+		{LibraryTitle: "4K Movies", CollectionTMDB_ID: "726871", CollectionTitle: "Dune Collection", ImageType: "collection_backdrop", ImageID: "backdrop"},
+		{LibraryTitle: "4K Movies", CollectionTMDB_ID: "726871", CollectionTitle: "Dune Collection", ImageType: "collection_poster", ImageID: "poster"},
+	}
+	tests := []struct {
+		name, library, tmdbID, title string
+		want                         string
+	}{
+		{"by TMDB ID", "4K Movies", "726871", "Dune", "poster"},
+		{"by title", "4K Movies", "", "dune collection", "poster"},
+		{"another collection", "4K Movies", "8091", "Alien Collection", ""},
+		{"another library", "Series", "726871", "Dune Collection", ""},
+	}
+	for _, tt := range tests {
+		entry := &activityEntry{Activity: Activity{LibraryTitle: tt.library, Title: tt.title}, tmdbID: tt.tmdbID}
+		got := ""
+		if poster := savedPoster(saved, entry); poster != nil {
+			got = poster.ID
+		}
+		if got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
 	}
 }

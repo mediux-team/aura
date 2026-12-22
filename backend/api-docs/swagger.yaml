@@ -1190,6 +1190,11 @@ definitions:
         - $ref: '#/definitions/home.ActivityGroup'
         description: A burst of downloads from one source, the row's numbers are its
           totals
+      image:
+        allOf:
+        - $ref: '#/definitions/models.ImageFile'
+        description: The saved poster, for a collection that isn't on the main media
+          server
       images:
         type: integer
       images_failed:

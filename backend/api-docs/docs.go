@@ -9733,6 +9733,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "image": {
+                    "description": "The saved poster, for a collection that isn't on the main media server",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ImageFile"
+                        }
+                    ]
+                },
                 "images": {
                     "type": "integer"
                 },

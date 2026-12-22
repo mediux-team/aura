@@ -64,6 +64,7 @@ export interface HomeAutoDownload {
 export interface HomeActivity {
   item?: LibraryItem; // The item on the main media server, when it's found
   collection?: CollectionItem; // The collection, for a collection's own images
+  image?: ImageFile; // The saved poster, for a collection that isn't on the main media server
   title: string;
   type: string;
   library_title: string;

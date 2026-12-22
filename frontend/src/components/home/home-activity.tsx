@@ -194,6 +194,59 @@ export function AutoDownloadCard({ autoDownload, onRan }: { autoDownload: HomeAu
   );
 }
 
+// The poster of a download's item or collection, nothing when it has none
+function EntryPoster({ entry }: { entry: HomeActivityEntry }) {
+  const props = { frame: false, className: "w-full" };
+  if (entry.item) return <AssetImage image={entry.item as MediaItem} imageType="item" {...props} />;
+  if (entry.collection) return <AssetImage image={entry.collection} imageType="collection" {...props} />;
+  if (entry.image) return <AssetImage image={entry.image} imageType="mediux" {...props} />;
+  return null;
+}
+
+const hasPoster = (entry: HomeActivityEntry) => !!(entry.item || entry.collection || entry.image);
+
+// Shown when there is no poster
+const NoPoster = () => (
+  <div className="flex aspect-[2/3] w-10 shrink-0 items-center justify-center rounded-md bg-secondary/40 text-muted-foreground sm:w-12">
+    <Layers className="h-4 w-4" />
+  </div>
+);
+
+// How many of a group's posters are stacked
+const STACKED_POSTERS = 3;
+
+// A group's newest posters on top of each other, the newest in front, in the space of one poster
+function PosterStack({ entries }: { entries: HomeActivityEntry[] }) {
+  // Each item once
+  const posters = [
+    ...new Map(
+      entries.filter(hasPoster).map((entry) => [`${entry.type}|${entry.library_title}|${entry.title}`, entry])
+    ).values(),
+  ].slice(0, STACKED_POSTERS);
+  if (posters.length === 0) return <NoPoster />;
+
+  // How far each poster sits from the one in front of it, in percent
+  const step = posters.length > 1 ? 24 / (posters.length - 1) : 0;
+  return (
+    <div className="relative aspect-[2/3] w-10 shrink-0 sm:w-12">
+      {posters.map((entry, index) => (
+        <div
+          key={`${entry.library_title}|${entry.title}`}
+          className="absolute overflow-hidden rounded-md bg-secondary ring-1 ring-background"
+          style={{
+            width: posters.length > 1 ? "76%" : "100%",
+            left: `${index * step}%`,
+            bottom: `${index * step}%`,
+            zIndex: posters.length - index,
+          }}
+        >
+          <EntryPoster entry={entry} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // One download, with its item's poster
 function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
   const { setMediaItem } = useMediaStore();
@@ -203,18 +256,12 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
   const href = item ? "/media-item/" : collection ? "/collection-item/" : undefined;
   const details = [item?.year ? String(item.year) : "", entry.library_title].filter(Boolean).join(" · ");
 
-  const poster = (
+  const poster = hasPoster(entry) ? (
     <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 sm:w-12">
-      {item ? (
-        <AssetImage image={item as MediaItem} imageType="item" frame={false} className="w-full" />
-      ) : collection ? (
-        <AssetImage image={collection} imageType="collection" frame={false} className="w-full" />
-      ) : (
-        <div className="flex aspect-[2/3] items-center justify-center text-muted-foreground">
-          <Layers className="h-4 w-4" />
-        </div>
-      )}
+      <EntryPoster entry={entry} />
     </div>
+  ) : (
+    <NoPoster />
   );
 
   const title = <span className="min-w-0 truncate font-medium">{entry.title}</span>;
@@ -295,9 +342,7 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
   return (
     <li className="py-2.5">
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left">
-        <div className="flex aspect-[2/3] w-10 shrink-0 items-center justify-center rounded-md bg-secondary/40 text-muted-foreground sm:w-12">
-          <Layers className="h-4 w-4" />
-        </div>
+        <PosterStack entries={group.entries} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="min-w-0 truncate font-medium">{sourceLabel(entry.source)}</span>

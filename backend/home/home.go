@@ -57,6 +57,7 @@ type AutoDownloadItem struct {
 type Activity struct {
 	Item         *library.Item          `json:"item,omitempty"`       // The item on the main media server, when it's found
 	Collection   *models.CollectionItem `json:"collection,omitempty"` // The collection, for a collection's own images
+	Image        *models.ImageFile      `json:"image,omitempty"`      // The saved poster, for a collection that isn't on the main media server
 	Title        string                 `json:"title"`
 	Type         string                 `json:"type"`
 	LibraryTitle string                 `json:"library_title"`
@@ -92,7 +93,7 @@ func Get(ctx context.Context) (home Home, Err logging.LogErrorInfo) {
 		return home, Err
 	}
 
-	if home.Activity, Err = activity(ctx); Err.Message != "" {
+	if home.Activity, Err = activity(ctx, collections); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return home, Err
 	}

@@ -17,6 +17,7 @@
 - Standalone images now say when they replace an image from one of your saved sets, on the Media Item page and in the download window.
 - The lists of creators you follow and hide moved from the MediUX settings to User Preferences.
 - The Sort & Filter button is now on the left on Media Items, Collections and creator pages, like on the other pages.
+- Recent Activity on the Dashboard now shows up to three stacked posters for a group of downloads. A collection that isn't on your main server shows its saved poster.
 
 ### Fixed
 

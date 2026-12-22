@@ -7,6 +7,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"strings"
 	"time"
 )
 
@@ -32,15 +33,15 @@ type activityEntry struct {
 }
 
 // activity is the newest downloads, with their items. A set's images downloaded one at a time are one row,
-// and a burst from one source is one row.
-func activity(ctx context.Context) ([]Activity, logging.LogErrorInfo) {
+// and a burst from one source is one row. A collection that isn't on the main media server gets its saved poster.
+func activity(ctx context.Context, saved []database.SavedCollection) ([]Activity, logging.LogErrorInfo) {
 	events, Err := database.GetRecentDownloadEvents(ctx, activityEvents)
 	if Err.Message != "" {
 		return nil, Err
 	}
 	rows := groupActivity(events, activityLimit)
 	for i := range rows {
-		withItem(&rows[i])
+		withItem(&rows[i], saved)
 	}
 	result := make([]Activity, len(rows))
 	for i, row := range rows {
@@ -139,28 +140,43 @@ func burst(entries []activityEntry) groupedEntry {
 }
 
 // withItem finds the row's item or collection, and each of its burst's
-func withItem(row *groupedEntry) {
+func withItem(row *groupedEntry, saved []database.SavedCollection) {
 	if row.Group == nil {
-		findItem(&row.activityEntry, row.tmdbID, row.edition)
+		findItem(&row.activityEntry, saved)
 		return
 	}
 	group := &ActivityGroup{Count: row.Group.Count, Entries: make([]Activity, len(row.Group.Entries))}
 	for i := range row.Group.Entries {
 		entry := row.Group.Entries[i]
-		findItem(&entry, entry.tmdbID, entry.edition)
+		findItem(&entry, saved)
 		group.Entries[i] = entry.Activity
 	}
 	row.Activity.Group = group
 }
 
-// findItem finds the download's item on the main media server, or its collection
-func findItem(entry *activityEntry, tmdbID, edition string) {
+// findItem finds the download's item on the main media server, or its collection, else the collection's saved poster
+func findItem(entry *activityEntry, saved []database.SavedCollection) {
 	if entry.Type == "collection" {
-		if collection, found := cache.CollectionsStore.FindLibraryCollection(entry.LibraryTitle, "", tmdbID, entry.Title); found {
+		if collection, found := cache.CollectionsStore.FindLibraryCollection(entry.LibraryTitle, "", entry.tmdbID, entry.Title); found {
 			entry.Collection = &collection
+		} else {
+			entry.Image = savedPoster(saved, entry)
 		}
-	} else if item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(entry.LibraryTitle, tmdbID, edition); found {
+	} else if item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(entry.LibraryTitle, entry.tmdbID, entry.edition); found {
 		libraryItem := library.ItemOf(item)
 		entry.Item = &libraryItem
 	}
+}
+
+// savedPoster is the collection's saved poster on MediUX, nil without one
+func savedPoster(saved []database.SavedCollection, entry *activityEntry) *models.ImageFile {
+	for _, c := range saved {
+		if c.ImageType != "collection_poster" || c.ImageID == "" || c.LibraryTitle != entry.LibraryTitle {
+			continue
+		}
+		if (entry.tmdbID != "" && c.CollectionTMDB_ID == entry.tmdbID) || strings.EqualFold(c.CollectionTitle, entry.Title) {
+			return &models.ImageFile{ID: c.ImageID, Type: c.ImageType, Modified: c.LastDownloaded}
+		}
+	}
+	return nil
 }
