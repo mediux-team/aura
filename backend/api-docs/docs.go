@@ -2068,6 +2068,118 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/db/items/bulk": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Run a Bulk Edit action on the main media server's items as one background task: ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on or notify_new_sets_off. ignore_until_new_set ignores an item without sets or standalone images until one is available. Saved items aren't ignored, and only saved items are notified about, the others count as skipped. The task's result is a savedsets.ItemsBulkResult. Follow it with GET /api/events. Only one runs at a time.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Bulk Edit Media Items",
+                "parameters": [
+                    {
+                        "description": "The action and the items",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.itemsBulkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.bulkResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/items/bulk/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Stop the running Media Items Bulk Edit action. Items already done stay changed. The task ends with cancelled true. task is empty when none is running.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Cancel Media Items Bulk Edit",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.bulkResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/watch": {
             "patch": {
                 "security": [
@@ -12523,6 +12635,21 @@ const docTemplate = `{
                 },
                 "tmdb_id": {
                     "type": "string"
+                }
+            }
+        },
+        "routes_db.itemsBulkRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on or notify_new_sets_off",
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/savedsets.Item"
+                    }
                 }
             }
         },

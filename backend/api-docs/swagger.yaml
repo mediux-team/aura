@@ -3262,6 +3262,17 @@ definitions:
       tmdb_id:
         type: string
     type: object
+  routes_db.itemsBulkRequest:
+    properties:
+      action:
+        description: ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on
+          or notify_new_sets_off
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/savedsets.Item'
+        type: array
+    type: object
   routes_db.savedAssetsRequest:
     properties:
       auto_download:
@@ -5753,6 +5764,77 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Stop Ignoring Item In Database
+      tags:
+      - Database
+  /api/db/items/bulk:
+    post:
+      consumes:
+      - application/json
+      description: 'Run a Bulk Edit action on the main media server''s items as one
+        background task: ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on
+        or notify_new_sets_off. ignore_until_new_set ignores an item without sets
+        or standalone images until one is available. Saved items aren''t ignored,
+        and only saved items are notified about, the others count as skipped. The
+        task''s result is a savedsets.ItemsBulkResult. Follow it with GET /api/events.
+        Only one runs at a time.'
+      parameters:
+      - description: The action and the items
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.itemsBulkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.bulkResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Bulk Edit Media Items
+      tags:
+      - Database
+  /api/db/items/bulk/cancel:
+    post:
+      description: Stop the running Media Items Bulk Edit action. Items already done
+        stay changed. The task ends with cancelled true. task is empty when none is
+        running.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.bulkResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Cancel Media Items Bulk Edit
       tags:
       - Database
   /api/db/watch:

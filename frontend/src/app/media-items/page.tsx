@@ -1,4 +1,6 @@
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import { BulkEditMediaItems } from "@/services/database/bulk";
+import type { BulkEditItem, MediaItemsBulkAction, MediaItemsBulkResult } from "@/services/database/bulk";
 import {
   GetLibraryItems,
   type LibraryItemsQuery,
@@ -7,8 +9,10 @@ import {
   homeLibraryQuery,
   subscribeToLibraryProgress,
 } from "@/services/mediaserver/library-items";
+import { Bell, BellOff, Eye, EyeClosedIcon, EyeOffIcon } from "lucide-react";
+import { toast } from "sonner";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -19,17 +23,58 @@ import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-ca
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useTask } from "@/lib/stores/global-store-tasks";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 
 import type { LibrarySection, MediaItem } from "@/types/media-and-posters/media-item-and-library";
+import type { BackgroundTask } from "@/types/tasks";
 
 // The toast showing a library refresh
 const REFRESH_TOAST_ID = "library-refresh";
+
+// The Bulk Edit actions, grouped like the Saved Items ones
+const BULK_ACTION_GROUPS: {
+  group: string;
+  actions: { value: MediaItemsBulkAction; label: string; icon: typeof Bell }[];
+}[] = [
+  {
+    group: "Ignore",
+    actions: [
+      { value: "ignore_always", label: "Always Ignore", icon: EyeOffIcon },
+      { value: "ignore_until_new_set", label: "Ignore Until New Set is Available", icon: EyeClosedIcon },
+      { value: "stop_ignoring", label: "Remove Ignore Status", icon: Eye },
+    ],
+  },
+  {
+    group: "Notifications",
+    actions: [
+      { value: "notify_new_sets_on", label: "Notify on New Sets", icon: Bell },
+      { value: "notify_new_sets_off", label: "Stop Notifying on New Sets", icon: BellOff },
+    ],
+  },
+];
+
+const keyOf = (item: BulkEditItem) => `${item.library_title}|${item.tmdb_id}|${item.edition}`;
 
 // The Media Items page, filtered, searched, sorted and paged by aura
 export default function MediaItemsPage() {
@@ -147,6 +192,53 @@ export default function MediaItemsPage() {
     if (response.data) setProgress(response.data);
   };
 
+  // Bulk Edit picks items to change at once, picks on other pages are kept. Items without a TMDB ID can't be changed.
+  const [bulkEditOn, setBulkEditOn] = useState(false);
+  const bulkEditMode = bulkEditOn && !filterWithoutTMDB;
+  const [selected, setSelected] = useState<Map<string, BulkEditItem>>(new Map());
+  const [bulkAction, setBulkAction] = useState<MediaItemsBulkAction | "">("");
+  const toggleBulkEdit = () => {
+    setSelected(new Map());
+    setBulkAction("");
+    setBulkEditOn(!bulkEditMode);
+  };
+  const pageItems: BulkEditItem[] = (data?.items ?? []).map((item) => ({
+    tmdb_id: item.tmdb_id,
+    library_title: item.library_title,
+    edition: item.edition ?? "",
+  }));
+  const selectItems = (items: BulkEditItem[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Map(prev);
+      for (const item of items) {
+        if (on) next.set(keyOf(item), item);
+        else next.delete(keyOf(item));
+      }
+      return next;
+    });
+
+  // The Bulk Edit action running on the server. Once it finishes, the items are loaded again.
+  const [bulkTaskID, setBulkTaskID] = useState<string | null>(null);
+  const bulkTask = useTask(bulkTaskID) as BackgroundTask<MediaItemsBulkResult> | undefined;
+  useEffect(() => {
+    if (!bulkTask || bulkTask.running) return;
+    if (!bulkTask.cancelled && !bulkTask.error && bulkTask.failed === 0) setSelected(new Map());
+    setBulkTaskID(null);
+    void load(queryRef.current);
+  }, [bulkTask, load]);
+  const runBulkAction = async () => {
+    if (!bulkAction) return;
+    const response = await BulkEditMediaItems(bulkAction, [...selected.values()]);
+    if (response.status === "error" || !response.data) {
+      toast.error(response.error?.message || "Could not start the Bulk Edit action");
+      return;
+    }
+    setBulkTaskID(response.data.task.id);
+  };
+  const BulkActionIcon = BULK_ACTION_GROUPS.flatMap((group) => group.actions).find(
+    (action) => action.value === bulkAction
+  )?.icon;
+
   // Leaving the page takes the toast away, as it stops being updated
   useEffect(() => () => dismissRefreshToast(REFRESH_TOAST_ID), []);
 
@@ -176,7 +268,7 @@ export default function MediaItemsPage() {
         {error && data && <ErrorMessage error={error} />}
 
         {/* Filter & Sort Controls */}
-        <div className="w-full flex flex-col items-center justify-center gap-2 mb-4 mt-4">
+        <div className="relative w-full flex flex-col items-center justify-center gap-2 mb-4 mt-4">
           <FilterHome
             librarySections={librarySections}
             filteredLibraries={filteredLibraries}
@@ -208,7 +300,34 @@ export default function MediaItemsPage() {
             finishedAt={timing.finishedAt}
             urlMatch="/api/mediaserver/library/items"
           />
+          {/* Bulk Edit, hidden when there's nothing to pick */}
+          {!filterWithoutTMDB && (bulkEditMode || pageItems.length > 0) && (
+            <Button
+              variant={bulkEditMode ? "destructive" : "secondary"}
+              onClick={toggleBulkEdit}
+              className={cn(
+                "flex cursor-pointer items-center gap-1 text-xs sm:absolute sm:right-0 sm:top-0 sm:text-sm",
+                bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+              )}
+            >
+              {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+            </Button>
+          )}
         </div>
+
+        {bulkEditMode && pageItems.length > 0 && (
+          <div className="mb-4 flex items-center">
+            <Checkbox
+              id="select-all-items"
+              className="mr-2"
+              checked={pageItems.every((item) => selected.has(keyOf(item)))}
+              onCheckedChange={(checked) => selectItems(pageItems, checked === true)}
+            />
+            <Label htmlFor="select-all-items" className="ml-1">
+              Select All on Page
+            </Label>
+          </div>
+        )}
 
         {!data ? (
           <HomeMediaItemCardSkeletonGrid />
@@ -235,6 +354,12 @@ export default function MediaItemsPage() {
                     key={`${item.library_title}-${item.rating_key}`}
                     item={item as MediaItem}
                     priority={index < 6}
+                    selected={bulkEditMode && selected.has(keyOf(pageItems[index]))}
+                    onSelect={
+                      bulkEditMode
+                        ? () => selectItems([pageItems[index]], !selected.has(keyOf(pageItems[index])))
+                        : undefined
+                    }
                   />
                 ))
               )}
@@ -254,6 +379,49 @@ export default function MediaItemsPage() {
 
         {/* Refresh Button */}
         <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
+
+        {/* Bulk Edit: the action for the picked items */}
+        {bulkEditMode && (
+          <div className="pointer-events-none sticky bottom-4 z-101 mt-2 flex w-full justify-center">
+            <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full border bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur-md">
+              <Badge variant="secondary" className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums">
+                {selected.size} selected
+              </Badge>
+              <Separator orientation="vertical" className="h-5" />
+              <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as MediaItemsBulkAction)}>
+                <SelectTrigger className="h-8 w-auto min-w-0 shrink rounded-full border-0 text-xs sm:min-w-[150px] [&>span]:truncate shadow-none focus-visible:ring-1">
+                  <SelectValue placeholder="Choose an action" />
+                </SelectTrigger>
+                <SelectContent className="z-102">
+                  {BULK_ACTION_GROUPS.map((group, index) => (
+                    <React.Fragment key={group.group}>
+                      {index > 0 && <SelectSeparator />}
+                      <SelectGroup>
+                        <SelectLabel>{group.group}</SelectLabel>
+                        {group.actions.map((action) => (
+                          <SelectItem key={action.value} value={action.value}>
+                            {action.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </React.Fragment>
+                  ))}
+                </SelectContent>
+              </Select>
+              {BulkActionIcon && (
+                <Button
+                  size="icon"
+                  aria-label="Run the action"
+                  className="h-8 w-8 shrink-0 cursor-pointer rounded-full"
+                  disabled={selected.size === 0 || !!bulkTaskID}
+                  onClick={() => void runBulkAction()}
+                >
+                  <BulkActionIcon className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -56,3 +56,44 @@ export const BulkEditSavedSets = async (
     return ReturnErrorMessage<{ task: BackgroundTask<BulkEditResult> }>(error);
   }
 };
+
+// The Bulk Edit actions for the Media Items page
+export type MediaItemsBulkAction =
+  "ignore_always" | "ignore_until_new_set" | "stop_ignoring" | "notify_new_sets_on" | "notify_new_sets_off";
+
+// What a Media Items Bulk Edit action did
+export interface MediaItemsBulkResult {
+  action: MediaItemsBulkAction;
+  done: number; // Items the action was done for
+  skipped: number; // Saved items when ignoring, items that aren't saved when notifying
+}
+
+const mediaItemsRequest = async (
+  what: string,
+  path: string,
+  body?: unknown
+): Promise<APIResponse<{ task: BackgroundTask<MediaItemsBulkResult> }>> => {
+  try {
+    const response = await apiClient.post<APIResponse<{ task: BackgroundTask<MediaItemsBulkResult> }>>(path, body);
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || `Unknown error: ${what}`);
+    }
+    return response.data;
+  } catch (error) {
+    log(
+      "ERROR",
+      "API - DB",
+      "Bulk Edit",
+      `Failed to ${what}: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+    return ReturnErrorMessage<{ task: BackgroundTask<MediaItemsBulkResult> }>(error);
+  }
+};
+
+// Runs a Bulk Edit action on the media items as one background task, followed with the tasks stream
+export const BulkEditMediaItems = (action: MediaItemsBulkAction, items: BulkEditItem[]) =>
+  mediaItemsRequest("start the Media Items Bulk Edit action", `/db/items/bulk`, { action, items });
+
+// Stops the running Media Items Bulk Edit action, the items already done stay changed
+export const CancelBulkEditMediaItems = () =>
+  mediaItemsRequest("cancel the Media Items Bulk Edit action", `/db/items/bulk/cancel`);

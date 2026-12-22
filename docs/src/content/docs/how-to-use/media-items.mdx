@@ -42,6 +42,22 @@ Click the arrow to switch between ascending and descending.
 
 **Reset to defaults** puts the sort and filters back to how they started. Clicking **Media Items** in the navbar while you're on the page clears the search and filters.
 
+## Bulk Edit
+
+**Bulk Edit** changes several items at once. Click the cards to select them, or use **Select All on Page**. Your selection is kept when you change pages. Then choose an action at the bottom of the page and click the button next to it:
+
+| Action                                | What it does                                                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Always Ignore**                     | Ignores the items until you remove it.                                                                                                                                                |
+| **Ignore Until New Set is Available** | Ignores the items until they have a new set or standalone image. Items without any are ignored until one is available. Items already ignored for now keep waiting for the same thing. |
+| **Remove Ignore Status**              | Stops ignoring the items.                                                                                                                                                             |
+| **Notify on New Sets**                | Notifies you when the items get a new set. Only for items with a saved set.                                                                                                           |
+| **Stop Notifying on New Sets**        | Turns those notifications off.                                                                                                                                                        |
+
+Items with a saved set can't be ignored, so the ignore actions skip them. The action runs in the background, and its notification shows the progress, how many items were skipped, and a **Cancel** button. Items that were already changed stay changed when you cancel.
+
+See [Ignoring Items](/aura/how-to-use/media-item/#ignoring-items) for more about each way to ignore an item.
+
 ## Paging
 
 The page buttons are at the bottom, with how many items there are, like **1–20 of 3,743**. To jump to a page, type its number in the current page's box.

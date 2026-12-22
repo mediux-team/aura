@@ -133,6 +133,8 @@ func AddRoutes(r *chi.Mux) {
 			r.Post("/assets/delete", routes_db.DeleteSavedAssets)
 			r.Post("/force-check", routes_db.AutoDownloadForceCheck)
 			r.Post("/bulk", routes_db.BulkEditSavedSets)
+			r.Post("/items/bulk", routes_db.BulkEditMediaItems)
+			r.Post("/items/bulk/cancel", routes_db.CancelBulkEditMediaItems)
 			r.Get("/creators", routes_db.GetSavedSetCreators)
 			r.Get("/backups", routes_db.GetDatabaseBackups)
 			r.Post("/backups", routes_db.CreateDatabaseBackup)

@@ -1,3 +1,5 @@
+import { CancelBulkEditMediaItems } from "@/services/database/bulk";
+import type { MediaItemsBulkResult } from "@/services/database/bulk";
 import { CancelCollectionSuggestionsScan } from "@/services/mediaserver/collection-suggestions";
 import { CancelDuplicateImagesScan } from "@/services/mediaserver/duplicate-images";
 import { subscribeToTasks } from "@/services/tasks";
@@ -13,6 +15,7 @@ import type { BackgroundTask } from "@/types/tasks";
 const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = [
   "saved_sets_bulk",
   "saved_collections_bulk",
+  "media_items_bulk",
   "retry_all_failed",
   "create_collections",
 ];
@@ -24,6 +27,7 @@ const WINDOW_PROGRESS_KINDS: BackgroundTask["kind"][] = ["collection_suggestions
 const CANCEL_TASK: Partial<Record<BackgroundTask["kind"], () => Promise<unknown>>> = {
   collection_suggestions: CancelCollectionSuggestionsScan,
   duplicate_images: CancelDuplicateImagesScan,
+  media_items_bulk: CancelBulkEditMediaItems,
 };
 
 // Keeps a progress toast one size, see globals.css
@@ -103,6 +107,7 @@ const finishedText = (task: BackgroundTask): { title: string; description?: stri
     };
   }
   if (task.kind === "saved_collections_bulk") return collectionsFinishedText(task);
+  if (task.kind === "media_items_bulk") return mediaItemsFinishedText(task);
   return { title: `${task.title} finished` };
 };
 
@@ -129,6 +134,33 @@ const collectionsFinishedText = (task: BackgroundTask): { title: string; descrip
       return { title: `Auto Download is off for ${collections}` };
     case "update_overview":
       return { title: `Updated the overview of ${collections}` };
+  }
+  return { title: `${task.title} finished` };
+};
+
+// A Media Items Bulk Edit says what it did, and which items it isn't for
+const mediaItemsFinishedText = (task: BackgroundTask): { title: string; description?: string } => {
+  const { action, done = 0, skipped = 0 } = (task.result as Partial<MediaItemsBulkResult> | undefined) ?? {};
+  const items = `${done} ${done === 1 ? "item" : "items"}`;
+  const savedSkipped =
+    skipped > 0 ? `Skipped ${skipped} saved ${skipped === 1 ? "item" : "items"}, they can't be ignored` : undefined;
+  switch (action) {
+    case "ignore_always":
+      return { title: `Always ignoring ${items}`, description: savedSkipped };
+    case "ignore_until_new_set":
+      return { title: `Ignoring ${items} until a new set`, description: savedSkipped };
+    case "stop_ignoring":
+      return { title: `Stopped ignoring ${items}` };
+    case "notify_new_sets_on":
+      return {
+        title: `Notifying on new sets for ${items}`,
+        description:
+          skipped > 0
+            ? `Skipped ${skipped} ${skipped === 1 ? "item that isn't" : "items that aren't"} saved`
+            : undefined,
+      };
+    case "notify_new_sets_off":
+      return { title: `Not notifying on new sets for ${items}` };
   }
   return { title: `${task.title} finished` };
 };

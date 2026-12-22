@@ -90,3 +90,61 @@ func BulkEditSavedCollections(w http.ResponseWriter, r *http.Request) {
 	response.Task = task
 	httpx.SendResponse(w, ld, response)
 }
+
+type itemsBulkRequest struct {
+	Action string           `json:"action"` // ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on or notify_new_sets_off
+	Items  []savedsets.Item `json:"items"`
+}
+
+// BulkEditMediaItems godoc
+// @Summary      Bulk Edit Media Items
+// @Description  Run a Bulk Edit action on the main media server's items as one background task: ignore_always, ignore_until_new_set, stop_ignoring, notify_new_sets_on or notify_new_sets_off. ignore_until_new_set ignores an item without sets or standalone images until one is available. Saved items aren't ignored, and only saved items are notified about, the others count as skipped. The task's result is a savedsets.ItemsBulkResult. Follow it with GET /api/events. Only one runs at a time.
+// @Tags         Database
+// @Accept       json
+// @Produce      json
+// @Param        req  body      itemsBulkRequest  true  "The action and the items"
+// @Security     SessionCookie
+// @Security     ApiKeyAuth
+// @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
+// @Success      200  {object}  httpx.JSONResponse{data=bulkResponse}
+// @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
+// @Router       /api/db/items/bulk [post]
+func BulkEditMediaItems(w http.ResponseWriter, r *http.Request) {
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	logAction := ld.AddAction("Bulk Edit Media Items", logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+
+	var req itemsBulkRequest
+	var response bulkResponse
+	if Err := httpx.DecodeRequestBodyToJSON(ctx, r.Body, &req, "Bulk Edit - Decode Request Body"); Err.Message != "" {
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+	task, err := savedsets.StartItemsBulk(req.Action, req.Items)
+	if err != nil {
+		logAction.SetError("Could not start the Bulk Edit action", err.Error(), map[string]any{"action": req.Action, "items": len(req.Items)})
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+	response.Task = task
+	httpx.SendResponse(w, ld, response)
+}
+
+// CancelBulkEditMediaItems godoc
+// @Summary      Cancel Media Items Bulk Edit
+// @Description  Stop the running Media Items Bulk Edit action. Items already done stay changed. The task ends with cancelled true. task is empty when none is running.
+// @Tags         Database
+// @Produce      json
+// @Security     SessionCookie
+// @Security     ApiKeyAuth
+// @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
+// @Success      200  {object}  httpx.JSONResponse{data=bulkResponse}
+// @Router       /api/db/items/bulk/cancel [post]
+func CancelBulkEditMediaItems(w http.ResponseWriter, r *http.Request) {
+	_, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	logAction := ld.AddAction("Cancel Media Items Bulk Edit", logging.LevelInfo)
+	task, cancelled := savedsets.CancelItemsBulk()
+	logAction.AppendResult("cancelled", cancelled)
+	logAction.Complete()
+	httpx.SendResponse(w, ld, bulkResponse{Task: task})
+}

@@ -215,6 +215,14 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Bulk Edit Saved Sets",
 		Section: "DATABASE",
 	},
+	"POST:/api/db/items/bulk": {
+		Label:   "Bulk Edit Media Items",
+		Section: "DATABASE",
+	},
+	"POST:/api/db/items/bulk/cancel": {
+		Label:   "Cancel Media Items Bulk Edit",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/force-check": {
 		Label:   "Force Check Saved Items",
 		Section: "DATABASE",

@@ -4,6 +4,7 @@ export type BackgroundTaskKind =
   | "media_server_sync"
   | "saved_sets_bulk"
   | "saved_collections_bulk"
+  | "media_items_bulk"
   | "refresh_metadata"
   | "silo_plugin_refresh"
   | "retry_all_failed"

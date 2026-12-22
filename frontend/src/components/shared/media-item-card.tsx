@@ -20,6 +20,8 @@ interface HomeMediaItemCardProps {
   item: MediaItem | CollectionItem;
   priority?: boolean; // Load the poster right away, for the cards at the top of the page
   saved?: boolean; // A collection with saved images
+  onSelect?: () => void; // Set in Bulk Edit, a click selects the card instead of opening it
+  selected?: boolean;
 }
 
 function isMediaItem(item: MediaItem | CollectionItem): item is MediaItem {
@@ -53,7 +55,13 @@ const statusBadge = (item: MediaItem | CollectionItem, saved: boolean) => {
   return null;
 };
 
-const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = false, saved = false }) => {
+const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({
+  item,
+  priority = false,
+  saved = false,
+  onSelect,
+  selected = false,
+}) => {
   const { setMediaItem } = useMediaStore();
   const { setCollectionItem } = useCollectionStore();
 
@@ -70,14 +78,37 @@ const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = 
         ]
   ).filter(Boolean);
 
+  // The same link in Bulk Edit, so the poster isn't loaded again
   return (
     <Link
       to={mediaItem ? "/media-item/" : "/collection-item/"}
-      onClick={() => {
-        if (mediaItem) setMediaItem(mediaItem);
+      onClick={(e) => {
+        if (onSelect) {
+          e.preventDefault();
+          onSelect();
+        } else if (mediaItem) setMediaItem(mediaItem);
         else setCollectionItem(item as CollectionItem);
       }}
-      className="group flex min-w-0 flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)] focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+      className={cn(
+        "group flex min-w-0 flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)] focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+        onSelect && "select-none",
+        selected &&
+          "bg-[var(--primary-dynamic)]/10 ring-2 ring-[var(--primary-dynamic)] ring-offset-4 ring-offset-background"
+      )}
+      {...(onSelect
+        ? {
+            role: "checkbox",
+            "aria-checked": selected,
+            "aria-label": `Select '${item.title}'`,
+            onKeyDown: (e: React.KeyboardEvent) => {
+              // Enter already clicks a link
+              if (e.key === " ") {
+                e.preventDefault();
+                onSelect();
+              }
+            },
+          }
+        : {})}
     >
       {/* Poster */}
       <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/40 group-hover:ring-[var(--primary-dynamic)]/60">
