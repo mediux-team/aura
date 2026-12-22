@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -183,12 +184,12 @@ func (p *Plex) getLibrarySectionItems(ctx context.Context, section models.Librar
 		items = append(items, item)
 	}
 
-	// For show sections, bulk-fetch all episodes to compute LatestEpisodeAddedAt per show.
+	// The newest episode's added date for each show.
 	// Skipped for the newest items, it gets every episode of the library
 	if section.Type == "show" && p.Config.EnableSortByEpisodeAddedDate && !newestFirst {
-		latestEpAdded, fetchErr := fetchLatestEpisodeAddedAtByShow(ctx, p.Config, section.ID)
+		latestEpAdded, fetchErr := p.latestEpisodeAddedAt(ctx, section.ID, sectionStartIndex)
 		if fetchErr.Message != "" {
-			logAction.AppendWarning("latest_episode_added_at", "Failed to bulk-fetch latest episode addedAt for shows")
+			logAction.AppendWarning("latest_episode_added_at", "Failed to get the latest episode added dates for shows")
 		} else {
 			for i := range items {
 				items[i].LatestEpisodeAddedAt = latestEpAdded[items[i].RatingKey]
@@ -200,15 +201,44 @@ func (p *Plex) getLibrarySectionItems(ctx context.Context, section models.Librar
 	return items, totalSize, fetched, logging.LogErrorInfo{}
 }
 
-// fetchLatestEpisodeAddedAtByShow fetches all episodes for a library section in one bulk
-// request and returns a map of show RatingKey -> latest episode addedAt timestamp.
+// latestEpisodeAddedAt gets when each show's newest episode was added, by the show's rating key.
+// It's asked for once, on the library's first page, and kept for its other pages.
+func (p *Plex) latestEpisodeAddedAt(ctx context.Context, sectionID, sectionStartIndex string) (map[string]int64, logging.LogErrorInfo) {
+	if kept, ok := p.episodeAddedAt[sectionID]; ok && sectionStartIndex != "0" {
+		return kept, logging.LogErrorInfo{}
+	}
+	latest, Err := fetchLatestEpisodeAddedAtByShow(ctx, p.Config, sectionID)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	if p.episodeAddedAt == nil {
+		p.episodeAddedAt = map[string]map[string]int64{}
+	}
+	p.episodeAddedAt[sectionID] = latest
+	return latest, logging.LogErrorInfo{}
+}
+
+// episodePageSize is how many episodes are asked for at once, a large library has too many for one response
+const episodePageSize = 1000
+
+// plexEpisodeDates is a page of episodes with only the fields needed for their added dates
+type plexEpisodeDates struct {
+	MediaContainer struct {
+		TotalSize int `json:"totalSize"`
+		Metadata  []struct {
+			GrandParentRatingKey string `json:"grandparentRatingKey"`
+			AddedAt              int64  `json:"addedAt"`
+		} `json:"Metadata"`
+	} `json:"MediaContainer"`
+}
+
+// fetchLatestEpisodeAddedAtByShow gets a library's episodes in pages
+// and returns a map of show RatingKey -> latest episode addedAt timestamp.
 func fetchLatestEpisodeAddedAtByShow(ctx context.Context, msConfig config.Config_MediaServer, sectionID string) (map[string]int64, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Plex: Bulk-fetching episode addedAt for section %s", sectionID,
+		"Plex: Fetching episode addedAt for section %s", sectionID,
 	), logging.LevelDebug)
 	defer logAction.Complete()
-
-	logging.DevMsgf("Bulk-fetching latest episode addedAt for shows in section %s", sectionID)
 
 	u, err := url.Parse(msConfig.URL)
 	if err != nil {
@@ -217,54 +247,41 @@ func fetchLatestEpisodeAddedAtByShow(ctx context.Context, msConfig config.Config
 	}
 	u.Path = path.Join(u.Path, "library", "sections", sectionID, "all")
 
-	// First pass: get total episode count (size=0 returns totalSize without data)
 	query := u.Query()
 	query.Set("type", "4") // 4 = episode
-	query.Set("X-Plex-Container-Start", "0")
-	query.Set("X-Plex-Container-Size", "0")
-	u.RawQuery = query.Encode()
-
-	resp, respBody, Err := makeRequest(ctx, msConfig, u.String(), "GET", nil)
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return nil, *logAction.Error
-	}
-	resp.Body.Close()
-
-	var countResp PlexLibraryItemsWrapper
-	Err = httpx.DecodeResponseToJSON(ctx, respBody, &countResp, "Plex Episode Count Response")
-	if Err.Message != "" {
-		return nil, Err
-	}
-	totalEpisodes := countResp.MediaContainer.TotalSize
-	if totalEpisodes == 0 {
-		return map[string]int64{}, logging.LogErrorInfo{}
-	}
-
-	// Second pass: fetch all episodes in one shot
-	query.Set("X-Plex-Container-Size", fmt.Sprintf("%d", totalEpisodes))
-	u.RawQuery = query.Encode()
-
-	resp, respBody, Err = makeRequest(ctx, msConfig, u.String(), "GET", nil)
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return nil, *logAction.Error
-	}
-	resp.Body.Close()
-
-	var episodesResp PlexLibraryItemsWrapper
-	Err = httpx.DecodeResponseToJSON(ctx, respBody, &episodesResp, "Plex All Episodes Response")
-	if Err.Message != "" {
-		return nil, Err
-	}
+	query.Set("sort", "addedAt:desc")
+	query.Set("X-Plex-Container-Size", strconv.Itoa(episodePageSize))
+	// Leave out the largest parts of each episode
+	query.Set("excludeFields", "summary,tagline")
+	query.Set("excludeElements", "Media,Image,Guid,Role,Director,Writer,UltraBlurColors")
 
 	latest := make(map[string]int64)
-	for _, ep := range episodesResp.MediaContainer.Metadata {
-		showKey := ep.GrandParentRatingKey
-		if ep.AddedAt > latest[showKey] {
-			latest[showKey] = ep.AddedAt
+	start := 0
+	for {
+		query.Set("X-Plex-Container-Start", strconv.Itoa(start))
+		u.RawQuery = query.Encode()
+
+		_, respBody, Err := makeRequest(ctx, msConfig, u.String(), "GET", nil)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			return nil, *logAction.Error
+		}
+
+		var page plexEpisodeDates
+		Err = httpx.DecodeResponseToJSON(ctx, respBody, &page, "Plex Episode Dates Response")
+		if Err.Message != "" {
+			return nil, Err
+		}
+		for _, ep := range page.MediaContainer.Metadata {
+			latest[ep.GrandParentRatingKey] = max(latest[ep.GrandParentRatingKey], ep.AddedAt)
+		}
+
+		start += len(page.MediaContainer.Metadata)
+		if len(page.MediaContainer.Metadata) == 0 || start >= page.MediaContainer.TotalSize {
+			break
 		}
 	}
 
+	logAction.SetOutcomef("%d episodes, %d shows", start, len(latest))
 	return latest, logging.LogErrorInfo{}
 }
