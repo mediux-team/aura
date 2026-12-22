@@ -1,28 +1,45 @@
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@/services/database/saved-assets";
-import { Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, TriangleAlert } from "lucide-react";
+import { CloudOff, Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CustomPagination } from "@/components/shared/custom-pagination";
-import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
+import {
+  ConfirmDestructiveDialog,
+  ConfirmDestructiveDialogActionButton,
+} from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterSavedStandalone } from "@/components/shared/filter-saved-standalone";
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
 import { ItemCardSkeletonGrid } from "@/components/shared/page-skeletons";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 
+import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-standalone";
@@ -187,6 +204,53 @@ export function SavedStandalone() {
     setAssets((current) => (current ?? []).filter((asset) => !rows.includes(asset.row_id)));
   };
 
+  // Bulk Edit picks items to change at once
+  const [bulkEditMode, setBulkEditMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"auto_download_off" | "delete" | "">("");
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const picked = items.filter((item) => selected.has(item.key));
+  const pickedRows = picked.flatMap((item) => item.assets.map((asset) => asset.row_id));
+  const pickedLabel = `${picked.length} ${makePlural(picked.length, "item")}`;
+  const toggleBulkEdit = () => {
+    setSelected(new Set());
+    setBulkAction("");
+    setBulkEditMode(!bulkEditMode);
+  };
+  const selectItems = (list: SavedStandaloneItem[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const item of list) {
+        if (on) next.add(item.key);
+        else next.delete(item.key);
+      }
+      return next;
+    });
+  const turnOffSelected = async () => {
+    setBulkRunning(true);
+    const response = await SetSavedAssetsAutoDownload(pickedRows, false);
+    setBulkRunning(false);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't change Auto Download");
+      return;
+    }
+    toast.success(`Auto Download is off for the standalone images of ${pickedLabel}`);
+    setAssets((current) =>
+      (current ?? []).map((asset) => (pickedRows.includes(asset.row_id) ? { ...asset, auto_download: false } : asset))
+    );
+    setSelected(new Set());
+  };
+  const removeSelected = async () => {
+    const response = await DeleteSavedAssets(pickedRows);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't delete the standalone images");
+      return;
+    }
+    toast.success(`Deleted the standalone images saved for ${pickedLabel}`);
+    setAssets((current) => (current ?? []).filter((asset) => !pickedRows.includes(asset.row_id)));
+    toggleBulkEdit();
+  };
+
   if (error) return <ErrorMessage error={error} />;
   if (!assets) return <ItemCardSkeletonGrid />;
   if (items.length === 0) {
@@ -199,10 +263,35 @@ export function SavedStandalone() {
 
   return (
     <>
-      <div className="mb-2 flex w-full items-center">
+      <div className="mb-2 flex w-full items-center justify-between gap-2">
         <FilterSavedStandalone libraries={libraries} creators={creators} />
+        <Button
+          variant={bulkEditMode ? "destructive" : "secondary"}
+          onClick={toggleBulkEdit}
+          className={cn(
+            "flex cursor-pointer items-center gap-1 text-xs sm:text-sm",
+            bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+          )}
+        >
+          {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+        </Button>
       </div>
       <Separator className="my-4 mt-0 w-full" />
+
+      {/* Selects the items on this page, picks on other pages are kept */}
+      {bulkEditMode && paginated.length > 0 && (
+        <div className="mb-4 flex items-center">
+          <Checkbox
+            id="select-all-standalone"
+            className="mr-2"
+            checked={paginated.every((item) => selected.has(item.key))}
+            onCheckedChange={(checked) => selectItems(paginated, checked === true)}
+          />
+          <Label htmlFor="select-all-standalone" className="ml-1">
+            Select All on Page
+          </Label>
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <p className="mt-6 text-center text-muted-foreground">
@@ -216,6 +305,8 @@ export function SavedStandalone() {
               item={item}
               onAutoDownload={(on) => void setAutoDownload(item, on)}
               onDelete={() => void remove(item)}
+              selected={bulkEditMode ? selected.has(item.key) : undefined}
+              onSelect={bulkEditMode ? () => selectItems([item], !selected.has(item.key)) : undefined}
             />
           ))}
         </ResponsiveGrid>
@@ -229,6 +320,59 @@ export function SavedStandalone() {
         filterItemsLength={shown.length}
         itemsPerPage={itemsPerPage}
       />
+
+      {/* Bulk Edit: the action for the picked items */}
+      {bulkEditMode && (
+        <div className="pointer-events-none sticky bottom-4 z-101 mt-2 flex w-full justify-center">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur-md">
+            <Badge variant="secondary" className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums">
+              {picked.length} selected
+            </Badge>
+            <Separator orientation="vertical" className="h-5" />
+            <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as typeof bulkAction)}>
+              <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
+                <SelectValue placeholder="Choose an action" />
+              </SelectTrigger>
+              <SelectContent className="z-102">
+                <SelectGroup>
+                  <SelectLabel>Autodownload</SelectLabel>
+                  <SelectItem value="auto_download_off">Disable Autodownload</SelectItem>
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Danger Zone</SelectLabel>
+                  <SelectItem value="delete">Delete Selected Images</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {bulkAction === "auto_download_off" && (
+              <Button
+                size="icon"
+                aria-label="Disable Autodownload"
+                className="h-8 w-8 shrink-0 cursor-pointer rounded-full"
+                disabled={picked.length === 0 || bulkRunning}
+                onClick={() => void turnOffSelected()}
+              >
+                <CloudOff className="h-4 w-4" />
+              </Button>
+            )}
+            {bulkAction === "delete" && (
+              <ConfirmDestructiveDialogActionButton
+                onConfirm={removeSelected}
+                title="Delete the standalone images?"
+                description={`You are about to delete the standalone images saved for ${pickedLabel}. They stay on your media server, but aura stops keeping them up to date, and your sets can use their spots again. This can't be undone.`}
+                confirmText={`Yes, delete for ${pickedLabel}`}
+                cancelText="Cancel"
+                variant="destructive"
+                disabled={picked.length === 0}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 text-white"
+              >
+                <Trash2 className="h-4 w-4" />
+              </ConfirmDestructiveDialogActionButton>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -237,10 +381,14 @@ function SavedStandaloneCard({
   item,
   onAutoDownload,
   onDelete,
+  selected,
+  onSelect,
 }: {
   item: SavedStandaloneItem;
   onAutoDownload: (on: boolean) => void;
   onDelete: () => void;
+  selected?: boolean;
+  onSelect?: () => void; // Set in Bulk Edit
 }) {
   const { setMediaItem } = useMediaStore();
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -320,6 +468,8 @@ function SavedStandaloneCard({
         types: item.assets.filter((asset) => asset.creator === creator).map(assetLabel),
       }))}
       downloaded={lastDownloaded || undefined}
+      selected={selected}
+      onSelect={onSelect}
     >
       <ConfirmDestructiveDialog
         open={isDeleteOpen}
