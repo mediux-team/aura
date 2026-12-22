@@ -21,7 +21,7 @@ import (
 
 func (p *Plex) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Plex: Fetching Full Info for %s", utils.MediaItemInfo(*item),
+		"Plex: Fetching Full Info for %s", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

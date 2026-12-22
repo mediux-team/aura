@@ -246,7 +246,7 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 		lines = append(lines, line+".")
 	}
 	if len(added) > 0 {
-		lines = append(lines, fmt.Sprintf("Added %s, which %s didn't have yet.", joinNames(added), mediaItem.Title))
+		lines = append(lines, fmt.Sprintf("Added %s, which '%s' didn't have yet.", joinNames(added), mediaItem.Title))
 	}
 	return lines
 }
@@ -473,9 +473,9 @@ func favoritePickWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetai
 		return fmt.Sprintf("%s's set doesn't have %s, so they came from %s, the next creator with them.", pick.FillsFor, joinNames(names), setItem.Creator)
 	}
 
-	why := fmt.Sprintf("%s had no saved set", mediaItem.Title)
+	why := fmt.Sprintf("'%s' had no saved set", mediaItem.Title)
 	if newItem {
-		why = fmt.Sprintf("%s is new in %s", mediaItem.Title, mediaItem.LibraryTitle)
+		why = fmt.Sprintf("'%s' is new in %s", mediaItem.Title, mediaItem.LibraryTitle)
 	}
 	if pick.Followed {
 		return fmt.Sprintf("%s, and %s, a creator you follow on MediUX, has a set for it.", why, setItem.Creator)
@@ -591,7 +591,7 @@ func autodownloadWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetai
 		case l.key == "updated":
 			sentences = append(sentences, fmt.Sprintf("%s updated the %s on MediUX.", setItem.Creator, joinNames(labels)))
 		case l.key == "New Collection Item":
-			sentences = append(sentences, fmt.Sprintf("%s is new in %s, and this collection set has its images.", mediaItem.Title, mediaItem.LibraryTitle))
+			sentences = append(sentences, fmt.Sprintf("'%s' is new in %s, and this collection set has its images.", mediaItem.Title, mediaItem.LibraryTitle))
 		case l.key == "Season Added" || l.key == "Special Season Added":
 			sentences = append(sentences, seasonsAdded(mediaItem, l.images))
 		case l.key == "Episode Added":
@@ -599,16 +599,16 @@ func autodownloadWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetai
 		case strings.HasPrefix(l.key, "episode|"):
 			sentences = append(sentences, fmt.Sprintf("%s changed on your media server%s.", episodeName(l.images[0]), changed))
 		case l.key == "Plex Refresh":
-			sentences = append(sentences, fmt.Sprintf("Plex refreshed %s, so its images were applied again.", mediaItem.Title))
+			sentences = append(sentences, fmt.Sprintf("Plex refreshed '%s', so its images were applied again.", mediaItem.Title))
 		default:
 			// Show Info Changed, Movie Info Changed
-			sentences = append(sentences, fmt.Sprintf("%s changed on your media server%s.", mediaItem.Title, changed))
+			sentences = append(sentences, fmt.Sprintf("'%s' changed on your media server%s.", mediaItem.Title, changed))
 		}
 	}
 	return sentences
 }
 
-// seasonsAdded is like "Season 3 was added to Game of Thrones." or "Specials and Season 2 were added to Game of Thrones."
+// seasonsAdded is like "Season 3 was added to 'Game of Thrones'." or "Specials and Season 2 were added to 'Game of Thrones'."
 func seasonsAdded(mediaItem models.MediaItem, images []models.ImageFile) string {
 	names := []string{}
 	for _, image := range images {
@@ -627,10 +627,10 @@ func seasonsAdded(mediaItem models.MediaItem, images []models.ImageFile) string 
 	if len(names) > 1 || names[0] == "Specials" {
 		verb = "were"
 	}
-	return fmt.Sprintf("%s %s added to %s.", joinNames(names), verb, mediaItem.Title)
+	return fmt.Sprintf("%s %s added to '%s'.", joinNames(names), verb, mediaItem.Title)
 }
 
-// episodesAdded is like "Season 1 Episode 3 was added to Game of Thrones."
+// episodesAdded is like "Season 1 Episode 3 was added to 'Game of Thrones'."
 func episodesAdded(mediaItem models.MediaItem, images []models.ImageFile) string {
 	names := []string{}
 	for _, image := range images {
@@ -642,7 +642,7 @@ func episodesAdded(mediaItem models.MediaItem, images []models.ImageFile) string
 	if len(names) > 1 {
 		verb = "were"
 	}
-	return fmt.Sprintf("%s %s added to %s.", joinNames(names), verb, mediaItem.Title)
+	return fmt.Sprintf("%s %s added to '%s'.", joinNames(names), verb, mediaItem.Title)
 }
 
 // episodeName is like "Season 1 Episode 3"
@@ -664,9 +664,9 @@ func TemplateVars_RadarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 	if len(o.Applied)+len(o.Failed) != 1 {
 		images = "images"
 	}
-	why := fmt.Sprintf("Radarr downloaded %s, so %s %s its %s.", mediaItem.Title, config.AppName, o.appliedWord(), images)
+	why := fmt.Sprintf("Radarr downloaded '%s', so %s %s its %s.", mediaItem.Title, config.AppName, o.appliedWord(), images)
 	if change := fileChange(setItem); change != "" {
-		why = fmt.Sprintf("Radarr %s %s's file, so %s %s its %s again.", change, mediaItem.Title, config.AppName, o.appliedWord(), images)
+		why = fmt.Sprintf("Radarr %s the file of '%s', so %s %s its %s again.", change, mediaItem.Title, config.AppName, o.appliedWord(), images)
 	}
 	return webhookVars(mediaItem, setItem, o, []string{why})
 }

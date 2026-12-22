@@ -301,7 +301,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
           {details && <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{details}</span>}
         </div>
         <div className="truncate text-xs text-muted-foreground">
-          {KIND_LABELS[entry.kind] ?? entry.kind} {entry.set_title || "a set"}
+          {KIND_LABELS[entry.kind] ?? entry.kind} {entry.set_title ? `'${entry.set_title}'` : "a set"}
           {entry.set_creator && (
             <>
               {" by "}

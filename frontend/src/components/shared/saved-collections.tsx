@@ -149,7 +149,7 @@ export function SavedCollections() {
       toast.error(response.error?.message || "Couldn't change Auto Download");
       return;
     }
-    toast.success(`Auto Download is ${on ? "on" : "off"} for "${collection.collection_title}"`);
+    toast.success(`Auto Download is ${on ? "on" : "off"} for '${collection.collection_title}'`);
     setCollections((current) => current.map((c) => (sameCollection(c, collection) ? { ...c, auto_download: on } : c)));
   };
 
@@ -159,7 +159,7 @@ export function SavedCollections() {
       toast.error(response.error?.message || "Couldn't delete the saved collection");
       return;
     }
-    toast.success(`Deleted "${collection.collection_title}" from your saved collections`);
+    toast.success(`Deleted '${collection.collection_title}' from your saved collections`);
     setCollections((current) => current.filter((c) => !sameCollection(c, collection)));
   };
 
@@ -559,7 +559,7 @@ function SavedCollectionCard({
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={() => remove(collection)}
-        title={`Delete "${collection.collection_title}"?`}
+        title={`Delete '${collection.collection_title}'?`}
         description="Its images stay on your media server, but aura stops keeping them up to date."
         confirmText="Delete"
       />

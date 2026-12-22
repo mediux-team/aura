@@ -39,7 +39,7 @@ func WithArtworkBatch(ctx context.Context, files []models.ImageFile) context.Con
 func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) (Err logging.LogErrorInfo) {
 	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Silo: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)),
+		"Silo: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item)),
 		logging.LevelDebug)
 	defer logAction.Complete()
 	Err = logging.LogErrorInfo{}

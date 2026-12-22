@@ -12,7 +12,7 @@ import (
 
 func (s *Silo) RateMediaItem(ctx context.Context, item *models.MediaItem, rating float64) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Silo: Rating Media Item %s", utils.MediaItemInfo(*item),
+		"Silo: Rating Media Item %s", utils.MediaItemInText(*item),
 	), logging.LevelInfo)
 	defer logAction.Complete()
 	logAction.AppendResult("rating", rating)

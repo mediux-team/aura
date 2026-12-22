@@ -13,7 +13,7 @@ func (e *EJ) DownloadApplyImageToMediaItem(ctx context.Context, item *models.Med
 	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Downloading and Applying %s Image for %s",
-		e.Config.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item),
+		e.Config.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

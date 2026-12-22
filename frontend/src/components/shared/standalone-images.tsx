@@ -389,7 +389,7 @@ function StandaloneDownloadDialog({
       return;
     }
     toast.success(
-      `Added ${picked.length} standalone ${makePlural(picked.length, "image")} for "${mediaItem.title}" to the Download Queue`
+      `Added ${picked.length} standalone ${makePlural(picked.length, "image")} for '${mediaItem.title}' to the Download Queue`
     );
     onQueued(picked.map((image) => image.id));
     onClose();

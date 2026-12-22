@@ -24,7 +24,7 @@ func removedLabels(remove []string, onlyOnPoster, posterApplied bool) []string {
 
 func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx,
-		fmt.Sprintf("Plex: Adding Labels to %s", utils.MediaItemInfo(item)),
+		fmt.Sprintf("Plex: Adding Labels to %s", utils.MediaItemInText(item)),
 		logging.LevelInfo)
 	defer logAction.Complete()
 

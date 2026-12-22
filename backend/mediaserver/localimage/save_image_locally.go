@@ -24,7 +24,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	serverType := config.Current.MediaServer.Type
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Saving %s Image for %s",
-		serverType, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item),
+		serverType, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -36,7 +36,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	newFilePath := ""
 	newFileName := ""
 
-	getFilePathAction := logAction.AddSubAction(fmt.Sprintf("Determining File Path for %s (%s)", imageFile.Type, item.Title), logging.LevelTrace)
+	getFilePathAction := logAction.AddSubAction(fmt.Sprintf("Determining File Path for %s ('%s')", imageFile.Type, item.Title), logging.LevelTrace)
 
 	// If the item does not have its file info, get the full details from the media server
 	if (item.Type == "movie" && item.Movie == nil) || (item.Type == "show" && item.Series == nil) {

@@ -203,7 +203,7 @@ export function SavedStandalone() {
       toast.error(response.error?.message || "Couldn't delete the standalone images");
       return;
     }
-    toast.success(`Deleted the standalone images saved for "${item.assets[0].item_title}"`);
+    toast.success(`Deleted the standalone images saved for '${item.assets[0].item_title}'`);
     setAssets((current) => (current ?? []).filter((asset) => !rows.includes(asset.row_id)));
   };
 
@@ -463,7 +463,7 @@ function SavedStandaloneCard({
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={onDelete}
-        title={`Delete the standalone images for "${first.item_title}"?`}
+        title={`Delete the standalone images for '${first.item_title}'?`}
         description="They stay on your media server, but aura stops keeping them up to date, and your sets can use their spots again."
         confirmText="Delete"
       />

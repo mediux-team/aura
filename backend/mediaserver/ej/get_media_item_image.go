@@ -16,7 +16,7 @@ func (e *EJ) GetMediaItemImage(ctx context.Context, item *models.MediaItem, imag
 		"%s: Fetching Image (%s) for %s",
 		e.Config.Type,
 		imageType,
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

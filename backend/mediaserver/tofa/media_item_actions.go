@@ -28,7 +28,7 @@ func (t *Tofa) CollectionPageURL(ctx context.Context, collection models.Collecti
 // RefreshMediaItemMetadata asks Tofa to refresh the movie or show, seasons and episodes are refreshed with it
 func (t *Tofa) RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Tofa: Refreshing Metadata for %s", utils.MediaItemInfo(*item),
+		"Tofa: Refreshing Metadata for %s", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

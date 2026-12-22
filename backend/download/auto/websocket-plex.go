@@ -305,7 +305,7 @@ func processPlexRefreshMessage(messageInfo PlexRefreshMessage) {
 	cache.LibraryStore.UpdateMediaItem(refreshedItem.MediaItem.LibraryTitle, &refreshedItem.MediaItem)
 	setCachedRefreshedMediaItem(refreshedItem.MediaItem)
 
-	logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Plex Event Listener: Detected metadata refresh for item %s", utils.MediaItemInfo(refreshedItem.MediaItem)), map[string]any{"subtitle": messageInfo.Subtitle, "section_id": messageInfo.SectionID, "item_rating_key": messageInfo.ItemRatingKey, "item_title": refreshedItem.MediaItem.Title, "item_type": refreshedItem.ItemType})
+	logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Plex Event Listener: Detected metadata refresh for item %s", utils.MediaItemInText(refreshedItem.MediaItem)), map[string]any{"subtitle": messageInfo.Subtitle, "section_id": messageInfo.SectionID, "item_rating_key": messageInfo.ItemRatingKey, "item_title": refreshedItem.MediaItem.Title, "item_type": refreshedItem.ItemType})
 	logAction.SetOutcome(utils.MediaItemInfo(refreshedItem.MediaItem))
 	ld.Log()
 

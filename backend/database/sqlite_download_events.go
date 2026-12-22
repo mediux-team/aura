@@ -168,6 +168,6 @@ func RecordDownloadEvent(ctx context.Context, event models.DownloadEvent) {
 		return
 	}
 	if Err := InsertDownloadEvent(ctx, event); Err.Message != "" {
-		logging.Event(ctx, logging.LevelWarn, fmt.Sprintf("Failed to record the download of %s for the statistics", event.SetTitle), map[string]any{"item": event.MediaItemTitle, "set_id": event.SetID, "error": Err.Message})
+		logging.Event(ctx, logging.LevelWarn, fmt.Sprintf("Failed to record the download of '%s' for the statistics", event.SetTitle), map[string]any{"item": event.MediaItemTitle, "set_id": event.SetID, "error": Err.Message})
 	}
 }

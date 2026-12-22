@@ -14,7 +14,7 @@ var getLatestSet = mediux.GetLatestSet
 // ReapplyToNewEdition queues the saved sets' images for a movie whose saved sets moved to its new edition,
 // as the media server's new item doesn't have them yet
 func ReapplyToNewEdition(ctx context.Context, item models.MediaItem, oldEdition string) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Applying Saved Sets to the New Edition of %s", item.Title), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Applying Saved Sets to the New Edition of '%s'", item.Title), logging.LevelInfo)
 	defer logAction.Complete()
 
 	saved, found, Err := latestSavedItem(ctx, item)

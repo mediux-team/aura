@@ -666,7 +666,7 @@ export const SavedSetDeleteModal: React.FC<SavedSetDeleteModalProps> = ({ open, 
       <DialogHeader>
         <DialogTitle>Confirm Delete</DialogTitle>
         <DialogDescription>
-          Are you sure you want to delete all sets for "{title}"? This action cannot be undone.
+          Are you sure you want to delete all sets for '{title}'? This action cannot be undone.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
@@ -767,7 +767,7 @@ export const upgradeSavedItem = async (item: DBSavedItem) => {
   } else if (response.data.upgraded > 0) {
     toast.success(`'${title}' was upgraded, the new set is in the Download Queue.`, { id });
   } else if (response.data.checked === 0) {
-    toast.info(`Auto Upgrade is off for '${title}'s sets, so they're kept.`, { id });
+    toast.info(`Auto Upgrade is off for the sets of '${title}', so they're kept.`, { id });
   } else {
     toast.info(`None of your favorite creators ranked above this set's creator have a set for '${title}'.`, { id });
   }

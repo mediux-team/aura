@@ -96,13 +96,16 @@ func TestMediaItemInfo(t *testing.T) {
 	if want := "Movie (2020) · Movies"; got != want {
 		t.Errorf("MediaItemInfo = %q, want %q", got, want)
 	}
+	if got := MediaItemInText(models.MediaItem{Title: "Movie (2020)", LibraryTitle: "Movies"}); got != "'Movie (2020)' · Movies" {
+		t.Errorf("MediaItemInText = %q", got)
+	}
 	if got := MediaItemInfo(models.MediaItem{}); got != "<no title>" {
 		t.Errorf("MediaItemInfo of an empty item = %q", got)
 	}
 	if got := MediaItemIDs(models.MediaItem{TMDB_ID: "1", RatingKey: "10"}); got["tmdb_id"] != "1" || got["rating_key"] != "10" {
 		t.Errorf("MediaItemIDs = %v", got)
 	}
-	if got := CollectionItemInfo(models.CollectionItem{Title: "Saga", LibraryTitle: "Movies", RatingKey: "5"}); got != "Saga · Movies [Key: 5]" {
+	if got := CollectionItemInfo(models.CollectionItem{Title: "Saga", LibraryTitle: "Movies", RatingKey: "5"}); got != "'Saga' · Movies [Key: 5]" {
 		t.Errorf("CollectionItemInfo = %q", got)
 	}
 }

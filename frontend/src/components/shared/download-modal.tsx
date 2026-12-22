@@ -1080,7 +1080,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       attempts: (t.attempts ?? 0) + 1,
       error: undefined,
     }));
-    setCurrentText(`Adding "${payload.itemTitle}" to DB`, "Adding to DB");
+    setCurrentText(`Adding '${payload.itemTitle}' to DB`, "Adding to DB");
 
     try {
       const resp = await AddNewItemToDB(
@@ -1099,7 +1099,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       updateTask(taskId, (t) => ({
         ...t,
         status: "failed",
-        error: `"${payload.itemTitle}" - Add to DB failed - ${error instanceof Error ? error.message : "Unknown error"}`,
+        error: `'${payload.itemTitle}' - Add to DB failed - ${error instanceof Error ? error.message : "Unknown error"}`,
       }));
       return false;
     }
@@ -1112,7 +1112,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       attempts: (t.attempts ?? 0) + 1,
       error: undefined,
     }));
-    setCurrentText(`Adding "${payload.itemTitle}" to the Download Queue`, "Adding to the queue");
+    setCurrentText(`Adding '${payload.itemTitle}' to the Download Queue`, "Adding to the queue");
 
     try {
       const resp = await AddItemToDownloadQueue(payload.dbItem);
@@ -1125,7 +1125,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       updateTask(taskId, (t) => ({
         ...t,
         status: "failed",
-        error: `"${payload.itemTitle}" - Add to queue failed - ${error instanceof Error ? error.message : "Unknown error"}`,
+        error: `'${payload.itemTitle}' - Add to queue failed - ${error instanceof Error ? error.message : "Unknown error"}`,
       }));
       return false;
     }
@@ -1191,7 +1191,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         }
       },
       onJobStarted: (job) => {
-        if (queueJobsRef.current[job.id]) setCurrentText(`Downloading ${job.media_item_title}`, "Downloading");
+        if (queueJobsRef.current[job.id]) setCurrentText(`Downloading '${job.media_item_title}'`, "Downloading");
       },
       onJobProgress: (jobProgressUpdate) => {
         if (!queueJobsRef.current[jobProgressUpdate.job_id]) return;
@@ -1334,7 +1334,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       ? `Your media server doesn't have this collection. aura creates it with ${created.movies.length} ${makePlural(
           created.movies.length,
           "movie"
-        )} (${created.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
+        )} (${created.movies.map((movie) => `'${movie.title}'`).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
       : "";
     const collectionImagesHelp =
       "Applied to the collection on your media server when the Download Queue gets to them, then saved, so Auto Download keeps them up to date. Saved collections are on the Saved Items page.";
@@ -1404,7 +1404,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   <SelectContent>
                     {newCollection && (
                       <SelectItem value={NEW_COLLECTION_KEY}>
-                        Create {newCollection.title}
+                        Create '{newCollection.title}'
                         <span className="text-xs text-muted-foreground">
                           {newCollection.movies.length} {makePlural(newCollection.movies.length, "movie")}
                         </span>
@@ -1451,8 +1451,10 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             {/* The movies a collection you have gets when the images are downloaded */}
             {!created && missingMovies.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                {missingMovies.map((movie) => (movie.year ? `${movie.title} (${movie.year})` : movie.title)).join(", ")}{" "}
-                {missingMovies.length === 1 ? "is" : "are"} added to {collection.title} when you download a collection
+                {missingMovies
+                  .map((movie) => `'${movie.year ? `${movie.title} (${movie.year})` : movie.title}'`)
+                  .join(", ")}{" "}
+                {missingMovies.length === 1 ? "is" : "are"} added to '{collection.title}' when you download a collection
                 image.
               </p>
             )}
@@ -1938,7 +1940,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   <button
                     type="button"
                     aria-label={
-                      open ? `Close ${item.MediaItem.title}'s options` : `Open ${item.MediaItem.title}'s options`
+                      open
+                        ? `Close the options of '${item.MediaItem.title}'`
+                        : `Open the options of '${item.MediaItem.title}'`
                     }
                     aria-expanded={open}
                     className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
@@ -2273,7 +2277,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           addTask(itemKey, item.MediaItem.title, {
             id: taskId,
             status: "in-progress",
-            label: `Add "${item.MediaItem.title}" to DB`,
+            label: `Add '${item.MediaItem.title}' to DB`,
             attempts: 1,
             payload,
           });
@@ -2292,7 +2296,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         addTask(itemKey, item.MediaItem.title, {
           id: taskId,
           status: "in-progress",
-          label: `Download "${item.MediaItem.title}" in the Download Queue`,
+          label: `Download '${item.MediaItem.title}' in the Download Queue`,
           attempts: 1,
           payload,
         });
@@ -2318,7 +2322,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         addTask(COLLECTION_PROGRESS_KEY, queuedCollectionImages.collection.title, {
           id: collectionTask.taskId,
           status: "in-progress",
-          label: `Download the "${queuedCollectionImages.collection.title}" collection images in the Download Queue`,
+          label: `Download the '${queuedCollectionImages.collection.title}' collection images in the Download Queue`,
           attempts: 1,
           payload,
         });
@@ -2355,7 +2359,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           updateTask(taskId, (t) => ({
             ...t,
             status: "failed",
-            error: `"${payload.itemTitle}" - ${payload.kind === "addToDB" ? "Add to DB" : "Add to queue"} failed - ${error}`,
+            error: `'${payload.itemTitle}' - ${payload.kind === "addToDB" ? "Add to DB" : "Add to queue"} failed - ${error}`,
           }));
         if (response.status === "error" || !result) {
           failed(response.error?.message || "Unknown error");

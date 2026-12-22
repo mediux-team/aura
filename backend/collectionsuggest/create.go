@@ -98,7 +98,7 @@ func queueFavoriteImages(ctx context.Context, collection models.CollectionItem, 
 		}
 	}
 	if Err.Message != "" {
-		task.AddError(fmt.Sprintf("%s was created, but its images couldn't be queued: %s", s.Title, Err.Message))
+		task.AddError(fmt.Sprintf("'%s' was created, but its images couldn't be queued: %s", s.Title, Err.Message))
 	}
 	return false
 }

@@ -56,6 +56,6 @@ func RetryDownloadHistoryEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.Result = fmt.Sprintf("Added %s to the Download Queue", title)
+	response.Result = fmt.Sprintf("Added '%s' to the Download Queue", title)
 	httpx.SendResponse(w, ld, response)
 }

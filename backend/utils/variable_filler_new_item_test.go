@@ -12,7 +12,7 @@ func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 	applied := DownloadOutcome{Applied: []models.ImageFile{{ID: "p", Type: "poster"}}}
 
 	vars := TemplateVars_NewItemAutoDownload(item, set, applied, true)
-	want := "Animals is new in Movies, and willtong93 is your highest ranked favorite creator with a set for it.\n\nPoster was successfully downloaded."
+	want := "'Animals' is new in Movies, and willtong93 is your highest ranked favorite creator with a set for it.\n\nPoster was successfully downloaded."
 	if vars["ReasonTitle"] != "1 Image Downloaded" || vars["Reason"] != want {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
@@ -23,7 +23,7 @@ func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 	// Run for All Items, with warnings
 	applied.Warnings = []string{"Poster: not found"}
 	vars = TemplateVars_NewItemAutoDownload(item, set, applied, false)
-	if vars["ReasonTitle"] != "1 Image Downloaded With Warnings" || !strings.HasPrefix(vars["Reason"], "Animals had no saved set, and willtong93 is your highest") || !strings.HasSuffix(vars["Reason"], "Warnings:\n- Poster: not found") {
+	if vars["ReasonTitle"] != "1 Image Downloaded With Warnings" || !strings.HasPrefix(vars["Reason"], "'Animals' had no saved set, and willtong93 is your highest") || !strings.HasSuffix(vars["Reason"], "Warnings:\n- Poster: not found") {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 
@@ -33,7 +33,7 @@ func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 		types models.SelectedTypes
 		want  string
 	}{
-		{models.FavoritePick{Followed: true}, models.SelectedTypes{Poster: true}, "Animals is new in Movies, and willtong93, a creator you follow on MediUX, has a set for it."},
+		{models.FavoritePick{Followed: true}, models.SelectedTypes{Poster: true}, "'Animals' is new in Movies, and willtong93, a creator you follow on MediUX, has a set for it."},
 		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{SeasonPoster: true, Titlecard: true}, "r3draid3r04's set doesn't have Season Posters and Titlecards, so they came from willtong93, the next creator with them."},
 		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{Backdrop: true}, "r3draid3r04's set doesn't have a Backdrop, so it came from willtong93, the next creator with one."},
 		{models.FavoritePick{FillsFor: "r3draid3r04"}, models.SelectedTypes{Logo: true}, "r3draid3r04's set doesn't have a Logo, so it came from willtong93, the next creator with one."},

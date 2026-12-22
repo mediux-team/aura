@@ -48,7 +48,7 @@ export const AutoDownloadForceCheck = async (
     "INFO",
     "API - DB",
     "Recheck",
-    `Forcing recheck for auto-download for ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title})`,
+    `Forcing recheck for auto-download for '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title})`,
     { saveItem, complete, size }
   );
   try {
@@ -64,7 +64,7 @@ export const AutoDownloadForceCheck = async (
         "INFO",
         "API - DB",
         "Recheck",
-        `Forcing recheck for auto-download for ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) succeeded`,
+        `Forcing recheck for auto-download for '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) succeeded`,
         response.data
       );
     }
@@ -74,7 +74,7 @@ export const AutoDownloadForceCheck = async (
       "ERROR",
       "API - DB",
       "Recheck",
-      `Failed to force recheck for auto-download for ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}): ${
+      `Failed to force recheck for auto-download for '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}): ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
       error

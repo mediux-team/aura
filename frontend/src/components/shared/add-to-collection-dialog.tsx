@@ -56,14 +56,14 @@ export function AddToCollectionDialog({
     });
     setAdding(false);
     if (resp.status === "error" || !resp.data) {
-      toast.error(`Couldn't add to "${picked.collection.title}"`, { description: resp.error?.message });
+      toast.error(`Couldn't add to '${picked.collection.title}'`, { description: resp.error?.message });
       return;
     }
     onOpenChange(false);
     toast.success(
       resp.data.added > 0
-        ? `Added ${resp.data.added} ${makePlural(resp.data.added, "movie")} to "${picked.collection.title}"`
-        : `"${picked.collection.title}" already has the movies`
+        ? `Added ${resp.data.added} ${makePlural(resp.data.added, "movie")} to '${picked.collection.title}'`
+        : `'${picked.collection.title}' already has the movies`
     );
     onAdded?.(picked.collection);
   };
@@ -111,7 +111,7 @@ export function AddToCollectionDialog({
                 <span className="text-xs text-muted-foreground">
                   Adds{" "}
                   {choice.movies
-                    .map((movie) => (movie.year ? `${movie.title} (${movie.year})` : movie.title))
+                    .map((movie) => `'${movie.year ? `${movie.title} (${movie.year})` : movie.title}'`)
                     .join(", ")}
                 </span>
               </button>

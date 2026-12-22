@@ -15,7 +15,7 @@ func (s *Silo) GetMediaItemImage(ctx context.Context, item *models.MediaItem, im
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Fetching Image (%s) for %s",
 		imageType,
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

@@ -145,10 +145,10 @@ func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, se
 	}
 
 	title := what + " Now Available"
-	reason := fmt.Sprintf("%s now has %s on MediUX. You ignored it until a set was available, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
+	reason := fmt.Sprintf("'%s' now has %s on MediUX. You ignored it until a set was available, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
 	if newSets {
 		title = "New " + what + " Available"
-		reason = fmt.Sprintf("%s has %s on MediUX since you ignored it, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
+		reason = fmt.Sprintf("'%s' has %s on MediUX since you ignored it, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
 	}
 	if len(sets) > 0 {
 		listTitle := "Sets"
@@ -230,7 +230,7 @@ func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newS
 	if len(newSets) == 1 {
 		listTitle = "New Set"
 	}
-	reason := fmt.Sprintf("%s has %s on MediUX since %s last checked.\n\n%s:\n%s", mediaItem.Title, count, config.AppName, listTitle, bulletList(setList(newSets, ignoredItemSetsListed)))
+	reason := fmt.Sprintf("'%s' has %s on MediUX since %s last checked.\n\n%s:\n%s", mediaItem.Title, count, config.AppName, listTitle, bulletList(setList(newSets, ignoredItemSetsListed)))
 	switch savedLines := setList(saved, len(saved)); len(savedLines) {
 	case 0:
 	case 1:
@@ -282,17 +282,17 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved 
 		where = fmt.Sprintf("in %s on your media server", mediaItem.LibraryTitle)
 	}
 	reasonTitle := "Item Missing from Media Server"
-	reason := fmt.Sprintf("%s wasn't found %s.", mediaItem.Title, where)
+	reason := fmt.Sprintf("'%s' wasn't found %s.", mediaItem.Title, where)
 	action := fmt.Sprintf("It has saved sets, so %s is keeping them.", config.AppName)
 	moreInfo := "Check that it still exists. If it was removed, delete its saved sets on the Saved Items page."
 	switch {
 	case missing.Removed:
 		reasonTitle = "Saved Sets Removed"
-		reason = fmt.Sprintf("%s wasn't found %s for %s, so %s removed its saved sets.", mediaItem.Title, where, days(missing.RemoveAfterDays), config.AppName)
+		reason = fmt.Sprintf("'%s' wasn't found %s for %s, so %s removed its saved sets.", mediaItem.Title, where, days(missing.RemoveAfterDays), config.AppName)
 		action = ""
 		moreInfo = "If it comes back, download its sets again."
 	case missing.Ignored:
-		reason = fmt.Sprintf("%s wasn't found %s, so %s stopped ignoring it.", mediaItem.Title, where, config.AppName)
+		reason = fmt.Sprintf("'%s' wasn't found %s, so %s stopped ignoring it.", mediaItem.Title, where, config.AppName)
 		action = ""
 		moreInfo = "If it comes back and you still want it ignored, ignore it again."
 	case missing.RemoveAfterDays > 0:

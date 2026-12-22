@@ -19,7 +19,7 @@ func AddToQueue(ctx context.Context, saveItem models.DBSavedItem) (Err logging.L
 func AddToQueueJob(ctx context.Context, saveItem models.DBSavedItem) (jobID int64, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx,
 		fmt.Sprintf("Add Entry for %s",
-			utils.MediaItemInfo(saveItem.MediaItem)),
+			utils.MediaItemInText(saveItem.MediaItem)),
 		logging.LevelDebug)
 	defer logAction.Complete()
 

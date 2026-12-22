@@ -284,7 +284,7 @@ export const RenderBoxsetDisplay = ({
       {!isOpen && shownPosters.length > 0 && (
         <button
           type="button"
-          aria-label={`Show the sets in ${set.title}`}
+          aria-label={`Show the sets in '${set.title}'`}
           className="mt-4 grid w-full cursor-pointer grid-cols-4 gap-2 sm:grid-cols-8"
           onClick={() => setIsOpen(true)}
         >

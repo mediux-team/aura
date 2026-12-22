@@ -207,7 +207,7 @@ func matchSavedCollection(ctx context.Context, group *savedCollection, setMovieI
 	if match.Overlap >= match.Others && match.Overlap*2 >= inLibrary {
 		return match.Collection, true, ""
 	}
-	return collection, false, fmt.Sprintf("the %s collection on your media server changed, and %s isn't clearly the same collection", group.title, match.Collection.Title)
+	return collection, false, fmt.Sprintf("the '%s' collection on your media server changed, and '%s' isn't clearly the same collection", group.title, match.Collection.Title)
 }
 
 // skippedNotified is the collection updates already told about, so a skipped update is only told once

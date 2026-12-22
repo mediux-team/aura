@@ -159,7 +159,7 @@ func processRadarrEvent(ctx context.Context, payload RadarrWebhookPayload, libra
 	kind := fileEventKind(payload.EventType, payload.IsUpgrade)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Handle Radarr Webhook Background Task")
 	defer ld.Recover()
-	action := ld.AddAction(fmt.Sprintf("Radarr Webhook: Processing %s for %s [%s]", kind, payload.Movie.Title, libraryTitle), logging.LevelInfo)
+	action := ld.AddAction(fmt.Sprintf("Radarr Webhook: Processing %s for '%s' [%s]", kind, payload.Movie.Title, libraryTitle), logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	defer ld.Log()
 	defer action.Complete()
@@ -206,7 +206,7 @@ func waitForMovieFile(ctx context.Context, payload RadarrWebhookPayload, library
 		time.Sleep(radarrRetrySleep)
 		movie, found, loaded := findRadarrMovie(ctx, libraryTitle, strconv.Itoa(payload.Movie.TmdbID), hasFile)
 		if found {
-			logAction.SetOutcomef("%s, found on try %d", utils.MediaItemInfo(movie), try)
+			logAction.SetOutcomef("%s, found on try %d", utils.MediaItemInText(movie), try)
 			return movie, true
 		}
 		if try < radarrMaxTries {

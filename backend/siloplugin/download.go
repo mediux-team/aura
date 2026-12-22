@@ -215,7 +215,7 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 			continue
 		}
 		queued++
-		logAction.AppendResult(key, fmt.Sprintf("queued %s by %s", set.Title, set.Creator))
+		logAction.AppendResult(key, fmt.Sprintf("queued '%s' by %s", set.Title, set.Creator))
 	}
 	return queued
 }

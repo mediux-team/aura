@@ -19,7 +19,7 @@ func (p *Plex) RefreshMediaItemMetadata(ctx context.Context, item *models.MediaI
 func RefreshItemMetadata(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, refreshKey string, updateImage bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Refreshing Metadata for %s (Refresh Key: %s)",
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 		refreshKey,
 	), logging.LevelDebug)
 	defer logAction.Complete()

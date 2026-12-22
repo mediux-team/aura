@@ -15,7 +15,7 @@ import (
 func (s *Silo) RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Refreshing Metadata for %s - Refresh Key: %s",
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 		refreshRatingKey,
 	), logging.LevelDebug)
 	defer logAction.Complete()

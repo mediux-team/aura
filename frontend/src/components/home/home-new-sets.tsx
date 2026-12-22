@@ -75,7 +75,7 @@ function NewSetLink({ set, children }: { set: HomeNewSet; children: ReactNode })
         href={mediuxSetURL(site, set.set_type, set.set_id)}
         target="_blank"
         rel="noopener noreferrer"
-        title={`${set.set_title} on MediUX`}
+        title={`'${set.set_title}' on MediUX`}
         className={cardClass}
       >
         {children}
@@ -103,7 +103,7 @@ function NewSetTitleLink({ set, children }: { set: HomeNewSet; children: ReactNo
       href={mediuxTitleURL(site, set.set_type, set.item_tmdb_id)}
       target="_blank"
       rel="noopener noreferrer"
-      title={`All ${newSetTitle(set)} sets on MediUX`}
+      title={`All '${newSetTitle(set)}' sets on MediUX`}
       className={cardClass}
     >
       {children}

@@ -360,7 +360,7 @@ const MediaItemPage = () => {
           "INFO",
           "Media Item Page",
           "Fetch",
-          `Getting full media item for ${currentItem.title} (${currentItem.rating_key})`
+          `Getting full media item for '${currentItem.title}' (${currentItem.rating_key})`
         );
         const resp = await GetMediaItemDetails(
           currentItem.title,

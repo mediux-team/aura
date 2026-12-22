@@ -15,7 +15,7 @@ import (
 func (p *Plex) GetMediaItemImage(ctx context.Context, item *models.MediaItem, imageRatingKey string, imageType string) (imageData []byte, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Fetching Image (%s) for %s",
-		imageType, utils.MediaItemInfo(*item),
+		imageType, utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

@@ -461,16 +461,17 @@ async function downloadToItem(image: ImageFile, includedItems: { [key: string]: 
   if (!mediaItem?.rating_key) return;
 
   const downloadName = imageDownloadName(image, mediaItem.title);
+  const nameInText = imageDownloadName(image, `'${mediaItem.title}'`);
 
-  toast.loading(`Downloading ${downloadName}...`, { id: "download", duration: 4000 });
+  toast.loading(`Downloading ${nameInText}...`, { id: "download", duration: 4000 });
   try {
     const resp = await downloadImageFileForMediaItem(image, mediaItem, downloadName);
     if (resp.status === "error") {
       throw new Error(resp.error?.message || "Unknown error");
     }
-    toast.success(`Downloaded ${downloadName} successfully!`, { id: "download", duration: 4000 });
+    toast.success(`Downloaded ${nameInText} successfully!`, { id: "download", duration: 4000 });
   } catch (error) {
-    toast.error(`Failed to download ${downloadName}: ${error instanceof Error ? error.message : "Unknown error"}`, {
+    toast.error(`Failed to download ${nameInText}: ${error instanceof Error ? error.message : "Unknown error"}`, {
       id: "download",
       duration: 4000,
     });

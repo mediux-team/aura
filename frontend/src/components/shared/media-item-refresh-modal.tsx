@@ -135,7 +135,7 @@ export const RefreshMetadataModal = ({ mediaItem, isOpen, onClose }: MediaItemDe
           id: newId(),
           kind: "refresh-item",
           status: "pending",
-          label: `Refresh "${mediaItem.title}"`,
+          label: `Refresh '${mediaItem.title}'`,
           refresh_key: mediaItem.rating_key,
         },
       ];
@@ -170,7 +170,7 @@ export const RefreshMetadataModal = ({ mediaItem, isOpen, onClose }: MediaItemDe
       const episodes = (season as MediaItemSeason)?.episodes ?? [];
       for (const ep of episodes) {
         const epNum = (ep as MediaItemEpisode)?.episode_number;
-        const epTitle = `"${ep.title}" (S${seasonNum.toString().padStart(2, "0")}E${epNum?.toString().padStart(2, "0")})`;
+        const epTitle = `'${ep.title}' (S${seasonNum.toString().padStart(2, "0")}E${epNum?.toString().padStart(2, "0")})`;
         tasks.push({
           id: newId(),
           kind: "refresh-episode",

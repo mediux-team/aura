@@ -73,7 +73,7 @@ func runSonarrBatch(key string, batch *sonarrBatch) {
 
 	ctx, ld := logging.CreateLoggingContext(batch.ctx, "Handle Sonarr Webhook Background Task")
 	defer ld.Recover()
-	action := ld.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", batch.payload.kind(), utils.MediaItemInfo(batch.dbItem.MediaItem)), logging.LevelInfo)
+	action := ld.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", batch.payload.kind(), utils.MediaItemInText(batch.dbItem.MediaItem)), logging.LevelInfo)
 	action.AppendResult("webhooks", batch.webhooks)
 	if batch.payload.kind() == "Rename" {
 		action.AppendResult("renamed_files", len(batch.payload.RenamedFiles))

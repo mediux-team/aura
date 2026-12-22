@@ -18,7 +18,7 @@ export function mediaItemInfo(item: MediaItem): string {
     }
   }
 
-  return `'${title}' (${year}) | ${item.library_title} [TMDB: ${item.tmdb_id} | Key: ${item.rating_key}]`;
+  return `'${title} (${year})' | ${item.library_title} [TMDB: ${item.tmdb_id} | Key: ${item.rating_key}]`;
 }
 
 export function collectionItemInfo(item: CollectionItem): string {

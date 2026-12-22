@@ -13,6 +13,24 @@ var titleYearSuffixRe = regexp.MustCompile(`\s*\((\d{4})\)\s*$`)
 
 // MediaItemInfo names an item for the logs, like "Star Wars (1977) · Movies". MediaItemIDs has its IDs.
 func MediaItemInfo(item models.MediaItem) string {
+	title := itemTitleYear(item)
+	if item.LibraryTitle != "" {
+		title += " · " + item.LibraryTitle
+	}
+	return title
+}
+
+// MediaItemInText is MediaItemInfo for inside a sentence, like "'Star Wars (1977)' · Movies"
+func MediaItemInText(item models.MediaItem) string {
+	title := "'" + itemTitleYear(item) + "'"
+	if item.LibraryTitle != "" {
+		title += " · " + item.LibraryTitle
+	}
+	return title
+}
+
+// itemTitleYear is an item's title with its year
+func itemTitleYear(item models.MediaItem) string {
 	title, year := strings.TrimSpace(item.Title), item.Year
 
 	// If title ends with "(YYYY)", pull that year and strip it from the title.
@@ -27,9 +45,6 @@ func MediaItemInfo(item models.MediaItem) string {
 	}
 	if year > 0 {
 		title = fmt.Sprintf("%s (%d)", title, year)
-	}
-	if item.LibraryTitle != "" {
-		title += " · " + item.LibraryTitle
 	}
 	return title
 }
@@ -46,6 +61,7 @@ func MediaItemIDs(item models.MediaItem) map[string]any {
 	return ids
 }
 
+// CollectionItemInfo names a collection inside a log sentence, like "'Saga' · Movies [Key: 5]"
 func CollectionItemInfo(item models.CollectionItem) string {
 	title := item.Title
 	libraryTitle := item.LibraryTitle
@@ -61,7 +77,7 @@ func CollectionItemInfo(item models.CollectionItem) string {
 		ratingKey = "<no key>"
 	}
 
-	return fmt.Sprintf("%s · %s [Key: %s]",
+	return fmt.Sprintf("'%s' · %s [Key: %s]",
 		title, libraryTitle, ratingKey,
 	)
 }

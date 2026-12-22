@@ -264,7 +264,7 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 	if dbSet.Type != "collection" || !dbSet.AutoAddNewCollectionItems {
 		return
 	}
-	ctx, action := logging.AddSubActionToContext(ctx, fmt.Sprintf("Checking for new collection members in set %s (%s)", dbSet.Title, dbSet.ID), logging.LevelDebug)
+	ctx, action := logging.AddSubActionToContext(ctx, fmt.Sprintf("Checking for new collection members in set '%s' (%s)", dbSet.Title, dbSet.ID), logging.LevelDebug)
 	defer action.Complete()
 
 	dbOut, dbErr := database.GetAllSavedSets(ctx, models.DBFilter{SetID: dbSet.ID, ItemsPerPage: -1})

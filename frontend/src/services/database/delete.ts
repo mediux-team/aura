@@ -16,7 +16,7 @@ export const DeleteItemFromDB = async (deleteItem: DBSavedItem): Promise<APIResp
     "INFO",
     "API - DB",
     "Delete",
-    `Deleting ${deleteItem.media_item.title} (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB`,
+    `Deleting '${deleteItem.media_item.title}' (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB`,
     deleteItem
   );
   try {
@@ -33,7 +33,7 @@ export const DeleteItemFromDB = async (deleteItem: DBSavedItem): Promise<APIResp
         "INFO",
         "API - DB",
         "Delete",
-        `Deleted ${deleteItem.media_item.title} (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB`,
+        `Deleted '${deleteItem.media_item.title}' (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB`,
         response.data
       );
     }
@@ -48,7 +48,7 @@ export const DeleteItemFromDB = async (deleteItem: DBSavedItem): Promise<APIResp
       "ERROR",
       "API - DB",
       "Delete",
-      `Failed to delete ${deleteItem.media_item.title} (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB: ${
+      `Failed to delete '${deleteItem.media_item.title}' (${deleteItem.media_item.tmdb_id} | ${deleteItem.media_item.library_title}) in DB: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
       error

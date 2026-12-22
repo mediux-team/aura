@@ -25,7 +25,7 @@ func HandleTags(ctx context.Context, item models.MediaItem, selectedTypes models
 		return Err
 	}
 
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling Tags for %s", utils.MediaItemInfo(item)), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling Tags for %s", utils.MediaItemInText(item)), logging.LevelInfo)
 	defer logAction.Complete()
 
 	// If the item type is not movie or show return
@@ -106,7 +106,7 @@ func HandleTags(ctx context.Context, item models.MediaItem, selectedTypes models
 }
 
 func srHandleTags(ctx context.Context, app config.Config_SonarrRadarrApp, item models.MediaItem, selectedTypes models.SelectedTypes) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling tags for %s in %s", utils.MediaItemInfo(item), app.Type), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling tags for %s in %s", utils.MediaItemInText(item), app.Type), logging.LevelDebug)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}

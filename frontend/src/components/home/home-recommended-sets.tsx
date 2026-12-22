@@ -83,7 +83,7 @@ function RecommendedSetMenu({ set }: { set: HomeRecommendedSet }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`${set.item.title} set ${set.set_id} options`}
+          aria-label={`Options for '${set.item.title}' set ${set.set_id}`}
           disabled={busy}
           className="absolute top-1.5 right-1.5 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white/90 opacity-0 backdrop-blur-sm transition-opacity group-hover/card:opacity-100 hover:text-white focus-visible:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
         >
@@ -98,7 +98,7 @@ function RecommendedSetMenu({ set }: { set: HomeRecommendedSet }) {
               void change(
                 true,
                 set.dismissed!,
-                set.dismissed === "item" ? `Recommending sets for ${set.item.title} again` : "Restored the set",
+                set.dismissed === "item" ? `Recommending sets for '${set.item.title}' again` : "Restored the set",
                 true
               )
             }
@@ -111,7 +111,7 @@ function RecommendedSetMenu({ set }: { set: HomeRecommendedSet }) {
             <DropdownMenuItem
               key={how}
               className="cursor-pointer"
-              onClick={() => void change(false, how, how === "item" ? `${done} ${set.item.title}` : done, true)}
+              onClick={() => void change(false, how, how === "item" ? `${done} '${set.item.title}'` : done, true)}
             >
               <Icon className={DISMISSED_COLOURS[how]} />
               {label}

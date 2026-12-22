@@ -211,7 +211,7 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgradePayload, dbItem models.DBSavedItem, savedAssets []models.SavedAsset) {
 	// Get the base Show Media Item from the cache
-	_, actionGetFromCache := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting %s Item from cache", utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelTrace)
+	_, actionGetFromCache := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting %s Item from cache", utils.MediaItemInText(dbItem.MediaItem)), logging.LevelTrace)
 	mediaItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(dbItem.MediaItem.LibraryTitle, dbItem.MediaItem.TMDB_ID, dbItem.MediaItem.Edition)
 	if !found || mediaItem == nil {
 		actionGetFromCache.SetError("Media Item not found in cache", "Try refreshing the cache if this issue persists", nil)
@@ -297,7 +297,7 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 func getSonarrShow(ctx context.Context, mediaItem *models.MediaItem, renamed []SonarrFile) (missing []SonarrFile, ok bool) {
 	_, actionGetFromMediaServer := logging.AddSubActionToContext(
 		ctx,
-		fmt.Sprintf("Getting %s Item details from MediaServer", utils.MediaItemInfo(*mediaItem)),
+		fmt.Sprintf("Getting %s Item details from MediaServer", utils.MediaItemInText(*mediaItem)),
 		logging.LevelTrace,
 	)
 

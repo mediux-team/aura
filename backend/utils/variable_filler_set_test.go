@@ -31,9 +31,9 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 	// Each reason has a line, the images with the same reason share one
 	vars := TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, titlecard, changed, seasonPoster}})
 	want := "willtong93 updated the Poster and Backdrop on MediUX.\n" +
-		"Season 1 Episode 1 was added to Show.\n" +
+		"Season 1 Episode 1 was added to 'Show'.\n" +
 		"Season 1 Episode 3 changed on your media server (file path and file size changed).\n" +
-		"Season 3 was added to Show.\n\n" +
+		"Season 3 was added to 'Show'.\n\n" +
 		"Poster, Backdrop, Season Poster and 2 Titlecards were successfully downloaded."
 	if vars["ReasonTitle"] != "5 Images Downloaded" || vars["Reason"] != want {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
@@ -51,10 +51,10 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 		image models.ImageFile
 		want  string
 	}{
-		{specials, "Specials were added to Show."},
+		{specials, "Specials were added to 'Show'."},
 		{models.ImageFile{ID: "n", Type: "poster"}, "willtong93 added the Poster to the set on MediUX."},
-		{models.ImageFile{ID: "c", Type: "poster"}, "Show is new in Series, and this collection set has its images."},
-		{models.ImageFile{ID: "m", Type: "poster"}, "Show changed on your media server (file path changed)."},
+		{models.ImageFile{ID: "c", Type: "poster"}, "'Show' is new in Series, and this collection set has its images."},
+		{models.ImageFile{ID: "m", Type: "poster"}, "'Show' changed on your media server (file path changed)."},
 	} {
 		if why := autodownloadWhy(item, set, []models.ImageFile{tc.image}); len(why) != 1 || why[0] != tc.want {
 			t.Errorf("why = %q, want %q", why, tc.want)
@@ -65,7 +65,7 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 	vars = TemplateVars_AutodownloadSet(item, set, DownloadOutcome{
 		Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{titlecard}, FailedReasons: []string{"failed"}, Errors: []string{"S01E01 Titlecard: failed"}, Retrying: true,
 	})
-	if vars["ReasonTitle"] != "1 Image Downloaded, 1 Image Failed" || !strings.HasPrefix(vars["Reason"], "willtong93 updated the Poster on MediUX.\nSeason 1 Episode 1 was added to Show.\n\nPoster was successfully downloaded.\n\nTitlecard failed to download.\n\nReason: failed") {
+	if vars["ReasonTitle"] != "1 Image Downloaded, 1 Image Failed" || !strings.HasPrefix(vars["Reason"], "willtong93 updated the Poster on MediUX.\nSeason 1 Episode 1 was added to 'Show'.\n\nPoster was successfully downloaded.\n\nTitlecard failed to download.\n\nReason: failed") {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
@@ -145,11 +145,11 @@ func TestTemplateVarsRadarrSet(t *testing.T) {
 		title, reason, label string
 	}{
 		{"New Download", []models.ImageFile{poster}, "1 Image Downloaded",
-			"Radarr downloaded Dune, so aura applied its image.\n\nPoster was successfully downloaded.", "Radarr, New Download"},
+			"Radarr downloaded 'Dune', so aura applied its image.\n\nPoster was successfully downloaded.", "Radarr, New Download"},
 		{"Upgrade", []models.ImageFile{poster, backdrop}, "2 Images Applied Again",
-			"Radarr upgraded Dune's file, so aura applied its images again.\n\nPoster and Backdrop were successfully applied again.", "Radarr, Upgrade"},
+			"Radarr upgraded the file of 'Dune', so aura applied its images again.\n\nPoster and Backdrop were successfully applied again.", "Radarr, Upgrade"},
 		{"Rename", []models.ImageFile{backdrop}, "1 Image Applied Again",
-			"Radarr renamed Dune's file, so aura applied its image again.\n\nBackdrop was successfully applied again.", "Radarr, Rename"},
+			"Radarr renamed the file of 'Dune', so aura applied its image again.\n\nBackdrop was successfully applied again.", "Radarr, Rename"},
 	} {
 		set := models.DBPosterSetDetail{}
 		for _, image := range tc.images {

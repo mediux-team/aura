@@ -18,7 +18,7 @@ import (
 func (e *EJ) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Fetching Full Info for %s", e.Config.Type,
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -176,7 +176,7 @@ func (e *EJ) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (f
 func fetchSeasonsForShow(ctx context.Context, msConfig config.Config_MediaServer, itemInfo *models.MediaItem) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Fetching Seasons for Show %s", msConfig.Type,
-		utils.MediaItemInfo(*itemInfo),
+		utils.MediaItemInText(*itemInfo),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

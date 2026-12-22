@@ -14,7 +14,7 @@ import (
 
 func getAllImages(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey string, itr string, imageType string) (images []PlexGetAllImagesMetadata, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Plex: Getting %s Images for %s", itr, utils.MediaItemInfo(*item)),
+		"Plex: Getting %s Images for %s", itr, utils.MediaItemInText(*item)),
 		logging.LevelDebug)
 	defer logAction.Complete()
 

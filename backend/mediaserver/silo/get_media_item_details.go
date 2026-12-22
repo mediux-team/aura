@@ -19,7 +19,7 @@ import (
 
 func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Silo: Fetching Full Info for %s", utils.MediaItemInfo(*item),
+		"Silo: Fetching Full Info for %s", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -225,7 +225,7 @@ func getCatalogItemDetail(ctx context.Context, msConfig config.Config_MediaServe
 
 func findContentIDByTMDBID(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem) (contentID string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Silo: Searching for %s by TMDB ID", utils.MediaItemInfo(*item),
+		"Silo: Searching for %s by TMDB ID", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -367,7 +367,7 @@ func getGUIDsAndRatingsFromResponse(siloResp SiloCatalogItemDetailResponse) (gui
 
 func fetchSeasonsAndEpisodesForShow(ctx context.Context, msConfig config.Config_MediaServer, itemInfo *models.MediaItem) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Silo: Fetching Seasons and Episodes for Show %s", utils.MediaItemInfo(*itemInfo),
+		"Silo: Fetching Seasons and Episodes for Show %s", utils.MediaItemInText(*itemInfo),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

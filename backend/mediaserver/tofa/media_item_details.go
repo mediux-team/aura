@@ -19,7 +19,7 @@ import (
 
 func (t *Tofa) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Tofa: Fetching Full Info for %s", utils.MediaItemInfo(*item),
+		"Tofa: Fetching Full Info for %s", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -220,7 +220,7 @@ func getMedia(ctx context.Context, msConfig config.Config_MediaServer, mediaID s
 // findMediaIDByTMDBID finds the item in its library by its TMDB ID
 func (t *Tofa) findMediaIDByTMDBID(ctx context.Context, item *models.MediaItem) (mediaID string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Tofa: Searching for %s by TMDB ID", utils.MediaItemInfo(*item),
+		"Tofa: Searching for %s by TMDB ID", utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

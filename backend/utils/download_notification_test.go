@@ -92,7 +92,7 @@ func TestTemplateVarsUpgrade(t *testing.T) {
 	vars := TemplateVars_Upgrade(models.MediaItem{Title: "Game of Thrones"}, set, o)
 	want := "Moved Poster and Backdrop from willtong93 to r3draid3r04, who ranks higher in your favorite creators.\n" +
 		"Moved Season Posters from someone to r3draid3r04.\n" +
-		"Added Titlecards, which Game of Thrones didn't have yet.\n\n" +
+		"Added Titlecards, which 'Game of Thrones' didn't have yet.\n\n" +
 		"Poster, Backdrop, Season Poster and 2 Titlecards were successfully downloaded."
 	if vars["ReasonTitle"] != "5 Images Downloaded" || vars["Reason"] != want {
 		t.Errorf("title %q, reason %q", vars["ReasonTitle"], vars["Reason"])
@@ -177,11 +177,11 @@ func TestTemplateVarsNewSetsAvailableForIgnoredItems(t *testing.T) {
 	}
 
 	vars := TemplateVars_NewSetsAvailableForIgnoredItems(item, one, nil, false)
-	if vars["ReasonTitle"] != "Sets Now Available" || vars["Reason"] != "Dune now has 1 set on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nSet:\n- Dune Set by r3draid3r04" {
+	if vars["ReasonTitle"] != "Sets Now Available" || vars["Reason"] != "'Dune' now has 1 set on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nSet:\n- Dune Set by r3draid3r04" {
 		t.Errorf("until a set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, seven, nil, true)
-	if vars["ReasonTitle"] != "New Sets Available" || !strings.HasPrefix(vars["Reason"], "Dune has 7 new sets on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Sets:\n- Dune Set by creator0") ||
+	if vars["ReasonTitle"] != "New Sets Available" || !strings.HasPrefix(vars["Reason"], "'Dune' has 7 new sets on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Sets:\n- Dune Set by creator0") ||
 		!strings.HasSuffix(vars["Reason"], "- Dune Set by creator4\n- and 2 more") {
 		t.Errorf("until a new set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
@@ -195,12 +195,12 @@ func TestTemplateVarsNewSetsAvailableForIgnoredItems(t *testing.T) {
 	}
 	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, nil, standalone, false)
 	if vars["ReasonTitle"] != "Standalone Images Now Available" || vars["StandaloneCount"] != "3" ||
-		vars["Reason"] != "Dune now has 3 standalone images on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nStandalone Images:\n- Poster and Season 02 Poster by xmoosex\n- Backdrop by solea" {
+		vars["Reason"] != "'Dune' now has 3 standalone images on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nStandalone Images:\n- Poster and Season 02 Poster by xmoosex\n- Backdrop by solea" {
 		t.Errorf("standalone only = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, one, standalone[2:], true)
 	if vars["ReasonTitle"] != "New Sets and Standalone Images Available" ||
-		vars["Reason"] != "Dune has 1 new set and 1 new standalone image on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Set:\n- Dune Set by r3draid3r04\n\nNew Standalone Image:\n- Backdrop by solea" {
+		vars["Reason"] != "'Dune' has 1 new set and 1 new standalone image on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Set:\n- Dune Set by r3draid3r04\n\nNew Standalone Image:\n- Backdrop by solea" {
 		t.Errorf("both = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
@@ -214,7 +214,7 @@ func TestTemplateVarsNewSetsAvailableForSavedItems(t *testing.T) {
 	newSets := []models.SetRef{set("GoT Set", "r3draid3r04")}
 
 	vars := TemplateVars_NewSetsAvailableForSavedItems(item, newSets, []models.SetRef{set("GoT Set", "willtong93")})
-	want := "Game of Thrones has 1 new set on MediUX since aura last checked.\n\nNew Set:\n- GoT Set by r3draid3r04\n\nSaved: GoT Set by willtong93"
+	want := "'Game of Thrones' has 1 new set on MediUX since aura last checked.\n\nNew Set:\n- GoT Set by r3draid3r04\n\nSaved: GoT Set by willtong93"
 	if vars["ReasonTitle"] != "New Sets Available" || vars["Reason"] != want {
 		t.Errorf("one saved set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
@@ -230,22 +230,22 @@ func TestTemplateVarsCheckForMediaItemChangesJob(t *testing.T) {
 	saved := []models.SetRef{{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune Set", Creator: "r3draid3r04"}}}}
 
 	vars := TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{})
-	want := "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Items page.\n\nSaved: Dune Set by r3draid3r04"
+	want := "'Dune' wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Items page.\n\nSaved: Dune Set by r3draid3r04"
 	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
 		t.Errorf("saved = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	vars = TemplateVars_CheckForMediaItemChangesJob(item, nil, ItemMissing{Ignored: true})
-	if vars["Reason"] != "Dune wasn't found in Movies on MooseBoxx, so aura stopped ignoring it. If it comes back and you still want it ignored, ignore it again." {
+	if vars["Reason"] != "'Dune' wasn't found in Movies on MooseBoxx, so aura stopped ignoring it. If it comes back and you still want it ignored, ignore it again." {
 		t.Errorf("ignored = %q", vars["Reason"])
 	}
 	// Kept for a while, then removed
 	vars = TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{RemoveAfterDays: 30})
-	want = "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them for 30 days. If it comes back by then, nothing changes. If it doesn't, its saved sets are removed.\n\nSaved: Dune Set by r3draid3r04"
+	want = "'Dune' wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them for 30 days. If it comes back by then, nothing changes. If it doesn't, its saved sets are removed.\n\nSaved: Dune Set by r3draid3r04"
 	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
 		t.Errorf("kept for 30 days = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	vars = TemplateVars_CheckForMediaItemChangesJob(item, saved, ItemMissing{RemoveAfterDays: 1, Removed: true})
-	want = "Dune wasn't found in Movies on MooseBoxx for 1 day, so aura removed its saved sets. If it comes back, download its sets again.\n\nSaved: Dune Set by r3draid3r04"
+	want = "'Dune' wasn't found in Movies on MooseBoxx for 1 day, so aura removed its saved sets. If it comes back, download its sets again.\n\nSaved: Dune Set by r3draid3r04"
 	if vars["ReasonTitle"] != "Saved Sets Removed" || vars["Reason"] != want {
 		t.Errorf("removed = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}

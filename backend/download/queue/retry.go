@@ -43,7 +43,7 @@ func RetryFailedDownload(ctx context.Context, historyID int64) (title string, Er
 	}
 	// A download with only warnings has nothing that failed to retry
 	if entry.Status == "success" {
-		logAction.SetError(fmt.Sprintf("There are no failed images to retry for %s.", entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": historyID})
+		logAction.SetError(fmt.Sprintf("There are no failed images to retry for '%s'.", entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": historyID})
 		return entry.MediaItemTitle, *logAction.Error
 	}
 
@@ -55,7 +55,7 @@ func RetryFailedDownload(ctx context.Context, historyID int64) (title string, Er
 
 	alreadyQueued, Err := retryEntry(ctx, entry, true)
 	if alreadyQueued {
-		logAction.SetError(fmt.Sprintf("%s is already in the Download Queue", entry.MediaItemTitle), "Wait for it to finish", map[string]any{"id": historyID})
+		logAction.SetError(fmt.Sprintf("'%s' is already in the Download Queue", entry.MediaItemTitle), "Wait for it to finish", map[string]any{"id": historyID})
 		return entry.MediaItemTitle, *logAction.Error
 	}
 	return entry.MediaItemTitle, Err
@@ -107,7 +107,7 @@ const errNoLatestSet = "Couldn't get the set's latest images from MediUX"
 // retryEntry queues the failed set again with what added it, and counts the retry. alreadyQueued is whether the item is waiting in the Download Queue.
 // manual is a retry from the Failed tab.
 func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual bool) (alreadyQueued bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Retry %s", entry.MediaItemTitle), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Retry '%s'", entry.MediaItemTitle), logging.LevelDebug)
 	defer logAction.Complete()
 
 	jobs, Err := getQueueJobs(ctx)
@@ -134,7 +134,7 @@ func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual
 	if Err = markRetried(ctx, entry.ID); Err.Message != "" {
 		return false, Err
 	}
-	logAction.AppendResult("queued", fmt.Sprintf("%s set %s", entry.MediaItemTitle, set.ID))
+	logAction.AppendResult("queued", fmt.Sprintf("'%s' set %s", entry.MediaItemTitle, set.ID))
 	return false, logging.LogErrorInfo{}
 }
 
@@ -156,12 +156,12 @@ func retrySource(entry database.DownloadHistoryEntry) string {
 
 // retrySet is the failed download's saved set with its latest images, downloading only the ones that failed, and the item it's saved for
 func retrySet(ctx context.Context, entry database.DownloadHistoryEntry) (item models.MediaItem, set models.DBPosterSetDetail, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get the failed set of %s", entry.MediaItemTitle), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get the failed set of '%s'", entry.MediaItemTitle), logging.LevelDebug)
 	defer logAction.Complete()
 
 	// A failure from before a set was downloaded has nothing to retry
 	if entry.SetID == "" {
-		logAction.SetError(fmt.Sprintf("%s has no set to retry", entry.MediaItemTitle), "Download a set from the item's page", map[string]any{"id": entry.ID})
+		logAction.SetError(fmt.Sprintf("'%s' has no set to retry", entry.MediaItemTitle), "Download a set from the item's page", map[string]any{"id": entry.ID})
 		return item, set, *logAction.Error
 	}
 
@@ -195,7 +195,7 @@ func retrySet(ctx context.Context, entry database.DownloadHistoryEntry) (item mo
 		}
 	}
 
-	logAction.SetError(fmt.Sprintf("Set %s isn't saved for %s", entry.SetID, entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": entry.ID})
+	logAction.SetError(fmt.Sprintf("Set %s isn't saved for '%s'", entry.SetID, entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": entry.ID})
 	return item, set, *logAction.Error
 }
 

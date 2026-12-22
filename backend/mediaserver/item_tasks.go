@@ -39,9 +39,9 @@ func StartRefreshMetadata(ratingKey string, targets []RefreshTarget) (tasks.Task
 	if len(targets) == 0 {
 		return tasks.Task{}, errors.New("nothing was chosen to refresh")
 	}
-	return tasks.Start(tasks.KindRefreshMetadata, fmt.Sprintf("Refresh %s", item.Title), len(targets), func(task *tasks.Handle) {
+	return tasks.Start(tasks.KindRefreshMetadata, fmt.Sprintf("Refresh '%s'", item.Title), len(targets), func(task *tasks.Handle) {
 		ctx, ld := logging.CreateLoggingContext(context.Background(), "Refresh Media Item Metadata")
-		logAction := ld.AddAction(fmt.Sprintf("Refresh %s", utils.MediaItemInfo(*item)), logging.LevelInfo)
+		logAction := ld.AddAction(fmt.Sprintf("Refresh %s", utils.MediaItemInText(*item)), logging.LevelInfo)
 		ctx = logging.WithCurrentAction(ctx, logAction)
 		defer ld.Log()
 

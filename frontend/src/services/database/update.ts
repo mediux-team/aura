@@ -21,7 +21,7 @@ export const UpdateItemInDB = async (saveItem: DBSavedItem): Promise<APIResponse
     "INFO",
     "API - DB",
     "Update",
-    `Patching ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB`,
+    `Patching '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB`,
     saveItem
   );
   for (const set of saveItem.poster_sets) {
@@ -41,7 +41,7 @@ export const UpdateItemInDB = async (saveItem: DBSavedItem): Promise<APIResponse
         "INFO",
         "API - DB",
         "Update",
-        `Patched ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB`,
+        `Patched '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB`,
         response.data
       );
     }
@@ -63,7 +63,7 @@ export const UpdateItemInDB = async (saveItem: DBSavedItem): Promise<APIResponse
       "ERROR",
       "API - DB",
       "Update",
-      `Failed to patch ${saveItem.media_item.title} (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB: ${
+      `Failed to patch '${saveItem.media_item.title}' (${saveItem.media_item.tmdb_id} | ${saveItem.media_item.library_title}) in DB: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
       error

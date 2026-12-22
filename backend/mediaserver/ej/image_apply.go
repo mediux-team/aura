@@ -12,7 +12,7 @@ import (
 func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, imageFile models.ImageFile, imageData []byte, imageType string) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Applying %s Image for %s",
-		msConfig.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item),
+		msConfig.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

@@ -44,7 +44,7 @@ func (p *Plex) applyArtwork(ctx context.Context, key string, source *artwork.Ima
 func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey, imageKey, imageType string) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Plex: Applying '%s' Image to %s",
-		cases.Title(language.English).String(imageType), utils.MediaItemInfo(*item),
+		cases.Title(language.English).String(imageType), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

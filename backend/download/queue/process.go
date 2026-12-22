@@ -112,7 +112,7 @@ func (p *jobProgress) publish(changed *ProgressImage) {
 // processQueueJob downloads a job's images. When stop ends, the images that haven't started aren't downloaded and the job is removed.
 func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Download Queue Processing")
-	subAction := ld.AddAction(fmt.Sprintf("Processing Job %d: %s", job.ID, job.MediaItemTitle), logging.LevelInfo)
+	subAction := ld.AddAction(fmt.Sprintf("Processing Job %d: '%s'", job.ID, job.MediaItemTitle), logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, subAction)
 	defer ld.Log()
 	defer subAction.Complete()
@@ -155,7 +155,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	// The job was removed or the queue was cleared. The images already applied stay applied, but the sets aren't saved.
 	stopped := func() {
 		_, _, _, title := queueItem.QueueEntry()
-		subAction.SetOutcomef("stopped, %s was removed from the Download Queue after %d images", title, appliedCount)
+		subAction.SetOutcomef("stopped, '%s' was removed from the Download Queue after %d images", title, appliedCount)
 		_ = database.DeleteDownloadQueueJob(ctx, job.ID)
 		QueueBroadcaster.Publish(QueueEvent{Type: "job_removed", Job: &database.DownloadQueueJob{ID: job.ID}})
 	}

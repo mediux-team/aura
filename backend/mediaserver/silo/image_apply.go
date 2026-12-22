@@ -48,7 +48,7 @@ func fitItemPNG(data []byte, limit int) ([]byte, error) {
 func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey string, remote artwork.Remote, imageType string) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Applying '%s' Image to %s",
-		cases.Title(language.English).String(imageType), utils.MediaItemInfo(*item),
+		cases.Title(language.English).String(imageType), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

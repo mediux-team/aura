@@ -91,7 +91,7 @@ func findInLibraryStore(store *cache.MediaServerLibraryCache, libraries []string
 // FindMediaItemOnMediaServer finds an item of the main media server on another media server, with its full details.
 // Only the libraries that match the item's library are searched, for the same edition first and then the base item.
 func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaServer, mainItem models.MediaItem) (item models.MediaItem, found bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Finding %s on Media Server: %s", utils.MediaItemInfo(mainItem), server.Name), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Finding %s on Media Server: %s", utils.MediaItemInText(mainItem), server.Name), logging.LevelDebug)
 	defer logAction.Complete()
 	// Problems on another media server are warnings
 	logAction.FailuresAsWarnings()
@@ -146,7 +146,7 @@ func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, wh
 
 	ctx, ld := logging.CreateLoggingContext(logging.FollowUp(ctx), "Apply to Other Media Servers")
 	defer ld.Log()
-	logAction := ld.AddAction(fmt.Sprintf("Applying %s to Other Media Servers for %s", what, utils.MediaItemInfo(mainItem)), logging.LevelDebug)
+	logAction := ld.AddAction(fmt.Sprintf("Applying %s to Other Media Servers for %s", what, utils.MediaItemInText(mainItem)), logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer logAction.Complete()
 
@@ -181,5 +181,5 @@ func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, wh
 }
 
 func warnOtherMediaServer(logAction *logging.LogAction, server config.Config_MediaServer, item models.MediaItem, what, message string) {
-	logAction.AppendWarning(server.Name, fmt.Sprintf("Could not apply %s to %s: %s", what, utils.MediaItemInfo(item), message))
+	logAction.AppendWarning(server.Name, fmt.Sprintf("Could not apply %s to %s: %s", what, utils.MediaItemInText(item), message))
 }

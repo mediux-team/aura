@@ -128,12 +128,12 @@ export default function CollectionItemPage() {
     const fetchFullCollectionItem = async () => {
       try {
         setResponseLoading(true);
-        setLoadingMessage(`Loading Collection Item: ${partialCollectionItem.title}`);
+        setLoadingMessage(`Loading Collection Item: '${partialCollectionItem.title}'`);
         log(
           "INFO",
           "Collection Item Page",
           "Fetch",
-          `Fetching full collection item for: ${partialCollectionItem.title} (${partialCollectionItem.rating_key})`
+          `Fetching full collection item for: '${partialCollectionItem.title}' (${partialCollectionItem.rating_key})`
         );
 
         const resp = await GetAllCollectionChildrenItems(partialCollectionItem);

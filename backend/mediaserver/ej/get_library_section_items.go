@@ -184,7 +184,7 @@ func (e *EJ) getLibrarySectionItems(ctx context.Context, section models.LibraryS
 
 func splitCollectionIntoIndividualItems(ctx context.Context, msConfig config.Config_MediaServer, collectionName, parentID, sectionTitle string, dbStates map[string]database.MediaItemDBState) (items []models.MediaItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Splitting BoxSet Collection: %s in Section: %s into Individual Items", collectionName, sectionTitle,
+		"Splitting BoxSet Collection: '%s' in Section: %s into Individual Items", collectionName, sectionTitle,
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

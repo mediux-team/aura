@@ -19,7 +19,7 @@ import (
 func (t *Tofa) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) (Err logging.LogErrorInfo) {
 	imageFile := source.File
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Tofa: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item)),
+		"Tofa: Downloading and Applying %s Image for %s", utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item)),
 		logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -50,7 +50,7 @@ func (t *Tofa) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 // uploadImage sends the image to the movie or show, replacing aura's earlier uploads of that image
 func uploadImage(ctx context.Context, msConfig config.Config_MediaServer, item models.MediaItem, imageFile models.ImageFile, imageData []byte, contentType string) logging.LogErrorInfo {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
-		"Tofa: Uploading %s Image to %s", utils.GetFileDownloadName("", imageFile), utils.MediaItemInfo(item),
+		"Tofa: Uploading %s Image to %s", utils.GetFileDownloadName("", imageFile), utils.MediaItemInText(item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 

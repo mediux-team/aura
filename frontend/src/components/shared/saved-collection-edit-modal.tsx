@@ -143,7 +143,7 @@ export function SavedCollectionEditModal({
           return;
         }
       }
-      if (added.length === 0) toast.success(`Saved "${collection.collection_title}"`);
+      if (added.length === 0) toast.success(`Saved '${collection.collection_title}'`);
       onSaved();
       onClose();
     } finally {

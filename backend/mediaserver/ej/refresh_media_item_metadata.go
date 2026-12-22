@@ -14,7 +14,7 @@ func (e *EJ) RefreshMediaItemMetadata(ctx context.Context, item *models.MediaIte
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Refreshing Metadata for %s - Refresh Key: %s",
 		e.Config.Type,
-		utils.MediaItemInfo(*item),
+		utils.MediaItemInText(*item),
 		refreshRatingKey,
 	), logging.LevelDebug)
 	defer logAction.Complete()

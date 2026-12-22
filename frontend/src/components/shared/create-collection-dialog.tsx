@@ -45,14 +45,14 @@ export function CreateCollectionDialog({
     });
     setCreating(false);
     if (resp.status === "error" || !resp.data) {
-      toast.error(`Couldn't create "${newCollection.title}"`, { description: resp.error?.message });
+      toast.error(`Couldn't create '${newCollection.title}'`, { description: resp.error?.message });
       return;
     }
     onOpenChange(false);
     toast.success(
       resp.data.created
-        ? `Created "${resp.data.collection.title}"`
-        : `"${resp.data.collection.title}" is already on your media server`
+        ? `Created '${resp.data.collection.title}'`
+        : `'${resp.data.collection.title}' is already on your media server`
     );
     onCollectionCreated?.(resp.data.collection);
   };
@@ -61,7 +61,7 @@ export function CreateCollectionDialog({
     <Dialog open={open} onOpenChange={(next) => !creating && onOpenChange(next)}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Create "{newCollection.title}"?</DialogTitle>
+          <DialogTitle>Create '{newCollection.title}'?</DialogTitle>
           <DialogDescription>
             aura creates this collection on your media server in {newCollection.library_title}, with the collection's
             movies you have there. New movies from the collection are added to it as they arrive. No images are

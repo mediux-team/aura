@@ -170,7 +170,7 @@ function groupBySeason(tiles: Tile[], split: boolean) {
 
 // What clicking a tile does, for its button
 const toggleLabel = (tile: Tile) =>
-  `${tile.on ? "Don't download" : "Download"} ${tile.itemTitle} ${formatImageTypeLabel({ image_type: tile.image.type })}`;
+  `${tile.on ? "Don't download" : "Download"} '${tile.itemTitle}' ${formatImageTypeLabel({ image_type: tile.image.type })}`;
 const toggleTitle = (tile: Tile) => (tile.on ? "Click to not download this type" : "Click to download this type");
 
 function PreviewTile({ tile, label }: { tile: Tile; label: string }) {

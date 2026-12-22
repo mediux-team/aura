@@ -84,7 +84,7 @@ function CollectionButton({ collections }: { collections: CollectionItem[] }) {
       <button
         type="button"
         className={collectionPillClass}
-        title={`View ${collection.title}`}
+        title={`View '${collection.title}'`}
         onClick={() => openCollection(collection)}
       >
         <Library size={14} className="shrink-0" />

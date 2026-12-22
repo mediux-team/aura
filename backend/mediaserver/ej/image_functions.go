@@ -24,7 +24,7 @@ type EmbyJellyItemImagesResponse struct {
 func getCurrentImages(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, ratingKey, itr string) ([]EmbyJellyItemImagesResponse, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Getting %s Images for %s",
-		msConfig.Type, itr, utils.MediaItemInfo(*item),
+		msConfig.Type, itr, utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -122,7 +122,7 @@ func findNewImage(ctx context.Context, currentImages, newImages []EmbyJellyItemI
 func updateImageIndex(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, ratingKey string, image EmbyJellyItemImagesResponse) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Updating Image Index for Backdrop Image on %s",
-		msConfig.Type, utils.MediaItemInfo(*item),
+		msConfig.Type, utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -188,7 +188,7 @@ func updateCollectionImageIndex(ctx context.Context, msConfig config.Config_Medi
 func uploadImage(ctx context.Context, msConfig config.Config_MediaServer, item *models.MediaItem, itemRatingKey string, imageFile models.ImageFile, imageData []byte, imageType string) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Uploading %s Image for %s",
-		msConfig.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInfo(*item),
+		msConfig.Type, utils.GetFileDownloadName(item.Title, imageFile), utils.MediaItemInText(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
 	Err = logging.LogErrorInfo{}

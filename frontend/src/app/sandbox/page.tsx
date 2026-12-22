@@ -233,7 +233,7 @@ export default function SandboxPage() {
     });
     if (response.status === "error") return toast.error(response.error?.message || "Adding the failure failed");
     setState(response.data ?? null);
-    toast.success(`Downloads of ${item.media_item.title} will fail`);
+    toast.success(`Downloads of '${item.media_item.title}' will fail`);
   };
 
   const clearFailures = async () => {
