@@ -7,7 +7,7 @@ import { PageStore } from "@/lib/stores/stores";
 import type { HomeNewSetsScope } from "@/types/home";
 
 // The sections of the Home page that can be hidden
-export type HomeSection = "stats" | "new_sets" | "recommended_sets" | "recently_added" | "activity";
+export type HomeSection = "stats" | "new_sets" | "new_creators" | "recommended_sets" | "recently_added" | "activity";
 
 interface HomeSections_PageStore {
   hiddenSections: HomeSection[];

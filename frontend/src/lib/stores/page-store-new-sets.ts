@@ -11,6 +11,7 @@ type NewSetsFilters = {
   saved: NonNullable<HomeNewSetsQuery["saved"]>;
   status: NonNullable<HomeNewSetsQuery["status"]>;
   favoritesOnly: boolean;
+  newToYou: boolean; // Only creators you've never saved or downloaded from
   creator: string;
 };
 
@@ -33,6 +34,7 @@ const defaultFilters: NewSetsFilters = {
   saved: "",
   status: "",
   favoritesOnly: false,
+  newToYou: false,
   creator: "",
 };
 const firstPages = { all: 1, library: 1 };
@@ -61,6 +63,7 @@ export const useNewSetsPageStore = create<NewSets_PageStore>()(
         saved: state.saved,
         status: state.status,
         favoritesOnly: state.favoritesOnly,
+        newToYou: state.newToYou,
         creator: state.creator,
         pages: state.pages,
       }),

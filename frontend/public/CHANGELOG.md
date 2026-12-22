@@ -1,3 +1,11 @@
+## [1.3.0] - 2026-12-XX
+
+### Added
+
+- Added "Creators New to You" to the Dashboard, with recent sets for your items by creators you've never saved or downloaded from. It shows one set for each creator, and New Sets has a "New to you" filter to see them all.
+
+---
+
 ## [1.2.1] - 2026-12-22
 
 ### Added

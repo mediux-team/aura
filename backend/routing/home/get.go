@@ -45,6 +45,8 @@ func GetHome(w http.ResponseWriter, r *http.Request) {
 // @Param        saved           query  string  false  "Only sets saved for the item, for items saved with another set, or not saved"  Enums(saved, other_set, not_saved)
 // @Param        status          query  string  false  "Only sets made in the last 7 days, or only older sets that were updated"  Enums(new, updated)
 // @Param        favorites       query  bool    false  "Only sets by favorite creators"
+// @Param        new_to_you      query  bool    false  "Only sets by creators you've never saved or downloaded from, who aren't favorites or followed on MediUX"
+// @Param        one_per_creator query  bool    false  "Only each creator's first set, in the order asked for"
 // @Param        library         query  string  false  "Only sets for items in this library of the main media server"
 // @Param        newest_first    query  bool    false  "Newest first, without favorite creators first"
 // @Param        page            query  int     false  "The page, from 1"
@@ -64,17 +66,19 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(params.Get("page"))
 	perPage, _ := strconv.Atoi(params.Get("per_page"))
 	query := home.NewSetsQuery{
-		All:          params.Get("scope") == "all",
-		Type:         params.Get("type"),
-		NotInLibrary: params.Get("not_in_library") == "true",
-		Creator:      params.Get("creator"),
-		Saved:        params.Get("saved"),
-		Status:       params.Get("status"),
-		Favorites:    params.Get("favorites") == "true",
-		Library:      params.Get("library"),
-		NewestFirst:  params.Get("newest_first") == "true",
-		Page:         page,
-		PerPage:      min(perPage, 100),
+		All:           params.Get("scope") == "all",
+		Type:          params.Get("type"),
+		NotInLibrary:  params.Get("not_in_library") == "true",
+		Creator:       params.Get("creator"),
+		Saved:         params.Get("saved"),
+		Status:        params.Get("status"),
+		Favorites:     params.Get("favorites") == "true",
+		NewToYou:      params.Get("new_to_you") == "true",
+		OnePerCreator: params.Get("one_per_creator") == "true",
+		Library:       params.Get("library"),
+		NewestFirst:   params.Get("newest_first") == "true",
+		Page:          page,
+		PerPage:       min(perPage, 100),
 	}
 	httpx.SendResponse(w, ld, home.GetNewSets(ctx, refresh, query))
 }

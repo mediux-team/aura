@@ -226,12 +226,22 @@ export function NewSetsError({ error }: { error: string }) {
 }
 
 // The sets made or updated on MediUX lately, in a carousel
-export function HomeNewSets({ newSets, setApi }: { newSets: HomeNewSetsData; setApi: (api: CarouselApi) => void }) {
+export function HomeNewSets({
+  newSets,
+  setApi,
+  emptyText,
+}: {
+  newSets: HomeNewSetsData;
+  setApi: (api: CarouselApi) => void;
+  emptyText?: string;
+}) {
   if (newSets.error) {
     return <NewSetsError error={newSets.error} />;
   }
   if (newSets.sets.length === 0) {
-    return <p className="text-sm text-muted-foreground">No new sets in the last {newSets.days} days.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{emptyText ?? `No new sets in the last ${newSets.days} days.`}</p>
+    );
   }
   return (
     <HomeCarousel setApi={setApi}>

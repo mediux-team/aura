@@ -28,22 +28,24 @@ type NewSets struct {
 	Total   int      `json:"total"` // The sets matching the query, on every page
 	Page    int      `json:"page"`
 	PerPage int      `json:"per_page"`
-	Error   string   `json:"error,omitempty"` // Why MediUX's feed couldn't be read
+	Error   string   `json:"error,omitempty"` // Why the sets couldn't be read
 }
 
 // NewSetsQuery is which new sets are wanted
 type NewSetsQuery struct {
-	All          bool   // Every set in MediUX's feed, not only sets for the main media server's items that don't have them saved or were updated since
-	Type         string // movie, show or collection, empty for every type
-	NotInLibrary bool   // Only sets for items not on the main media server
-	Creator      string // Part of the creator's username
-	Saved        string // saved for sets saved for the item, other_set for items saved with another set, not_saved for the rest, empty for all
-	Status       string // new for sets made in the last days, updated for older sets that changed, empty for both
-	Favorites    bool   // Only sets by favorite creators
-	Library      string // Only sets for items in this library of the main media server
-	NewestFirst  bool   // Newest first, without favorite creators first
-	Page         int    // From 1
-	PerPage      int    // newSetsLimit when 0
+	All           bool   // Every set in MediUX's feed, not only sets for the main media server's items that don't have them saved or were updated since
+	Type          string // movie, show or collection, empty for every type
+	NotInLibrary  bool   // Only sets for items not on the main media server
+	Creator       string // Part of the creator's username
+	Saved         string // saved for sets saved for the item, other_set for items saved with another set, not_saved for the rest, empty for all
+	Status        string // new for sets made in the last days, updated for older sets that changed, empty for both
+	Favorites     bool   // Only sets by favorite creators
+	NewToYou      bool   // Only sets by creators you've never saved or downloaded from, and aren't favorites or followed
+	OnePerCreator bool   // Only each creator's first set in the order asked for
+	Library       string // Only sets for items in this library of the main media server
+	NewestFirst   bool   // Newest first, without favorite creators first
+	Page          int    // From 1
+	PerPage       int    // newSetsLimit when 0
 }
 
 // NewSet is a set made or updated on MediUX. A collection set is shown for one of its movies on the main media server.
@@ -229,6 +231,15 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		return result
 	}
 
+	var known map[string]bool
+	if query.NewToYou {
+		var Err logging.LogErrorInfo
+		if known, Err = knownCreators(ctx); Err.Message != "" {
+			result.Error = Err.Message
+			return result
+		}
+	}
+
 	since := now.AddDate(0, 0, -newSetsDays)
 	creator := strings.ToLower(strings.TrimSpace(query.Creator))
 	seen := map[string]bool{}
@@ -241,6 +252,9 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		}
 		isNew := !set.CreatedAt.Before(since)
 		if (query.Status == "new" && !isNew) || (query.Status == "updated" && isNew) || (query.Favorites && favoriteRank(set.Creator) == 0) {
+			continue
+		}
+		if query.NewToYou && known[strings.ToLower(set.Creator)] {
 			continue
 		}
 		var item *models.MediaItem
@@ -295,6 +309,9 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		}
 		return a.UpdatedAt.After(b.UpdatedAt)
 	})
+	if query.OnePerCreator {
+		result.Sets = firstPerCreator(result.Sets)
+	}
 	result.Total = len(result.Sets)
 	start := min((query.Page-1)*query.PerPage, result.Total)
 	result.Sets = result.Sets[start:min(start+query.PerPage, result.Total)]

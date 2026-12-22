@@ -111,7 +111,7 @@ export interface HomeNewSets {
   total?: number; // The sets matching the query, on every page
   page?: number;
   per_page?: number;
-  error?: string; // Why MediUX's feed couldn't be read
+  error?: string; // Why the sets couldn't be read
 }
 
 // Your items are the main media server's items without the set saved, everything is every set on MediUX
@@ -125,6 +125,8 @@ export interface HomeNewSetsQuery {
   saved?: "" | "saved" | "other_set" | "not_saved"; // Saved for the item, the item saved with another set, or not saved
   status?: "" | "new" | "updated"; // Made in the last days, or older and updated
   favorites?: boolean; // Only sets by favorite creators
+  new_to_you?: boolean; // Only sets by creators you've never saved or downloaded from
+  one_per_creator?: boolean; // Only each creator's first set
   library?: string; // Only sets for items in this library
   newest_first?: boolean; // Newest first, without favorite creators first
   page?: number;

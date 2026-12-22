@@ -65,7 +65,10 @@ const STATUS_OPTIONS: { value: Exclude<Status, "">; label: string }[] = [
   { value: "updated", label: "Updated" },
 ];
 
-const FAVORITES_OPTIONS: { value: "favorites"; label: string }[] = [{ value: "favorites", label: "Favorite creators" }];
+const CREATOR_OPTIONS: { value: "favorites" | "new_to_you"; label: string }[] = [
+  { value: "favorites", label: "Favorite creators" },
+  { value: "new_to_you", label: "New to you" },
+];
 
 const libraryTitle = (library: Library) => (library.startsWith("library:") ? library.slice("library:".length) : "");
 
@@ -82,7 +85,7 @@ function NewSetsPage() {
   const scope: HomeNewSetsScope = searchParams.get("scope") === "library" ? "library" : "all";
 
   const store = useNewSetsPageStore();
-  const { saved, status, favoritesOnly, creator, setFilters, firstPages } = store;
+  const { saved, status, favoritesOnly, newToYou, creator, setFilters, firstPages } = store;
   const type = store.type as SetType;
   const library = store.library as Library;
   const page = store.pages[scope];
@@ -91,7 +94,8 @@ function NewSetsPage() {
   const setLibrary = (value: Library) => setFilters({ library: value });
   const setSaved = (value: Saved) => setFilters({ saved: value });
   const setStatus = (value: Status) => setFilters({ status: value });
-  const setFavoritesOnly = (value: boolean) => setFilters({ favoritesOnly: value });
+  const setCreators = (value: "" | "favorites" | "new_to_you") =>
+    setFilters({ favoritesOnly: value === "favorites", newToYou: value === "new_to_you" });
   // The main media server's libraries, for the Library filter
   const [libraries, setLibraries] = useState<{ title: string }[]>([]);
   useEffect(() => {
@@ -125,11 +129,12 @@ function NewSetsPage() {
       saved,
       status,
       favorites: favoritesOnly,
+      new_to_you: newToYou,
       newest_first: !favoritesFirst,
       page: forPage,
       per_page: PER_PAGE,
     }),
-    [type, library, creator, saved, status, favoritesOnly, favoritesFirst]
+    [type, library, creator, saved, status, favoritesOnly, newToYou, favoritesFirst]
   );
 
   // Only the last answer asked for is shown
@@ -208,9 +213,8 @@ function NewSetsPage() {
           },
         ]
       : []),
-    ...(favoritesOnly
-      ? [{ key: "favorites", label: "Favorite creators", onRemove: () => setFavoritesOnly(false) }]
-      : []),
+    ...(favoritesOnly ? [{ key: "favorites", label: "Favorite creators", onRemove: () => setCreators("") }] : []),
+    ...(newToYou ? [{ key: "new_to_you", label: "Creators new to you", onRemove: () => setCreators("") }] : []),
     ...(creator ? [{ key: "creator", label: `Creator: ${creator}`, onRemove: () => setCreatorText("") }] : []),
   ];
 
@@ -277,9 +281,9 @@ function NewSetsPage() {
           </FilterSection>
           <FilterSection title="Creator">
             <ChoiceChips
-              options={FAVORITES_OPTIONS}
-              value={favoritesOnly ? "favorites" : ""}
-              onChange={(value) => setFavoritesOnly(value === "favorites")}
+              options={CREATOR_OPTIONS}
+              value={favoritesOnly ? "favorites" : newToYou ? "new_to_you" : ""}
+              onChange={setCreators}
               anyLabel="Anyone"
             />
             <div className="relative mt-2">

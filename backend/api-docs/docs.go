@@ -3696,6 +3696,18 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Only sets by creators you've never saved or downloaded from, who aren't favorites or followed on MediUX",
+                        "name": "new_to_you",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only each creator's first set, in the order asked for",
+                        "name": "one_per_creator",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Only sets for items in this library of the main media server",
                         "name": "library",
@@ -9744,7 +9756,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "error": {
-                    "description": "Why MediUX's feed couldn't be read",
+                    "description": "Why the sets couldn't be read",
                     "type": "string"
                 },
                 "page": {

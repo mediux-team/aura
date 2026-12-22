@@ -11,6 +11,8 @@ interface HomeData_PageStore {
   setHome: (home: Home) => void;
   newSets: HomeNewSets | null;
   setNewSets: (newSets: HomeNewSets | null) => void;
+  newCreators: HomeNewSets | null; // New sets by creators new to you
+  setNewCreators: (newCreators: HomeNewSets | null) => void;
   recommendedSets: HomeRecommendedSets | null;
   setRecommendedSets: (recommendedSets: HomeRecommendedSets | null) => void;
 
@@ -27,6 +29,8 @@ export const useHomeDataStore = create<HomeData_PageStore>()(
       setHome: (home) => set({ home }),
       newSets: null,
       setNewSets: (newSets) => set({ newSets }),
+      newCreators: null,
+      setNewCreators: (newCreators) => set({ newCreators }),
       recommendedSets: null,
       setRecommendedSets: (recommendedSets) => set({ recommendedSets }),
 
@@ -34,12 +38,17 @@ export const useHomeDataStore = create<HomeData_PageStore>()(
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
 
-      clear: () => set({ home: null, newSets: null, recommendedSets: null }),
+      clear: () => set({ home: null, newSets: null, newCreators: null, recommendedSets: null }),
     }),
     {
       name: "HomeData",
       storage: PageStore,
-      partialize: (state) => ({ home: state.home, newSets: state.newSets, recommendedSets: state.recommendedSets }),
+      partialize: (state) => ({
+        home: state.home,
+        newSets: state.newSets,
+        newCreators: state.newCreators,
+        recommendedSets: state.recommendedSets,
+      }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
       },

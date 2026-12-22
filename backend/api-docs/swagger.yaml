@@ -1355,7 +1355,7 @@ definitions:
       days:
         type: integer
       error:
-        description: Why MediUX's feed couldn't be read
+        description: Why the sets couldn't be read
         type: string
       page:
         type: integer
@@ -6731,6 +6731,15 @@ paths:
       - description: Only sets by favorite creators
         in: query
         name: favorites
+        type: boolean
+      - description: Only sets by creators you've never saved or downloaded from,
+          who aren't favorites or followed on MediUX
+        in: query
+        name: new_to_you
+        type: boolean
+      - description: Only each creator's first set, in the order asked for
+        in: query
+        name: one_per_creator
         type: boolean
       - description: Only sets for items in this library of the main media server
         in: query

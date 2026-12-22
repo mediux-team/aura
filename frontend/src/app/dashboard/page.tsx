@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
+import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
@@ -41,6 +42,7 @@ import type { HomeNewSets as HomeNewSetsData, HomeNewSetsScope } from "@/types/h
 const SECTIONS: { id: HomeSection; label: string }[] = [
   { id: "stats", label: "Numbers" },
   { id: "new_sets", label: "New Sets" },
+  { id: "new_creators", label: "Creators New to You" },
   { id: "recommended_sets", label: "Recommended Sets" },
   { id: "recently_added", label: "Recently Added with No Saved Set" },
   { id: "activity", label: "Recent Activity" },
@@ -53,6 +55,13 @@ const NEW_SETS_SCOPES: { value: HomeNewSetsScope; label: string }[] = [
   { value: "all", label: "Everything" },
   { value: "library", label: "Your Items" },
 ];
+
+// New Sets with only the creators new to you
+const showNewToYou = () => {
+  const store = useNewSetsPageStore.getState();
+  store.clearFilters();
+  store.setFilters({ newToYou: true });
+};
 
 // A section's title, with what's beside it
 function SectionHeader({
@@ -111,6 +120,9 @@ export default function DashboardPage() {
   const setNewSets = useHomeDataStore((state) => state.setNewSets);
   const recommendedSets = useHomeDataStore((state) => state.recommendedSets);
   const setRecommendedSets = useHomeDataStore((state) => state.setRecommendedSets);
+  const newCreators = useHomeDataStore((state) => state.newCreators);
+  const setNewCreators = useHomeDataStore((state) => state.setNewCreators);
+  const [newCreatorsApi, setNewCreatorsApi] = useState<CarouselApi>();
   const [recommendedError, setRecommendedError] = useState("");
   const [recommendedApi, setRecommendedApi] = useState<CarouselApi>();
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
@@ -192,12 +204,37 @@ export default function DashboardPage() {
     [setNewSets, fetchNewSets]
   );
 
-  // Both load at once, each section shows as soon as its request comes back
+  // Each new creator's newest set for your items
+  const loadNewCreators = useCallback(async () => {
+    const response = await GetHomeNewSets(false, {
+      scope: "library",
+      new_to_you: true,
+      one_per_creator: true,
+      newest_first: true,
+    });
+    if (response.status === "error") {
+      setNewCreators({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
+      return false;
+    }
+    if (response.data) setNewCreators(response.data);
+    return !response.data?.error;
+  }, [setNewCreators]);
+
+  // New Sets first, so MediUX's feed is only read once
+  const loadFeed = useCallback(
+    async (refresh = false) => {
+      const newSetsLoaded = await loadNewSets(refresh);
+      return (await loadNewCreators()) && newSetsLoaded;
+    },
+    [loadNewSets, loadNewCreators]
+  );
+
+  // All load at once, each section shows as soon as its request comes back
   const load = useCallback(() => {
     void loadHome();
-    void loadNewSets();
+    void loadFeed();
     void loadRecommendedSets();
-  }, [loadHome, loadNewSets, loadRecommendedSets]);
+  }, [loadHome, loadFeed, loadRecommendedSets]);
 
   useEffect(() => {
     load();
@@ -226,7 +263,7 @@ export default function DashboardPage() {
 
   // Refresh reads New Sets from MediUX now, instead of the copy kept for 10 minutes
   const [refreshing, refresh] = useRefreshing(
-    async () => (await Promise.all([loadHome(), loadNewSets(true), loadRecommendedSets()])).every(Boolean),
+    async () => (await Promise.all([loadHome(), loadFeed(true), loadRecommendedSets()])).every(Boolean),
     {
       title: "Loading the latest",
       doneTitle: "Dashboard is up to date",
@@ -352,6 +389,44 @@ export default function DashboardPage() {
               <div className={cn(newSetsLoading && "opacity-60 transition-opacity")}>
                 <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
               </div>
+            ) : (
+              <CarouselSkeleton />
+            )}
+          </section>
+        )}
+
+        {/* New sets by creators you've never used, one for each creator */}
+        {shown("new_creators") && (
+          <section>
+            <SectionHeader
+              title="Creators New to You"
+              href="/new-sets?scope=library"
+              onClick={showNewToYou}
+              description={
+                <>
+                  Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
+                  creators you haven&apos;t used yet.
+                </>
+              }
+              action={
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/new-sets?scope=library"
+                    onClick={showNewToYou}
+                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    See all
+                  </Link>
+                  {newCreators && newCreators.sets.length > 0 && <CarouselArrows api={newCreatorsApi} />}
+                </div>
+              }
+            />
+            {newCreators ? (
+              <HomeNewSets
+                newSets={newCreators}
+                setApi={setNewCreatorsApi}
+                emptyText={`No sets by new creators in the last ${newCreators.days} days.`}
+              />
             ) : (
               <CarouselSkeleton />
             )}
