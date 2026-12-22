@@ -1,13 +1,13 @@
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetHome, GetHomeNewSets, GetHomeRecommendedSets } from "@/services/home/get";
 import { RECOMMENDATIONS_CHANGED } from "@/services/home/recommended-dismiss";
-import { SlidersHorizontal } from "lucide-react";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activity";
 import { CarouselArrows } from "@/components/home/home-carousel";
+import { HomeCustomize } from "@/components/home/home-customize";
 import { FavoritesFirstSwitch, HomeNewSets } from "@/components/home/home-new-sets";
 import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
 import { HomeRecommendedSets } from "@/components/home/home-recommended-sets";
@@ -16,37 +16,18 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { SegmentedControl } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { Button } from "@/components/ui/button";
 import type { CarouselApi } from "@/components/ui/carousel";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
 import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
-import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
+import { type HomeSection, orderedSections, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { HomeNewSets as HomeNewSetsData, HomeNewSetsScope } from "@/types/home";
-
-// The sections, in the order they're shown
-const SECTIONS: { id: HomeSection; label: string }[] = [
-  { id: "stats", label: "Numbers" },
-  { id: "new_sets", label: "New Sets" },
-  { id: "new_creators", label: "Creators New to You" },
-  { id: "recommended_sets", label: "Recommended Sets" },
-  { id: "recently_added", label: "Recently Added with No Saved Set" },
-  { id: "activity", label: "Recent Activity" },
-];
 
 // How long after a download finishes the page loads again, so a burst of downloads loads it once
 const RELOAD_DELAY_MS = 2000;
@@ -130,8 +111,8 @@ export default function DashboardPage() {
   const [recentApi, setRecentApi] = useState<CarouselApi>();
 
   const hiddenSections = useHomeSectionsStore((state) => state.hiddenSections);
-  const setSectionHidden = useHomeSectionsStore((state) => state.setSectionHidden);
-  const shown = (section: HomeSection) => !hiddenSections.includes(section);
+  const sectionOrder = useHomeSectionsStore((state) => state.sectionOrder);
+  const shownSections = orderedSections(sectionOrder).filter((section) => !hiddenSections.includes(section));
   const newSetsScope = useHomeSectionsStore((state) => state.newSetsScope);
   const setNewSetsScope = useHomeSectionsStore((state) => state.setNewSetsScope);
   const favoritesFirst = useHomeSectionsStore((state) => state.newSetsFavoritesFirst);
@@ -294,30 +275,174 @@ export default function DashboardPage() {
     );
   }
 
-  const customize = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Customize
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel>Show on Dashboard</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {SECTIONS.map((section) => (
-          <DropdownMenuCheckboxItem
-            key={section.id}
-            checked={shown(section.id)}
-            onCheckedChange={(checked) => setSectionHidden(section.id, !checked)}
-            onSelect={(e) => e.preventDefault()}
-          >
-            {section.label}
-          </DropdownMenuCheckboxItem>
+  const sections: Record<HomeSection, ReactNode> = {
+    // The numbers
+    stats: home ? (
+      <HomeStats stats={home.stats} />
+    ) : (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[92px] rounded-lg" />
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+      </div>
+    ),
+    // New sets for your items, or every new set
+    new_sets: (
+      <section>
+        <SectionHeader
+          title={newSetsScope === "all" ? "New Sets on MediUX" : "New Sets for Your Items"}
+          href={`/new-sets?scope=${newSetsScope}`}
+          description={
+            <>
+              {/* The same for both scopes, so switching doesn't move the controls */}
+              Made or updated on <MediuxLink /> in the last {newSets?.days ?? 7} days.{" "}
+              {favoritesFirst ? "Favorite creators first." : "Newest first."}
+            </>
+          }
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <FavoritesFirstSwitch />
+              <SegmentedControl
+                options={NEW_SETS_SCOPES}
+                value={newSetsScope}
+                onChange={setNewSetsScope}
+                ariaLabel="New Sets to show"
+                className="w-52"
+              />
+              <Link
+                to={`/new-sets?scope=${newSetsScope}`}
+                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+              >
+                See all
+              </Link>
+              {newSets && newSets.sets.length > 0 && <CarouselArrows api={newSetsApi} />}
+            </div>
+          }
+        />
+        {newSets ? (
+          <div className={cn(newSetsLoading && "opacity-60 transition-opacity")}>
+            <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
+          </div>
+        ) : (
+          <CarouselSkeleton />
+        )}
+      </section>
+    ),
+    // New sets by creators you've never used, one for each creator
+    new_creators: (
+      <section>
+        <SectionHeader
+          title="Creators New to You"
+          href="/new-sets?scope=library"
+          onClick={showNewToYou}
+          description={
+            <>
+              Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
+              creators you haven&apos;t used yet.
+            </>
+          }
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/new-sets?scope=library"
+                onClick={showNewToYou}
+                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+              >
+                See all
+              </Link>
+              {newCreators && newCreators.sets.length > 0 && <CarouselArrows api={newCreatorsApi} />}
+            </div>
+          }
+        />
+        {newCreators ? (
+          <HomeNewSets
+            newSets={newCreators}
+            setApi={setNewCreatorsApi}
+            emptyText={`No sets by new creators in the last ${newCreators.days} days.`}
+          />
+        ) : (
+          <CarouselSkeleton />
+        )}
+      </section>
+    ),
+    // Sets with the image types your saved items are missing
+    recommended_sets: (
+      <section>
+        <SectionHeader
+          title="Recommended Sets"
+          href="/recommended-sets"
+          description={
+            <>
+              Sets on <MediuxLink /> with image types your saved items are missing.
+            </>
+          }
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/recommended-sets"
+                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+              >
+                See all
+              </Link>
+              {recommendedSets && recommendedSets.sets.length > 0 && <CarouselArrows api={recommendedApi} />}
+            </div>
+          }
+        />
+        {recommendedError && !recommendedSets ? (
+          <p className="text-sm text-muted-foreground">Couldn&apos;t get the recommended sets: {recommendedError}</p>
+        ) : recommendedSets ? (
+          <HomeRecommendedSets recommendedSets={recommendedSets} setApi={setRecommendedApi} />
+        ) : (
+          <CarouselSkeleton />
+        )}
+      </section>
+    ),
+    // What was added to the media server lately
+    recently_added: (
+      <section>
+        <SectionHeader
+          title="Recently Added with No Saved Set"
+          href="/media-items"
+          onClick={() => showMediaItems("notInDB", "hasSetsAvailable", "not_ignored")}
+          description={
+            <>
+              New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
+            </>
+          }
+          action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
+        />
+        {home ? <HomeRecentlyAdded recentlyAdded={home.recently_added} setApi={setRecentApi} /> : <CarouselSkeleton />}
+      </section>
+    ),
+    // What was downloaded lately
+    activity: (
+      <section>
+        <SectionHeader
+          title="Recent Activity"
+          action={
+            <Link to="/download-queue" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+              Download Queue
+            </Link>
+          }
+        />
+        {home ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-1">
+              <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void loadHome()} />
+            </div>
+            <div className="rounded-lg border bg-card px-4 py-1.5 lg:col-span-2">
+              <HomeActivityList activity={home.activity} />
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Skeleton className="h-64 rounded-lg" />
+            <Skeleton className="h-64 rounded-lg lg:col-span-2" />
+          </div>
+        )}
+      </section>
+    ),
+  };
 
   return (
     <div className="w-full px-4 pt-4 pb-8 sm:px-10">
@@ -325,11 +450,11 @@ export default function DashboardPage() {
         {/* Title and the sections shown */}
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">Dashboard</h1>
-          {customize}
+          <HomeCustomize />
         </div>
         {error && <ErrorMessage error={error} />}
 
-        {SECTIONS.every((section) => !shown(section.id)) && (
+        {shownSections.length === 0 && (
           <p className="text-sm text-muted-foreground">
             Every section is hidden. Use <span className="font-medium text-foreground">Customize</span> to show them
             again, or browse your libraries on{" "}
@@ -340,187 +465,9 @@ export default function DashboardPage() {
           </p>
         )}
 
-        {/* The numbers */}
-        {shown("stats") &&
-          (home ? (
-            <HomeStats stats={home.stats} />
-          ) : (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="h-[92px] rounded-lg" />
-              ))}
-            </div>
-          ))}
-
-        {/* New sets for your items, or every new set */}
-        {shown("new_sets") && (
-          <section>
-            <SectionHeader
-              title={newSetsScope === "all" ? "New Sets on MediUX" : "New Sets for Your Items"}
-              href={`/new-sets?scope=${newSetsScope}`}
-              description={
-                <>
-                  {/* The same for both scopes, so switching doesn't move the controls */}
-                  Made or updated on <MediuxLink /> in the last {newSets?.days ?? 7} days.{" "}
-                  {favoritesFirst ? "Favorite creators first." : "Newest first."}
-                </>
-              }
-              action={
-                <div className="flex flex-wrap items-center gap-3">
-                  <FavoritesFirstSwitch />
-                  <SegmentedControl
-                    options={NEW_SETS_SCOPES}
-                    value={newSetsScope}
-                    onChange={setNewSetsScope}
-                    ariaLabel="New Sets to show"
-                    className="w-52"
-                  />
-                  <Link
-                    to={`/new-sets?scope=${newSetsScope}`}
-                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    See all
-                  </Link>
-                  {newSets && newSets.sets.length > 0 && <CarouselArrows api={newSetsApi} />}
-                </div>
-              }
-            />
-            {newSets ? (
-              <div className={cn(newSetsLoading && "opacity-60 transition-opacity")}>
-                <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
-              </div>
-            ) : (
-              <CarouselSkeleton />
-            )}
-          </section>
-        )}
-
-        {/* New sets by creators you've never used, one for each creator */}
-        {shown("new_creators") && (
-          <section>
-            <SectionHeader
-              title="Creators New to You"
-              href="/new-sets?scope=library"
-              onClick={showNewToYou}
-              description={
-                <>
-                  Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
-                  creators you haven&apos;t used yet.
-                </>
-              }
-              action={
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/new-sets?scope=library"
-                    onClick={showNewToYou}
-                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    See all
-                  </Link>
-                  {newCreators && newCreators.sets.length > 0 && <CarouselArrows api={newCreatorsApi} />}
-                </div>
-              }
-            />
-            {newCreators ? (
-              <HomeNewSets
-                newSets={newCreators}
-                setApi={setNewCreatorsApi}
-                emptyText={`No sets by new creators in the last ${newCreators.days} days.`}
-              />
-            ) : (
-              <CarouselSkeleton />
-            )}
-          </section>
-        )}
-
-        {/* Sets with the image types your saved items are missing */}
-        {shown("recommended_sets") && (
-          <section>
-            <SectionHeader
-              title="Recommended Sets"
-              href="/recommended-sets"
-              description={
-                <>
-                  Sets on <MediuxLink /> with image types your saved items are missing.
-                </>
-              }
-              action={
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/recommended-sets"
-                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    See all
-                  </Link>
-                  {recommendedSets && recommendedSets.sets.length > 0 && <CarouselArrows api={recommendedApi} />}
-                </div>
-              }
-            />
-            {recommendedError && !recommendedSets ? (
-              <p className="text-sm text-muted-foreground">
-                Couldn&apos;t get the recommended sets: {recommendedError}
-              </p>
-            ) : recommendedSets ? (
-              <HomeRecommendedSets recommendedSets={recommendedSets} setApi={setRecommendedApi} />
-            ) : (
-              <CarouselSkeleton />
-            )}
-          </section>
-        )}
-
-        {/* What was added to the media server lately */}
-        {shown("recently_added") && (
-          <section>
-            <SectionHeader
-              title="Recently Added with No Saved Set"
-              href="/media-items"
-              onClick={() => showMediaItems("notInDB", "hasSetsAvailable", "not_ignored")}
-              description={
-                <>
-                  New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
-                </>
-              }
-              action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
-            />
-            {home ? (
-              <HomeRecentlyAdded recentlyAdded={home.recently_added} setApi={setRecentApi} />
-            ) : (
-              <CarouselSkeleton />
-            )}
-          </section>
-        )}
-
-        {/* What was downloaded lately */}
-        {shown("activity") && (
-          <section>
-            <SectionHeader
-              title="Recent Activity"
-              action={
-                <Link
-                  to="/download-queue"
-                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  Download Queue
-                </Link>
-              }
-            />
-            {home ? (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="lg:col-span-1">
-                  <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void loadHome()} />
-                </div>
-                <div className="rounded-lg border bg-card px-4 py-1.5 lg:col-span-2">
-                  <HomeActivityList activity={home.activity} />
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <Skeleton className="h-64 rounded-lg" />
-                <Skeleton className="h-64 rounded-lg lg:col-span-2" />
-              </div>
-            )}
-          </section>
-        )}
+        {shownSections.map((section) => (
+          <Fragment key={section}>{sections[section]}</Fragment>
+        ))}
       </div>
       {/* Gets the latest, with New Sets read from MediUX right away */}
       <RefreshButton onClick={() => void refresh()} refreshing={refreshing} />
