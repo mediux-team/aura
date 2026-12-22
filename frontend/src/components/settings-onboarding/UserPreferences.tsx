@@ -368,8 +368,8 @@ export function UserPreferencesCard() {
         />
       </PreferenceCard>
 
-      <FavoriteCreatorsCard />
       <FollowedHiddenCreatorsCard />
+      <FavoriteCreatorsCard />
     </div>
   );
 }
