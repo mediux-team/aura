@@ -91,7 +91,6 @@ export function FilterCollections({
     <FilterPanel
       title="Sort & Filter"
       triggerLabel="Sort & Filter"
-      className="justify-center"
       activeFilters={activeFilters}
       onClearAll={clearAll}
       onReset={clearAll}

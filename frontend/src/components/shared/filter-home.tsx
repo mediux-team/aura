@@ -190,7 +190,6 @@ export function FilterHome({
     <FilterPanel
       title="Sort & Filter"
       triggerLabel="Sort & Filter"
-      className="justify-center"
       activeFilters={activeFilters}
       onClearAll={clearAll}
       onReset={() => useHomePageStore.getState().resetToDefaults()}

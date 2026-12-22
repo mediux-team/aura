@@ -267,52 +267,54 @@ export default function MediaItemsPage() {
       <div className="pb-4 px-4 sm:px-10 w-full">
         {error && data && <ErrorMessage error={error} />}
 
-        {/* Filter & Sort Controls */}
-        <div className="relative w-full flex flex-col items-center justify-center gap-2 mb-4 mt-4">
-          <FilterHome
-            librarySections={librarySections}
-            filteredLibraries={filteredLibraries}
-            setFilteredLibraries={setFilteredLibraries}
-            filterInDB={filterInDB}
-            setFilterInDB={setFilterInDB}
-            filterIgnored={filterIgnored}
-            setFilterIgnored={setFilterIgnored}
-            hasSetsAvailableFilter={hasSetsAvailableFilter}
-            setHasSetsAvailableFilter={setHasSetsAvailableFilter}
-            filterWatching={filterWatching}
-            setFilterWatching={setFilterWatching}
-            filterWithoutTMDB={filterWithoutTMDB}
-            setFilterWithoutTMDB={setFilterWithoutTMDB}
-            withoutTMDBCount={data?.without_tmdb_count ?? 0}
-            hasUpdatedAt={data?.has_updated_at ?? false}
-            hasEpisodeAddedAt={data?.has_episode_added_at ?? false}
-            sortOption={sortOption}
-            setSortOption={setSortOption}
-            sortOrder={sortOrder}
-            setSortOrder={setSortOrder}
-            setCurrentPage={setCurrentPage}
-            itemsPerPage={itemsPerPage}
-            setItemsPerPage={setItemsPerPage}
-          />
+        {/* Filter & Sort Controls (left), Bulk Edit (right) */}
+        <div className="mb-4 mt-4 space-y-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <FilterHome
+              librarySections={librarySections}
+              filteredLibraries={filteredLibraries}
+              setFilteredLibraries={setFilteredLibraries}
+              filterInDB={filterInDB}
+              setFilterInDB={setFilterInDB}
+              filterIgnored={filterIgnored}
+              setFilterIgnored={setFilterIgnored}
+              hasSetsAvailableFilter={hasSetsAvailableFilter}
+              setHasSetsAvailableFilter={setHasSetsAvailableFilter}
+              filterWatching={filterWatching}
+              setFilterWatching={setFilterWatching}
+              filterWithoutTMDB={filterWithoutTMDB}
+              setFilterWithoutTMDB={setFilterWithoutTMDB}
+              withoutTMDBCount={data?.without_tmdb_count ?? 0}
+              hasUpdatedAt={data?.has_updated_at ?? false}
+              hasEpisodeAddedAt={data?.has_episode_added_at ?? false}
+              sortOption={sortOption}
+              setSortOption={setSortOption}
+              sortOrder={sortOrder}
+              setSortOrder={setSortOrder}
+              setCurrentPage={setCurrentPage}
+              itemsPerPage={itemsPerPage}
+              setItemsPerPage={setItemsPerPage}
+            />
+            {/* Bulk Edit, hidden when there's nothing to pick */}
+            {!filterWithoutTMDB && (bulkEditMode || pageItems.length > 0) && (
+              <Button
+                variant={bulkEditMode ? "destructive" : "secondary"}
+                onClick={toggleBulkEdit}
+                className={cn(
+                  "flex cursor-pointer items-center gap-1 text-xs sm:text-sm",
+                  bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+                )}
+              >
+                {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+              </Button>
+            )}
+          </div>
           <LoadTimingBadge
             label="Media Items"
             startedAt={timing.startedAt}
             finishedAt={timing.finishedAt}
             urlMatch="/api/mediaserver/library/items"
           />
-          {/* Bulk Edit, hidden when there's nothing to pick */}
-          {!filterWithoutTMDB && (bulkEditMode || pageItems.length > 0) && (
-            <Button
-              variant={bulkEditMode ? "destructive" : "secondary"}
-              onClick={toggleBulkEdit}
-              className={cn(
-                "flex cursor-pointer items-center gap-1 text-xs sm:absolute sm:right-0 sm:top-0 sm:text-sm",
-                bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
-              )}
-            >
-              {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
-            </Button>
-          )}
         </div>
 
         {bulkEditMode && pageItems.length > 0 && (

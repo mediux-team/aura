@@ -222,8 +222,8 @@ export default function CollectionsPage() {
     <div className="flex items-center justify-center">
       {fullyLoaded ? (
         <div className="pb-4 px-4 sm:px-10 w-full">
-          {/* Filter & Sort Controls, and the collections to create */}
-          <div className="w-full flex flex-wrap items-center justify-center gap-2 mb-4 mt-4">
+          {/* Filter & Sort Controls (left), and the collections to create (right) */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-4 mt-4">
             <FilterCollections
               librarySections={[...new Set(collectionItems.map((item) => item.library_title || "Unknown"))]}
               filteredLibraries={filteredLibraries}

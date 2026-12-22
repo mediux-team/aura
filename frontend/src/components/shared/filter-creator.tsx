@@ -64,7 +64,6 @@ export function FilterCreator({
       title="Sort & Filter"
       triggerLabel={library ? `${library} · Sort & Filter` : "Sort & Filter"}
       className={className}
-      triggerClassName="max-sm:flex-1"
       activeFilters={activeFilters}
       onClearAll={() => changeInDB("")}
       onReset={resetToDefaults}

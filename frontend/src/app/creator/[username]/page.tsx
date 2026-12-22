@@ -299,7 +299,7 @@ export default function CreatorPage() {
           >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               {/* The tabs, they scroll sideways on a phone */}
-              <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
+              <div className="min-w-0 overflow-x-auto scrollbar-hide sm:ml-auto">
                 {shownTabs.length > 0 && (
                   <div role="tablist" className="flex gap-1 rounded-lg bg-secondary/60 p-1 sm:inline-flex">
                     {shownTabs.map((tab) => {
@@ -339,9 +339,9 @@ export default function CreatorPage() {
                 )}
               </div>
 
-              {/* Library, sort and filters, on their own line on a phone */}
+              {/* Library, sort and filters, left of the tabs and on their own line on a phone */}
               <FilterCreator
-                className="shrink-0 max-sm:w-full"
+                className="sm:order-first sm:shrink-0"
                 libraries={librariesWithSets}
                 library={library}
                 selectLibrary={selectLibrary}
