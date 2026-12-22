@@ -247,6 +247,12 @@ function PosterStack({ entries }: { entries: HomeActivityEntry[] }) {
   );
 }
 
+// The set in a download's line. Standalone images have no set.
+function setName(entry: HomeActivityEntry) {
+  if (!entry.set_title) return "a set";
+  return entry.set_id ? `'${entry.set_title}'` : "standalone images";
+}
+
 // One download, with its item's poster
 function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
   const { setMediaItem } = useMediaStore();
@@ -301,7 +307,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
           {details && <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{details}</span>}
         </div>
         <div className="truncate text-xs text-muted-foreground">
-          {KIND_LABELS[entry.kind] ?? entry.kind} {entry.set_title ? `'${entry.set_title}'` : "a set"}
+          {KIND_LABELS[entry.kind] ?? entry.kind} {setName(entry)}
           {entry.set_creator && (
             <>
               {" by "}
@@ -352,7 +358,8 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
             )}
           </div>
           <div className="truncate text-xs text-muted-foreground">
-            {KIND_LABELS[entry.kind] ?? entry.kind} sets for {counted(items, GROUP_NOUNS[entry.type] ?? "item")}
+            {KIND_LABELS[entry.kind] ?? entry.kind} sets for{" "}
+            {items === 1 ? `'${group.entries[0].title}'` : counted(items, GROUP_NOUNS[entry.type] ?? "item")}
           </div>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <span title={formatDateAndTime(entry.created_at)}>{formatTimeAgo(entry.created_at)}</span>
