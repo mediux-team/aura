@@ -325,6 +325,26 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved 
 	)
 }
 
+// TemplateVars_JobFailed is the variables of a job that failed. next is when it runs next, zero when it isn't scheduled.
+func TemplateVars_JobFailed(jobName, message string, next time.Time) map[string]string {
+	reason := fmt.Sprintf("The %s job failed.\n\nError: %s", jobName, message)
+	nextRun := ""
+	if !next.IsZero() {
+		nextRun = next.Format(DisplayDateFormat)
+		reason += "\nNext Run: " + nextRun
+	}
+	return MergeTemplateVars(
+		BaseTemplateVars(),
+		map[string]string{
+			"JobName":     jobName,
+			"Error":       message,
+			"NextRun":     nextRun,
+			"ReasonTitle": "Job Failed",
+			"Reason":      reason,
+		},
+	)
+}
+
 func TemplateVars_SonarrNotification(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, image models.ImageFile, reasonTitle string, reason string, result string) map[string]string {
 	return MergeTemplateVars(
 		BaseTemplateVars(),

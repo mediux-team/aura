@@ -10,7 +10,7 @@ import (
 func runKeepMediuxSignedInJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyKeepMediuxSignedIn)(&result)
+	defer startRun(ctx, JobKeyKeepMediuxSignedIn)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Keep MediUX Signed In")
 	defer ld.Recover()
 	action := ld.AddAction("Keep MediUX Signed In", logging.LevelInfo)

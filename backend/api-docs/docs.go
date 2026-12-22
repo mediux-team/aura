@@ -8801,6 +8801,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "job_failed": {
+                    "description": "Custom notification settings for a job that failed.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.Config_CustomNotification"
+                        }
+                    ]
+                },
                 "new_item_auto_download": {
                     "description": "Custom notification settings for sets downloaded automatically from the favorite creators.",
                     "allOf": [

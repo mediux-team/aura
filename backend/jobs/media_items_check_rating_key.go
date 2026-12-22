@@ -11,7 +11,7 @@ import (
 func runCheckForMediaItemChangesJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyCheckForMediaItemChanges)(&result)
+	defer startRun(ctx, JobKeyCheckForMediaItemChanges)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Check for Media Item Changes")
 	defer ld.Recover()
 	action := ld.AddAction("Check for Media Item Changes", logging.LevelInfo)

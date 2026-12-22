@@ -12,7 +12,7 @@ import (
 func runRefreshMediaItemsAndCollectionsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyRefreshMediaItemsAndCollections)(&result)
+	defer startRun(ctx, JobKeyRefreshMediaItemsAndCollections)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Refresh Media Items and Collections")
 	defer ld.Recover()
 	action := ld.AddAction("Refresh Media Items and Collections", logging.LevelInfo)

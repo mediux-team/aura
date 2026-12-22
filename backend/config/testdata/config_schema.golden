@@ -94,6 +94,10 @@ Notifications.NotificationTemplate.DownloadQueue.Enabled: bool
 Notifications.NotificationTemplate.DownloadQueue.IncludeImage: bool
 Notifications.NotificationTemplate.DownloadQueue.Message: string
 Notifications.NotificationTemplate.DownloadQueue.Title: string
+Notifications.NotificationTemplate.JobFailed.Enabled: bool
+Notifications.NotificationTemplate.JobFailed.IncludeImage: bool
+Notifications.NotificationTemplate.JobFailed.Message: string
+Notifications.NotificationTemplate.JobFailed.Title: string
 Notifications.NotificationTemplate.NewItemAutoDownload.Enabled: bool
 Notifications.NotificationTemplate.NewItemAutoDownload.IncludeImage: bool
 Notifications.NotificationTemplate.NewItemAutoDownload.Message: string

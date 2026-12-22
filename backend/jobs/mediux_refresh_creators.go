@@ -10,7 +10,7 @@ import (
 func runRefreshMediuxCreatorsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyRefreshMediuxCreators)(&result)
+	defer startRun(ctx, JobKeyRefreshMediuxCreators)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Refresh MediUX Creators")
 	defer ld.Recover()
 	action := ld.AddAction("Refresh MediUX Creators", logging.LevelInfo)

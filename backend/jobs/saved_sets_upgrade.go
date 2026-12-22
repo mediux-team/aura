@@ -11,7 +11,7 @@ import (
 func runUpgradeSavedSetsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyUpgradeSavedSets)(&result)
+	defer startRun(ctx, JobKeyUpgradeSavedSets)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Upgrade Saved Sets")
 	defer ld.Recover()
 	action := ld.AddAction("Upgrade Saved Sets", logging.LevelInfo)

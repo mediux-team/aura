@@ -614,6 +614,10 @@ definitions:
         allOf:
         - $ref: '#/definitions/config.Config_CustomNotification'
         description: Custom notification settings for download queue events.
+      job_failed:
+        allOf:
+        - $ref: '#/definitions/config.Config_CustomNotification'
+        description: Custom notification settings for a job that failed.
       new_item_auto_download:
         allOf:
         - $ref: '#/definitions/config.Config_CustomNotification'

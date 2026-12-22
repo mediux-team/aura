@@ -12,12 +12,13 @@ func TestRunTracking(t *testing.T) {
 		runsMu.Lock()
 		delete(lastRuns, key)
 		delete(runningSince, key)
+		delete(failures, key)
 		runsMu.Unlock()
 	})
 
 	// Running while it goes
 	result := runResult{err: jobStoppedUnexpectedly}
-	finish := startRun(key)
+	finish := startRun(context.Background(), key)
 	if running, since, _ := runState(key); !running || since == "" {
 		t.Fatalf("running = %v since %q, want running", running, since)
 	}
@@ -34,7 +35,7 @@ func TestRunTracking(t *testing.T) {
 		{Name: "a", Error: &logging.LogErrorInfo{Message: "x"}},
 		{Name: "b", SubActions: []*logging.LogAction{{Name: "c", Error: &logging.LogErrorInfo{Message: "y"}}, {Name: "d"}}},
 	}}
-	finish = startRun(key)
+	finish = startRun(context.Background(), key)
 	result = resultOf(ld, "")
 	finish(&result)
 	if _, _, last := runState(key); last == nil || last.Error != "" || last.Problems != 2 {

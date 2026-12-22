@@ -11,7 +11,7 @@ import (
 func runAutoDownloadJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyAutoDownload)(&result)
+	defer startRun(ctx, JobKeyAutoDownload)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "AutoDownload Check")
 	defer ld.Recover()
 	action := ld.AddAction("AutoDownload Check", logging.LevelInfo)

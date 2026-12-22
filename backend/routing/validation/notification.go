@@ -607,6 +607,11 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		} {
 			add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item, tc.saved, tc.missing), notification.ResultWarning, samplePosterID)
 		}
+	case config.TemplateTypeJobFailed:
+		// A job that runs again, and one that isn't scheduled
+		tomorrow := time.Now().Add(24 * time.Hour)
+		add(notification.Message{}, utils.TemplateVars_JobFailed("Backup Database", "Failed to create the backup", tomorrow), notification.ResultError, "")
+		add(notification.Message{}, utils.TemplateVars_JobFailed("Refresh Media Items and Collections", "The libraries couldn't be loaded from the media server", time.Time{}), notification.ResultError, "")
 	default:
 		return nil, false
 	}

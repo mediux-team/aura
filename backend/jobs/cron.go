@@ -292,18 +292,24 @@ func recordManualRun(key JobKey) {
 	manualPrevRun[key] = time.Now().Format(time.RFC3339)
 }
 
-// nextRunString returns the human-readable next run time for a scheduled job
-func nextRunString(key JobKey) string {
+// nextRun is when a scheduled job runs next, zero when it isn't scheduled
+func nextRun(key JobKey) time.Time {
 	mu.Lock()
 	defer mu.Unlock()
-	if c == nil {
-		return ""
-	}
 	entryID, ok := jobEntryIDs[key]
-	if !ok || entryID == 0 {
+	if c == nil || !ok || entryID == 0 {
+		return time.Time{}
+	}
+	return c.Entry(entryID).Next
+}
+
+// nextRunString returns the human-readable next run time for a scheduled job
+func nextRunString(key JobKey) string {
+	next := nextRun(key)
+	if next.IsZero() {
 		return ""
 	}
-	return c.Entry(entryID).Next.String()
+	return next.String()
 }
 
 type JobInfo struct {

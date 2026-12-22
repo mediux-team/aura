@@ -10,7 +10,7 @@ import (
 func runBackupDatabaseJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyBackupDatabase)(&result)
+	defer startRun(ctx, JobKeyBackupDatabase)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Backup Database")
 	defer ld.Recover()
 	action := ld.AddAction("Backup Database", logging.LevelInfo)

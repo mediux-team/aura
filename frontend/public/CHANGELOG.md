@@ -8,6 +8,7 @@
 - Added Bulk Edit to Media Items. Select several items to ignore them, stop ignoring them, or turn Notify on New Sets on or off, all at once.
 - Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and you can open both larger.
 - You can now follow and hide MediUX creators from aura, on a creator's page and in User Preferences. If you're already signed in to MediUX, you have to sign in once more to allow it.
+- Added a Job Failed notification, so you know when a scheduled job like Backup Database stops working. It's on by default, and you can change or turn it off in Settings.
 - Added Sort & Filter to the Standalone tab in Saved Items, like the Sets and Collections tabs have. The search bar works there now too.
 - Added Bulk Edit to the Standalone tab in Saved Items, to delete the images of several items or turn off their Auto Download at once.
 

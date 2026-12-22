@@ -91,7 +91,7 @@ func checkUpdatedSets(ctx context.Context, now time.Time) (checkedItems int, Err
 func runCheckMediuxForUpdatedSetsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyCheckMediuxForUpdatedSets)(&result)
+	defer startRun(ctx, JobKeyCheckMediuxForUpdatedSets)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Check MediUX for Updated Sets")
 	defer ld.Recover()
 	action := ld.AddAction("Check MediUX for Updated Sets", logging.LevelInfo)

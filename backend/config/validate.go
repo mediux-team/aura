@@ -458,6 +458,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 		{"NewSetsAvailableForIgnoredItems", TemplateTypeNewSetsAvailableForIgnoredItems, &templates.NewSetsAvailableForIgnoredItems, defaults.NewSetsAvailableForIgnoredItems},
 		{"NewSetsAvailableForSavedItems", TemplateTypeNewSetsAvailableForSavedItems, &templates.NewSetsAvailableForSavedItems, defaults.NewSetsAvailableForSavedItems},
 		{"CheckForMediaItemChangesJob", TemplateTypeCheckForMediaItemChangesJob, &templates.CheckForMediaItemChangesJob, defaults.CheckForMediaItemChangesJob},
+		{"JobFailed", TemplateTypeJobFailed, &templates.JobFailed, defaults.JobFailed},
 		{"SonarrNotification", TemplateTypeSonarrNotification, &templates.SonarrNotification, defaults.SonarrNotification},
 		{"SiloPlugin", TemplateTypeSiloPlugin, &templates.SiloPlugin, defaults.SiloPlugin},
 	} {

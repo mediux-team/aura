@@ -11,7 +11,7 @@ import (
 func runCheckForNewMediaItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyCheckForNewMediaItems)(&result)
+	defer startRun(ctx, JobKeyCheckForNewMediaItems)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Check for New Media Items")
 	defer ld.Recover()
 	action := ld.AddAction("Check for New Media Items", logging.LevelInfo)

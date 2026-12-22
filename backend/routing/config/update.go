@@ -1029,6 +1029,7 @@ func diffNotificationTemplates(oldT, newT config.Config_NotificationTemplate) []
 		"new_sets_available_for_ignored_items": oldT.NewSetsAvailableForIgnoredItems,
 		"new_sets_available_for_saved_items":   oldT.NewSetsAvailableForSavedItems,
 		"check_for_media_item_changes_job":     oldT.CheckForMediaItemChangesJob,
+		"job_failed":                           oldT.JobFailed,
 		"sonarr_notification":                  oldT.SonarrNotification,
 		"silo_plugin":                          oldT.SiloPlugin,
 	}
@@ -1041,6 +1042,7 @@ func diffNotificationTemplates(oldT, newT config.Config_NotificationTemplate) []
 		"new_sets_available_for_ignored_items": newT.NewSetsAvailableForIgnoredItems,
 		"new_sets_available_for_saved_items":   newT.NewSetsAvailableForSavedItems,
 		"check_for_media_item_changes_job":     newT.CheckForMediaItemChangesJob,
+		"job_failed":                           newT.JobFailed,
 		"sonarr_notification":                  newT.SonarrNotification,
 		"silo_plugin":                          newT.SiloPlugin,
 	}

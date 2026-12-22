@@ -45,6 +45,7 @@ func TestDefaultNotificationTemplatesUseAllowedVariables(t *testing.T) {
 		TemplateTypeNewSetsAvailableForIgnoredItems: defaults.NewSetsAvailableForIgnoredItems,
 		TemplateTypeNewSetsAvailableForSavedItems:   defaults.NewSetsAvailableForSavedItems,
 		TemplateTypeCheckForMediaItemChangesJob:     defaults.CheckForMediaItemChangesJob,
+		TemplateTypeJobFailed:                       defaults.JobFailed,
 		TemplateTypeSonarrNotification:              defaults.SonarrNotification,
 		TemplateTypeSiloPlugin:                      defaults.SiloPlugin,
 	} {

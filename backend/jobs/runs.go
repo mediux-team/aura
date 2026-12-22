@@ -31,21 +31,28 @@ var (
 	runningSince = map[JobKey]time.Time{}
 )
 
-// startRun marks a job as running. The function it returns, deferred in the job, records how the run went.
-func startRun(key JobKey) func(result *runResult) {
+// startRun marks a job as running. The function it returns, deferred in the job, records how the run went
+// and sends a notification when it failed.
+func startRun(ctx context.Context, key JobKey) func(result *runResult) {
 	started := time.Now()
 	runsMu.Lock()
 	runningSince[key] = started
 	runsMu.Unlock()
 	return func(result *runResult) {
+		next := nextRun(key)
+		runsOften := !next.IsZero() && next.Sub(started) <= time.Hour
 		runsMu.Lock()
-		defer runsMu.Unlock()
 		delete(runningSince, key)
 		lastRuns[key] = JobRun{
 			StartedAt:  started.Format(time.RFC3339),
 			FinishedAt: time.Now().Format(time.RFC3339),
 			Error:      result.err,
 			Problems:   result.problems,
+		}
+		notify := shouldNotifyFailure(key, result.err != "", isManualRun(ctx), runsOften, time.Now())
+		runsMu.Unlock()
+		if notify {
+			sendJobFailedNotification(key, result.err, next)
 		}
 	}
 }
@@ -87,10 +94,16 @@ func withManualRun(ctx context.Context) context.Context {
 	return context.WithValue(ctx, manualRunKey{}, true)
 }
 
+// isManualRun is whether the run was started from the Jobs page
+func isManualRun(ctx context.Context) bool {
+	manual, _ := ctx.Value(manualRunKey{}).(bool)
+	return manual
+}
+
 // endJob says how the job's run went: how it started, when it runs next, and its outcome.
 // When the job's step has no outcome, the outcome of the one step in it that has one is used.
 func endJob(ctx context.Context, action *logging.LogAction, key JobKey, Err logging.LogErrorInfo) {
-	if manual, _ := ctx.Value(manualRunKey{}).(bool); manual {
+	if isManualRun(ctx) {
 		action.AppendResult("started", "manually")
 	}
 	if next := nextRunString(key); next != "" {

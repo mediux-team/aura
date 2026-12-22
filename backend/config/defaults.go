@@ -51,6 +51,11 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 			Message:      "{{Reason}}",
 			IncludeImage: true,
 		},
+		JobFailed: Config_CustomNotification{
+			Enabled: true,
+			Title:   "{{ReasonTitle}}",
+			Message: "{{Reason}}",
+		},
 		SonarrNotification: Config_CustomNotification{
 			Enabled:      true,
 			Title:        "{{ReasonTitle}}",

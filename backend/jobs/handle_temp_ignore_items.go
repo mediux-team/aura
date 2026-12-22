@@ -11,7 +11,7 @@ import (
 func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
-	defer startRun(JobKeyHandleTempIgnoredItems)(&result)
+	defer startRun(ctx, JobKeyHandleTempIgnoredItems)(&result)
 	ctx, ld := logging.CreateLoggingContext(ctx, "Check Items for New Sets/Images")
 	defer ld.Recover()
 	action := ld.AddAction("Check Items for New Sets/Images", logging.LevelInfo)

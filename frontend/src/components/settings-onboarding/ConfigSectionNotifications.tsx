@@ -96,6 +96,7 @@ const TEMPLATE_TITLES: Partial<Record<keyof AppConfigNotificationTemplate, strin
   new_sets_available_for_ignored_items: "New Sets Available for Ignored Item",
   new_sets_available_for_saved_items: "New Sets Available for Saved Item",
   check_for_media_item_changes_job: "Item Missing from Media Server",
+  job_failed: "Job Failed",
   sonarr_notification: "Sonarr & Radarr Webhooks",
   silo_plugin: "Silo Plugin",
 };
@@ -109,6 +110,7 @@ const TEMPLATE_SUPPORTS_IMAGE: Partial<Record<keyof AppConfigNotificationTemplat
   new_sets_available_for_ignored_items: true,
   new_sets_available_for_saved_items: true,
   check_for_media_item_changes_job: true,
+  job_failed: false,
   sonarr_notification: true,
   silo_plugin: true,
 };

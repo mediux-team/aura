@@ -9,6 +9,7 @@ const (
 	TemplateTypeNewSetsAvailableForIgnoredItems = "new_sets_available_for_ignored_items"
 	TemplateTypeNewSetsAvailableForSavedItems   = "new_sets_available_for_saved_items"
 	TemplateTypeCheckForMediaItemChangesJob     = "check_for_media_item_changes_job"
+	TemplateTypeJobFailed                       = "job_failed"
 	TemplateTypeSonarrNotification              = "sonarr_notification"
 	TemplateTypeSiloPlugin                      = "silo_plugin"
 	TemplateTypeFooter                          = "footer"
@@ -141,6 +142,17 @@ func AllowedTemplateVariables(templateType string) []string {
 				"{{MoreInfo}}",
 			},
 		)
+	case TemplateTypeJobFailed:
+		return mergeTemplateVariableGroups(
+			BaseTemplateVariables,
+			[]string{
+				"{{JobName}}",
+				"{{Error}}",
+				"{{NextRun}}",
+				"{{ReasonTitle}}",
+				"{{Reason}}",
+			},
+		)
 	case TemplateTypeSonarrNotification:
 		return mergeTemplateVariableGroups(
 			BaseTemplateVariables,
@@ -171,6 +183,7 @@ func GetNotificationTemplateVariableCatalog() NotificationTemplateVariableCatalo
 			TemplateTypeNewSetsAvailableForIgnoredItems: AllowedTemplateVariables(TemplateTypeNewSetsAvailableForIgnoredItems),
 			TemplateTypeNewSetsAvailableForSavedItems:   AllowedTemplateVariables(TemplateTypeNewSetsAvailableForSavedItems),
 			TemplateTypeCheckForMediaItemChangesJob:     AllowedTemplateVariables(TemplateTypeCheckForMediaItemChangesJob),
+			TemplateTypeJobFailed:                       AllowedTemplateVariables(TemplateTypeJobFailed),
 			TemplateTypeSonarrNotification:              AllowedTemplateVariables(TemplateTypeSonarrNotification),
 			TemplateTypeSiloPlugin:                      AllowedTemplateVariables(TemplateTypeSiloPlugin),
 			TemplateTypeFooter:                          AllowedTemplateVariables(TemplateTypeFooter),
