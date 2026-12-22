@@ -267,7 +267,7 @@ function RecommendedSetsPage() {
       {/* The sets */}
       <div className={cn("w-full", loading && sets && "opacity-60 transition-opacity")}>
         {error && !sets ? (
-          <p className="text-sm text-muted-foreground">Couldn&apos;t get the recommended sets: {error}</p>
+          <p className="text-sm text-muted-foreground">Couldn't get the recommended sets: {error}</p>
         ) : !sets ? (
           <div className={GRID}>
             {Array.from({ length: 16 }, (_, i) => (

@@ -625,7 +625,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         help={
           <>
             Optional. Where your browser opens {value.type || "the media server"}, when the URL above only works inside
-            aura&apos;s network, like a Docker network. Links to items use it
+            aura's network, like a Docker network. Links to items use it
             {value.type === "Plex" ? ", and without it they open on app.plex.tv" : ""}.
           </>
         }

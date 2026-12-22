@@ -81,8 +81,7 @@ export function AddToCollectionDialog({
         <DialogHeader>
           <DialogTitle>Add to Collection</DialogTitle>
           <DialogDescription>
-            aura adds the collection&apos;s movies it doesn&apos;t have yet on your media server. No images are
-            downloaded.
+            aura adds the collection's movies it doesn't have yet on your media server. No images are downloaded.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Collection">

@@ -332,7 +332,7 @@ export function DuplicateImagesModal({ open, onOpenChange }: DuplicateImagesModa
             <TaskProgress task={{ ...scanTask, step: scanTask.step || "Scanning folders" }} label="Scanning" />
             <p className="text-xs text-muted-foreground">
               {scanTask.done.toLocaleString()} {makePlural(scanTask.done, "folder")} scanned. Only image files are
-              opened. You can close this, aura tells you when it&apos;s done.
+              opened. You can close this, aura tells you when it's done.
             </p>
             <Button
               variant="outline"
@@ -349,7 +349,7 @@ export function DuplicateImagesModal({ open, onOpenChange }: DuplicateImagesModa
             <SearchCheck className="h-6 w-6 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
               Scan the folders aura saves images in to find the duplicates. It runs in the background, so you can come
-              back when it&apos;s done.
+              back when it's done.
             </p>
             <Button className="cursor-pointer" onClick={() => void startScan()}>
               Scan
@@ -379,7 +379,7 @@ export function DuplicateImagesModal({ open, onOpenChange }: DuplicateImagesModa
               <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
                 <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                 <span className="[overflow-wrap:anywhere]">
-                  aura couldn&apos;t read {data.unreadable.length === 1 ? "this folder" : "these folders"}, so{" "}
+                  aura couldn't read {data.unreadable.length === 1 ? "this folder" : "these folders"}, so{" "}
                   {data.unreadable.length === 1 ? "it wasn't" : "they weren't"} scanned:{" "}
                   <span className="font-mono">{data.unreadable.join(", ")}</span>
                 </span>

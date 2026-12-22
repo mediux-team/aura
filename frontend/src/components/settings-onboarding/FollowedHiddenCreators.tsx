@@ -40,8 +40,8 @@ export function FollowedHiddenCreatorsCard() {
         label="Following"
         help={
           <>
-            They&apos;re always favorite creators. <MediuxLink /> tells a creator the first time you follow them, and
-            allows 50 changes a day.
+            They're always favorite creators. <MediuxLink /> tells a creator the first time you follow them, and allows
+            50 changes a day.
           </>
         }
         stacked

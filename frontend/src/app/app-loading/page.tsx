@@ -173,8 +173,8 @@ const AppStatusPage: React.FC = () => {
               <div>
                 <p className="font-medium text-foreground">Tofa may take a little longer to load</p>
                 <p className="mt-1 text-muted-foreground">
-                  aura gets each item&apos;s details from Tofa the first time, so loading larger libraries can take a
-                  few minutes. Later loads only get the items that changed.
+                  aura gets each item's details from Tofa the first time, so loading larger libraries can take a few
+                  minutes. Later loads only get the items that changed.
                 </p>
               </div>
             </div>

@@ -301,8 +301,8 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
                   <div className="space-y-0.5 pt-2">
                     <p className="text-sm font-medium">Collections</p>
                     <p className="text-xs text-muted-foreground">
-                      A collection&apos;s own images are saved in the Path, as collections have no folder. Their
-                      variables are the collection&apos;s.
+                      A collection's own images are saved in the Path, as collections have no folder. Their variables
+                      are the collection's.
                     </p>
                   </div>
                   {COLLECTION_NAME_TEMPLATE_FIELDS.map((field) =>

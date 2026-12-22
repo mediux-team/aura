@@ -110,7 +110,7 @@ export function SavedStandalone() {
   if (items.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">
-        No standalone images saved yet. Download one from a movie or show&apos;s Standalone images.
+        No standalone images saved yet. Download one from a movie or show's Standalone images.
       </p>
     );
   }

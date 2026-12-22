@@ -361,7 +361,7 @@ function BuildLine() {
           the mediux-team/aura repository on GitHub.
         </p>
         {BUILD_COMMIT_DIRTY && (
-          <p className="mt-2 text-muted-foreground">The * means this build had changes that weren&apos;t committed.</p>
+          <p className="mt-2 text-muted-foreground">The * means this build had changes that weren't committed.</p>
         )}
       </PopoverHelp>
     </div>

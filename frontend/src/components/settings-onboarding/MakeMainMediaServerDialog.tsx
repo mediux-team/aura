@@ -141,8 +141,7 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
             </p>
             {task.step === "getting_items" && task.total > 0 && <Progress value={(task.done / task.total) * 100} />}
             <p className="text-muted-foreground">
-              This can take a few minutes. It keeps going if you close this window, and the page reloads when it&apos;s
-              done.
+              This can take a few minutes. It keeps going if you close this window, and the page reloads when it's done.
             </p>
           </div>
         )}

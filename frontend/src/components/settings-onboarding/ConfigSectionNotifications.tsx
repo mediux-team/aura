@@ -860,8 +860,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            The line at the bottom of every notification. Remove any part you don&apos;t want, or all of it for no
-            footer.
+            The line at the bottom of every notification. Remove any part you don't want, or all of it for no footer.
           </p>
           <div className="flex items-center gap-2">
             <VariablePicker

@@ -338,7 +338,7 @@ export default function DashboardPage() {
           description={
             <>
               Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
-              creators you haven&apos;t used yet.
+              creators you haven't used yet.
             </>
           }
           action={
@@ -389,7 +389,7 @@ export default function DashboardPage() {
           }
         />
         {recommendedError && !recommendedSets ? (
-          <p className="text-sm text-muted-foreground">Couldn&apos;t get the recommended sets: {recommendedError}</p>
+          <p className="text-sm text-muted-foreground">Couldn't get the recommended sets: {recommendedError}</p>
         ) : recommendedSets ? (
           <HomeRecommendedSets recommendedSets={recommendedSets} setApi={setRecommendedApi} />
         ) : (

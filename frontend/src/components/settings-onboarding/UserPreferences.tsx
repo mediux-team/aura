@@ -265,7 +265,7 @@ export function UserPreferencesCard() {
             label="Auto Download Saved Collections"
             description={
               <>
-                A collection&apos;s poster and backdrop get updates from <MediuxLink /> once you download them.
+                A collection's poster and backdrop get updates from <MediuxLink /> once you download them.
               </>
             }
             help="Each saved collection can be changed on the Collections tab of the Saved Items page."

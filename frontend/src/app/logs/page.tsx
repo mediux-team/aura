@@ -305,7 +305,7 @@ export default function LogsPage() {
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="h-4 w-4" />
-                Clear Today&apos;s Logs
+                Clear Today's Logs
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

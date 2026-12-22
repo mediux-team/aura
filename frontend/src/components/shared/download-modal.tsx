@@ -1974,9 +1974,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       <div className="flex items-center gap-1">
                         <span className={sectionLabelClass}>Possible future types</span>
                         <HelpIcon label="Possible future types">
-                          These image types aren&apos;t in this set yet, or your media server doesn&apos;t have their
-                          seasons or episodes yet. Selecting them saves the type for this set, so Auto Download can
-                          download them when they&apos;re added.
+                          These image types aren't in this set yet, or your media server doesn't have their seasons or
+                          episodes yet. Selecting them saves the type for this set, so Auto Download can download them
+                          when they're added.
                         </HelpIcon>
                       </div>
                       <div className="flex flex-wrap gap-2">

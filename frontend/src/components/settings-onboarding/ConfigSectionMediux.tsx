@@ -120,7 +120,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         help={
           <>
             Optional. Sign in to use the creators you follow and hide on <MediuxLink />, and to follow and hide them
-            from aura. aura doesn&apos;t need an account for anything else. The creators are in User Preferences.
+            from aura. aura doesn't need an account for anything else. The creators are in User Preferences.
           </>
         }
         stacked

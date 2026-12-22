@@ -156,8 +156,8 @@ export function MediuxSignInDialog({
           <div className="flex flex-col gap-3">
             {refused && (
               <p className="text-sm text-destructive">
-                You&apos;re signed in, but aura wasn&apos;t allowed to follow and hide creators. Sign in again and allow
-                it on MediUX.
+                You're signed in, but aura wasn't allowed to follow and hide creators. Sign in again and allow it on
+                MediUX.
               </p>
             )}
             {account?.error && <p className="text-sm text-destructive">{account.error}</p>}

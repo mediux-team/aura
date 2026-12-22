@@ -181,8 +181,8 @@ export function StandaloneImages({
         <PopoverHelp ariaLabel="help-standalone-images">
           <p className="mb-2">Images creators uploaded on their own, not in a set.</p>
           <p>
-            Each one is saved for its own spot, like Season 2&apos;s poster. Your sets keep the other spots, and Auto
-            Download doesn&apos;t replace a standalone image with a set&apos;s.
+            Each one is saved for its own spot, like Season 2's poster. Your sets keep the other spots, and Auto
+            Download doesn't replace a standalone image with a set's.
           </p>
         </PopoverHelp>
       </div>
@@ -301,7 +301,7 @@ export function StandaloneImages({
                         title={`You have ${replaces}'s ${imageLabel(image)} saved`}
                       >
                         <Replace className="h-3 w-3 shrink-0" />
-                        <span className="truncate">Replaces {replaces}&apos;s</span>
+                        <span className="truncate">Replaces {replaces}'s</span>
                       </span>
                     )}
                   </div>

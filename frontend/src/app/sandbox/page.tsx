@@ -629,8 +629,8 @@ export default function SandboxPage() {
                     <CardHeader>
                       <CardTitle className="text-base">Make downloads fail</CardTitle>
                       <CardDescription>
-                        The item&apos;s next downloads fail, of every image type unless some are picked. Each set
-                        downloaded counts as one download.
+                        The item's next downloads fail, of every image type unless some are picked. Each set downloaded
+                        counts as one download.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">

@@ -34,14 +34,14 @@ export function CollectionItemFilter({
             label="Show hidden creators"
             description={
               <>
-                Sets from {plural(hiddenCount, "creator")} you&apos;ve hidden on <MediuxLink />.
+                Sets from {plural(hiddenCount, "creator")} you've hidden on <MediuxLink />.
               </>
             }
             checked={showHiddenCreators}
             onCheckedChange={handleShowHiddenCreators}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">None of these sets are from creators you&apos;ve hidden.</p>
+          <p className="text-sm text-muted-foreground">None of these sets are from creators you've hidden.</p>
         )}
       </FilterSection>
     </FilterPanel>

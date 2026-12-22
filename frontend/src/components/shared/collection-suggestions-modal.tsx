@@ -234,7 +234,7 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
           {/* Only for screen readers on phones, to leave room for the list */}
           <DialogDescription className="max-sm:sr-only">
             Collections your movie libraries could have: TMDB collections with sets on MediUX, with at least 2 of their
-            movies in a library and no collection for them yet. Box sets like a franchise collection don&apos;t count.
+            movies in a library and no collection for them yet. Box sets like a franchise collection don't count.
           </DialogDescription>
         </DialogHeader>
 
@@ -250,8 +250,8 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
           <div className="flex flex-col gap-3 rounded-lg border p-4">
             <TaskProgress task={scanTask} label="Scanning" />
             <p className="text-xs text-muted-foreground">
-              Each movie&apos;s collection is looked up on MediUX, so the first scan takes a few minutes. You can close
-              this, aura tells you when it&apos;s done.
+              Each movie's collection is looked up on MediUX, so the first scan takes a few minutes. You can close this,
+              aura tells you when it's done.
             </p>
             <Button
               variant="outline"
@@ -268,7 +268,7 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
             <Sparkles className="h-6 w-6 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
               Scan your movie libraries to find the collections they could have. It runs in the background, so you can
-              come back when it&apos;s done.
+              come back when it's done.
             </p>
             <Button className="cursor-pointer" onClick={() => void startScan()}>
               Scan
@@ -397,7 +397,7 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
                   <span>Download images from your favorite creators</span>
                   <span className="text-xs text-muted-foreground">
                     {selectedWithImages} of the {selectedCount} picked {selectedWithImages === 1 ? "has" : "have"} a
-                    poster or backdrop from them. They&apos;re saved to Saved Collections.
+                    poster or backdrop from them. They're saved to Saved Collections.
                   </span>
                 </span>
               </label>

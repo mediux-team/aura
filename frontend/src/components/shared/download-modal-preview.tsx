@@ -302,7 +302,7 @@ export function DownloadPreview({
                 return manyItems && count < items.length ? `${label} (${count})` : label;
               })
               .join(", ")}
-            , which this set doesn&apos;t have yet
+            , which this set doesn't have yet
           </span>
         </p>
       )}

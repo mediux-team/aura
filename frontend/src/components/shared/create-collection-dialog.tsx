@@ -61,11 +61,11 @@ export function CreateCollectionDialog({
     <Dialog open={open} onOpenChange={(next) => !creating && onOpenChange(next)}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Create &quot;{newCollection.title}&quot;?</DialogTitle>
+          <DialogTitle>Create "{newCollection.title}"?</DialogTitle>
           <DialogDescription>
-            aura creates this collection on your media server in {newCollection.library_title}, with the
-            collection&apos;s movies you have there. New movies from the collection are added to it as they arrive. No
-            images are downloaded.
+            aura creates this collection on your media server in {newCollection.library_title}, with the collection's
+            movies you have there. New movies from the collection are added to it as they arrive. No images are
+            downloaded.
           </DialogDescription>
         </DialogHeader>
         <ul className="list-disc space-y-0.5 pl-5 text-sm">

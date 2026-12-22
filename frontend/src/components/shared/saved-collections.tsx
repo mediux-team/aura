@@ -306,7 +306,7 @@ export function SavedCollections() {
         <Library className="h-10 w-10 text-muted-foreground" />
         <p className="text-lg font-medium">No saved collections yet</p>
         <p className="text-sm text-muted-foreground">
-          Download a collection set&apos;s poster or backdrop, and the collection will appear here.
+          Download a collection set's poster or backdrop, and the collection will appear here.
         </p>
         <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
       </div>

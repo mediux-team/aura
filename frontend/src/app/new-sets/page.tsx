@@ -234,7 +234,7 @@ function NewSetsPage() {
         <p className="text-sm text-muted-foreground">
           {scope === "all" ? (
             <>
-              Sets recently added or updated on <MediuxLink />, including titles you don&apos;t have.
+              Sets recently added or updated on <MediuxLink />, including titles you don't have.
             </>
           ) : (
             <>

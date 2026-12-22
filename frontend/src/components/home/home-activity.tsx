@@ -162,7 +162,7 @@ export function AutoDownloadCard({ autoDownload, onRan }: { autoDownload: HomeAu
           )}
         </div>
       ) : (
-        <div className="text-sm text-muted-foreground">Hasn&apos;t run yet</div>
+        <div className="text-sm text-muted-foreground">Hasn't run yet</div>
       )}
       {autoDownload.error && <div className="text-sm text-red-400">{autoDownload.error}</div>}
       <CheckedItems items={autoDownload.items ?? []} />

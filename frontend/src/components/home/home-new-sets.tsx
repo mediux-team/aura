@@ -220,7 +220,7 @@ export function FavoritesFirstSwitch({ onChange }: { onChange?: () => void }) {
 export function NewSetsError({ error }: { error: string }) {
   return (
     <p className="text-sm text-muted-foreground">
-      Couldn&apos;t get the new sets from <MediuxLink />: {error}
+      Couldn't get the new sets from <MediuxLink />: {error}
     </p>
   );
 }

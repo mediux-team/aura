@@ -74,7 +74,7 @@ export function ReleaseNotesDialog({
         <DialogHeader className="border-b border-border/60 px-5 pt-5 pb-4 text-left">
           <DialogTitle className="flex items-center gap-2 text-xl font-semibold">
             <Sparkles className="h-5 w-5 text-primary" />
-            What&apos;s new
+            What's new
           </DialogTitle>
           <DialogDescription>
             {versions.length > 1

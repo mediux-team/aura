@@ -68,7 +68,7 @@ export function HomeRecentlyAdded({
   if (recentlyAdded.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No items added lately have sets on <MediuxLink /> that you haven&apos;t saved.
+        No items added lately have sets on <MediuxLink /> that you haven't saved.
       </p>
     );
   }

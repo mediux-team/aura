@@ -173,7 +173,7 @@ export function MediaServerCard({
       </div>
 
       {notLoaded && (
-        <p className="text-sm text-muted-foreground">aura hasn&apos;t loaded this media server&apos;s libraries yet.</p>
+        <p className="text-sm text-muted-foreground">aura hasn't loaded this media server's libraries yet.</p>
       )}
 
       {!server.main && !notLoaded && (
@@ -212,7 +212,7 @@ export function MediaServerCard({
           )}
           {(server.unmapped_libraries?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground">
-              Not compared, as they don&apos;t match a {mainName} library: {server.unmapped_libraries?.join(", ")}
+              Not compared, as they don't match a {mainName} library: {server.unmapped_libraries?.join(", ")}
             </p>
           )}
         </>
