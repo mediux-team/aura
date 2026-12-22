@@ -12,8 +12,9 @@ import {
 import { Bell, BellOff, Eye, EyeClosedIcon, EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { type BulkActionGroup, BulkActionSelect, bulkActionIcon } from "@/components/shared/bulk-action-select";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterHome } from "@/components/shared/filter-home";
@@ -27,16 +28,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
@@ -53,22 +44,24 @@ import type { BackgroundTask } from "@/types/tasks";
 const REFRESH_TOAST_ID = "library-refresh";
 
 // The Bulk Edit actions, grouped like the Saved Items ones
-const BULK_ACTION_GROUPS: {
-  group: string;
-  actions: { value: MediaItemsBulkAction; label: string; icon: typeof Bell }[];
-}[] = [
+const BULK_ACTION_GROUPS: BulkActionGroup<MediaItemsBulkAction>[] = [
   {
     group: "Ignore",
     actions: [
-      { value: "ignore_always", label: "Always Ignore", icon: EyeOffIcon },
-      { value: "ignore_until_new_set", label: "Ignore Until New Set is Available", icon: EyeClosedIcon },
+      { value: "ignore_always", label: "Always Ignore", icon: EyeOffIcon, iconClassName: "text-red-400" },
+      {
+        value: "ignore_until_new_set",
+        label: "Ignore Until New Set is Available",
+        icon: EyeClosedIcon,
+        iconClassName: "text-yellow-400",
+      },
       { value: "stop_ignoring", label: "Remove Ignore Status", icon: Eye },
     ],
   },
   {
     group: "Notifications",
     actions: [
-      { value: "notify_new_sets_on", label: "Notify on New Sets", icon: Bell },
+      { value: "notify_new_sets_on", label: "Notify on New Sets", icon: Bell, iconClassName: "text-sky-400" },
       { value: "notify_new_sets_off", label: "Stop Notifying on New Sets", icon: BellOff },
     ],
   },
@@ -235,9 +228,7 @@ export default function MediaItemsPage() {
     }
     setBulkTaskID(response.data.task.id);
   };
-  const BulkActionIcon = BULK_ACTION_GROUPS.flatMap((group) => group.actions).find(
-    (action) => action.value === bulkAction
-  )?.icon;
+  const BulkActionIcon = bulkActionIcon(BULK_ACTION_GROUPS, bulkAction);
 
   // Leaving the page takes the toast away, as it stops being updated
   useEffect(() => () => dismissRefreshToast(REFRESH_TOAST_ID), []);
@@ -390,26 +381,7 @@ export default function MediaItemsPage() {
                 {selected.size} selected
               </Badge>
               <Separator orientation="vertical" className="h-5" />
-              <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as MediaItemsBulkAction)}>
-                <SelectTrigger className="h-8 w-auto min-w-0 shrink rounded-full border-0 text-xs sm:min-w-[150px] [&>span]:truncate shadow-none focus-visible:ring-1">
-                  <SelectValue placeholder="Choose an action" />
-                </SelectTrigger>
-                <SelectContent className="z-102">
-                  {BULK_ACTION_GROUPS.map((group, index) => (
-                    <React.Fragment key={group.group}>
-                      {index > 0 && <SelectSeparator />}
-                      <SelectGroup>
-                        <SelectLabel>{group.group}</SelectLabel>
-                        {group.actions.map((action) => (
-                          <SelectItem key={action.value} value={action.value}>
-                            {action.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </React.Fragment>
-                  ))}
-                </SelectContent>
-              </Select>
+              <BulkActionSelect groups={BULK_ACTION_GROUPS} value={bulkAction} onChange={setBulkAction} />
               {BulkActionIcon && (
                 <Button
                   size="icon"

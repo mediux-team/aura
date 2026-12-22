@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { type BulkActionGroup, BulkActionSelect, bulkActionIcon } from "@/components/shared/bulk-action-select";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -47,16 +48,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -72,6 +63,50 @@ import { useRefreshing } from "@/hooks/use-refreshing";
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { BackgroundTask } from "@/types/tasks";
+
+// The Bulk Edit actions
+const BULK_ACTION_GROUPS: BulkActionGroup<string>[] = [
+  {
+    group: "Autodownload",
+    actions: [
+      {
+        value: "force-recheck",
+        label: "Force Autodownload Recheck",
+        icon: RefreshIcon,
+        iconClassName: "text-green-400",
+      },
+      { value: "enable-autodownload", label: "Enable Autodownload", icon: CloudCheck, iconClassName: "text-green-400" },
+      { value: "disable-autodownload", label: "Disable Autodownload", icon: CloudOff },
+    ],
+  },
+  {
+    group: "Downloads",
+    actions: [
+      { value: "force-redownload", label: "Force Redownload", icon: CloudDownload },
+      {
+        value: "upgrade-sets",
+        label: "Upgrade to Favorite Creators",
+        icon: ArrowBigUpDash,
+        iconClassName: "text-green-400",
+      },
+    ],
+  },
+  {
+    group: "Metadata",
+    actions: [{ value: "apply-label-tag", label: "Apply Labels/Tags", icon: Tag }],
+  },
+  {
+    group: "Notifications",
+    actions: [
+      { value: "notify-new-sets-on", label: "Notify on New Sets", icon: Bell, iconClassName: "text-sky-400" },
+      { value: "notify-new-sets-off", label: "Stop Notifying on New Sets", icon: BellOff },
+    ],
+  },
+  {
+    group: "Danger Zone",
+    actions: [{ value: "delete-selected", label: "Delete Selected Sets", icon: Trash2, destructive: true }],
+  },
+];
 
 // The key Bulk Edit selects a saved set by
 const savedSetKey = (set: DBSavedItem) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`;
@@ -114,39 +149,8 @@ const SavedSetsPage: React.FC = () => {
   const [recheckStatus, setRecheckStatus] = useState<Record<string, AutodownloadResult>>({});
 
   const [bulkEditMode, setBulkEditMode] = useState(false);
-  const [bulkEditActionGroups] = useState<{ group: string; actions: { value: string; label: string }[] }[]>([
-    {
-      group: "Autodownload",
-      actions: [
-        { value: "force-recheck", label: "Force Autodownload Recheck" },
-        { value: "enable-autodownload", label: "Enable Autodownload" },
-        { value: "disable-autodownload", label: "Disable Autodownload" },
-      ],
-    },
-    {
-      group: "Downloads",
-      actions: [
-        { value: "force-redownload", label: "Force Redownload" },
-        { value: "upgrade-sets", label: "Upgrade to Favorite Creators" },
-      ],
-    },
-    {
-      group: "Metadata",
-      actions: [{ value: "apply-label-tag", label: "Apply Labels/Tags" }],
-    },
-    {
-      group: "Notifications",
-      actions: [
-        { value: "notify-new-sets-on", label: "Notify on New Sets" },
-        { value: "notify-new-sets-off", label: "Stop Notifying on New Sets" },
-      ],
-    },
-    {
-      group: "Danger Zone",
-      actions: [{ value: "delete-selected", label: "Delete Selected Sets" }],
-    },
-  ]);
   const [bulkEditSelectedAction, setBulkEditSelectedAction] = useState<string>("");
+  const BulkActionIcon = bulkActionIcon(BULK_ACTION_GROUPS, bulkEditSelectedAction);
   const [bulkEditSelectedItems, setBulkEditSelectedItems] = useState<Set<string>>(new Set());
   // Every set shown since Bulk Edit started, so the sets picked on other pages are found when it runs
   const seenSavedSets = useRef(new Map<string, DBSavedItem>());
@@ -873,49 +877,20 @@ const SavedSetsPage: React.FC = () => {
 
                 <Separator orientation="vertical" className="h-5" />
 
-                <Select value={bulkEditSelectedAction} onValueChange={(value) => setBulkEditSelectedAction(value)}>
-                  <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
-                    <SelectValue placeholder="Choose an action" />
-                  </SelectTrigger>
-                  <SelectContent className="z-102">
-                    {bulkEditActionGroups.map((group, index) => (
-                      <React.Fragment key={group.group}>
-                        {index > 0 && <SelectSeparator />}
-                        <SelectGroup>
-                          <SelectLabel>{group.group}</SelectLabel>
-                          {group.actions.map((action) => (
-                            <SelectItem
-                              key={action.value}
-                              value={action.value}
-                              className={cn(
-                                action.value === "delete-selected" &&
-                                  "text-destructive focus:bg-destructive/20 focus:text-destructive"
-                              )}
-                            >
-                              {action.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </React.Fragment>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <BulkActionSelect
+                  groups={BULK_ACTION_GROUPS}
+                  value={bulkEditSelectedAction}
+                  onChange={setBulkEditSelectedAction}
+                />
 
-                {bulkEditSelectedAction && bulkEditSelectedAction !== "delete-selected" && (
+                {BulkActionIcon && bulkEditSelectedAction !== "delete-selected" && (
                   <Button
                     size="icon"
                     className="h-8 w-8 rounded-full shrink-0"
                     disabled={bulkEditSelectedItems.size === 0 || !bulkEditSelectedAction}
                     onClick={handleBulkEditButtonRunClick}
                   >
-                    {bulkEditSelectedAction === "apply-label-tag" && <Tag className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "force-recheck" && <RefreshIcon className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "force-redownload" && <CloudDownload className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "upgrade-sets" && <ArrowBigUpDash className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "enable-autodownload" && <CloudCheck className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "disable-autodownload" && <CloudOff className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "notify-new-sets-on" && <Bell className="h-4 w-4" />}
-                    {bulkEditSelectedAction === "notify-new-sets-off" && <BellOff className="h-4 w-4" />}
+                    <BulkActionIcon className="h-4 w-4" />
                   </Button>
                 )}
 

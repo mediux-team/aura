@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { type BulkActionGroup, BulkActionSelect } from "@/components/shared/bulk-action-select";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import {
   ConfirmDestructiveDialog,
@@ -27,16 +28,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
@@ -83,6 +74,18 @@ const lastDownloadedOf = (item: SavedStandaloneItem) =>
       !asset.last_downloaded.startsWith("0001") && asset.last_downloaded > latest ? asset.last_downloaded : latest,
     ""
   );
+
+// The Bulk Edit actions
+const BULK_ACTION_GROUPS: BulkActionGroup<"auto_download_off" | "delete">[] = [
+  {
+    group: "Autodownload",
+    actions: [{ value: "auto_download_off", label: "Disable Autodownload", icon: CloudOff }],
+  },
+  {
+    group: "Danger Zone",
+    actions: [{ value: "delete", label: "Delete Selected Images", icon: Trash2, destructive: true }],
+  },
+];
 
 // The Saved Items tab for standalone images, one card per item
 export function SavedStandalone() {
@@ -329,27 +332,7 @@ export function SavedStandalone() {
               {picked.length} selected
             </Badge>
             <Separator orientation="vertical" className="h-5" />
-            <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as typeof bulkAction)}>
-              <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
-                <SelectValue placeholder="Choose an action" />
-              </SelectTrigger>
-              <SelectContent className="z-102">
-                <SelectGroup>
-                  <SelectLabel>Autodownload</SelectLabel>
-                  <SelectItem value="auto_download_off">Disable Autodownload</SelectItem>
-                </SelectGroup>
-                <SelectSeparator />
-                <SelectGroup>
-                  <SelectLabel>Danger Zone</SelectLabel>
-                  <SelectItem
-                    value="delete"
-                    className="text-destructive focus:bg-destructive/20 focus:text-destructive"
-                  >
-                    Delete Selected Images
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <BulkActionSelect groups={BULK_ACTION_GROUPS} value={bulkAction} onChange={setBulkAction} />
             {bulkAction === "auto_download_off" && (
               <Button
                 size="icon"

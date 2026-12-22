@@ -88,7 +88,14 @@ function SelectLabel({ className, ...props }: React.ComponentProps<typeof Select
   );
 }
 
-function SelectItem({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+function SelectItem({
+  className,
+  children,
+  icon,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  icon?: React.ReactNode; // Only shown in the list, not in the trigger
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -103,6 +110,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
           <CheckIcon className="size-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
+      {icon}
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );

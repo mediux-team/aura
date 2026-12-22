@@ -27,9 +27,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { type BulkActionGroup, BulkActionSelect, bulkActionIcon } from "@/components/shared/bulk-action-select";
 import { COLLECTION_IMAGE_ORDER } from "@/components/shared/collection-image-picker";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import {
@@ -52,16 +53,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
@@ -88,41 +79,36 @@ const sameCollection = (a: SavedCollection, b: SavedCollection) =>
   a.library_title === b.library_title && a.collection_title === b.collection_title;
 
 // The Bulk Edit actions, grouped like the Sets tab ones
-const BULK_ACTION_GROUPS: { group: string; actions: { value: CollectionsBulkAction | "delete"; label: string }[] }[] = [
+const BULK_ACTION_GROUPS: BulkActionGroup<CollectionsBulkAction | "delete">[] = [
   {
     group: "Autodownload",
     actions: [
-      { value: "recheck", label: "Force Autodownload Recheck" },
-      { value: "auto_download_on", label: "Enable Autodownload" },
-      { value: "auto_download_off", label: "Disable Autodownload" },
+      { value: "recheck", label: "Force Autodownload Recheck", icon: RefreshCcw, iconClassName: "text-green-400" },
+      { value: "auto_download_on", label: "Enable Autodownload", icon: CloudCheck, iconClassName: "text-green-400" },
+      { value: "auto_download_off", label: "Disable Autodownload", icon: CloudOff },
     ],
   },
   {
     group: "Downloads",
     actions: [
-      { value: "redownload", label: "Force Redownload" },
-      { value: "upgrade", label: "Upgrade to Favorite Creators" },
+      { value: "redownload", label: "Force Redownload", icon: CloudDownload },
+      {
+        value: "upgrade",
+        label: "Upgrade to Favorite Creators",
+        icon: ArrowBigUpDash,
+        iconClassName: "text-green-400",
+      },
     ],
   },
   {
     group: "Media Server",
-    actions: [{ value: "update_overview", label: "Update Collection Overview" }],
+    actions: [{ value: "update_overview", label: "Update Collection Overview", icon: FileText }],
   },
   {
     group: "Danger Zone",
-    actions: [{ value: "delete", label: "Delete Selected Collections" }],
+    actions: [{ value: "delete", label: "Delete Selected Collections", icon: Trash2, destructive: true }],
   },
 ];
-
-// The run button's icon for each action
-const BULK_ACTION_ICONS: Record<CollectionsBulkAction, typeof RefreshCcw> = {
-  recheck: RefreshCcw,
-  auto_download_on: CloudCheck,
-  auto_download_off: CloudOff,
-  redownload: CloudDownload,
-  upgrade: ArrowBigUpDash,
-  update_overview: FileText,
-};
 
 const keyOf = (c: SavedCollection) => `${c.library_title}|${c.collection_title}`;
 
@@ -207,6 +193,7 @@ export function SavedCollections() {
 
   // The Bulk Edit action running on the server. Once it finishes, the collections are loaded again.
   const [bulkAction, setBulkAction] = useState<CollectionsBulkAction | "delete" | "">("");
+  const BulkActionIcon = bulkActionIcon(BULK_ACTION_GROUPS, bulkAction);
   const [bulkTaskID, setBulkTaskID] = useState<string | null>(null);
   const bulkTask = useTask(bulkTaskID) as BackgroundTask<CollectionsBulkResult> | undefined;
   useEffect(() => {
@@ -392,41 +379,15 @@ export function SavedCollections() {
               {selected.size} selected
             </Badge>
             <Separator orientation="vertical" className="h-5" />
-            <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as typeof bulkAction)}>
-              <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
-                <SelectValue placeholder="Choose an action" />
-              </SelectTrigger>
-              <SelectContent className="z-102">
-                {BULK_ACTION_GROUPS.map((group, index) => (
-                  <React.Fragment key={group.group}>
-                    {index > 0 && <SelectSeparator />}
-                    <SelectGroup>
-                      <SelectLabel>{group.group}</SelectLabel>
-                      {group.actions.map((action) => (
-                        <SelectItem
-                          key={action.value}
-                          value={action.value}
-                          className={cn(
-                            action.value === "delete" &&
-                              "text-destructive focus:bg-destructive/20 focus:text-destructive"
-                          )}
-                        >
-                          {action.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </React.Fragment>
-                ))}
-              </SelectContent>
-            </Select>
-            {bulkAction && bulkAction !== "delete" && (
+            <BulkActionSelect groups={BULK_ACTION_GROUPS} value={bulkAction} onChange={setBulkAction} />
+            {BulkActionIcon && bulkAction && bulkAction !== "delete" && (
               <Button
                 size="icon"
                 className="h-8 w-8 shrink-0 cursor-pointer rounded-full"
                 disabled={selected.size === 0 || !!bulkTask?.running}
                 onClick={() => void runBulkAction(bulkAction)}
               >
-                {React.createElement(BULK_ACTION_ICONS[bulkAction], { className: "h-4 w-4" })}
+                <BulkActionIcon className="h-4 w-4" />
               </Button>
             )}
             {bulkAction === "delete" && (
