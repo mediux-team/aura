@@ -31,7 +31,7 @@ These are the changes since v1.2.1. No endpoint or field was removed or renamed,
 | `GET /api/images/media/item` and `/collection` | More image types                                                         |
 | `GET /api/db`                                  | `removed_only` parameter, and `removed` on sets                          |
 | `GET /api/db/collections`                      | `removed` on images                                                      |
-| `GET /api/mediaserver/library/items`           | Episode dates on Silo                                                    |
+| `GET /api/mediaserver/library/items`           | `missing_type` parameter, and episode dates on Silo                      |
 | `POST /api/radarr/webhook`                     | New, for Radarr only                                                     |
 | Config                                         | `job_failed` notification template, and new `page_views` options         |
 | Every JSON response                            | Compressed when the client accepts gzip                                  |
@@ -216,6 +216,7 @@ aura's download windows for sets, collections and standalone images use these fo
 | Page                                 | New                                                                   |
 | ------------------------------------ | --------------------------------------------------------------------- |
 | `home_sections`                      | `sectionOrder`                                                        |
+| `home`                               | `filterMissingType`, an image type like `logo`, or empty              |
 | `saved_sets` and `saved_collections` | `filterRemovedOnly`, boolean, only sets no longer on MediUX           |
 | `saved_standalone`                   | New page, the Standalone tab in Saved Items                           |
 | `download_window`                    | New page, `{ "compareImages": true }` when the user turned Compare on |
@@ -278,6 +279,19 @@ JSON responses are now compressed when the request has `Accept-Encoding: gzip`. 
 Shows on a Silo main server now have `latest_episode_added_at`, in Unix seconds, like the other servers. It was always `0` before. So `GET /api/mediaserver/library/items` can now return `has_episode_added_at` as `true` for Silo, and `recently_added` in `GET /api/home` can have shows with `new_episode`. The dates appear after the libraries load again.
 
 The web UI now calls the `newEpisodeAdded` sort "Recently updated". Its value and order are the same: shows by `latest_episode_added_at`, and movies by `added_at`. `has_episode_added_at` is now about the whole library, so it stays `true` when the filters only match movies.
+
+## Items Missing an Image Type
+
+`GET /api/mediaserver/library/items` has a new optional parameter, `missing_type`. It only returns saved items without an image of that type from a saved set or a saved standalone image.
+
+```http
+GET /api/mediaserver/library/items?missing_type=logo
+```
+
+- It's one of `poster`, `backdrop`, `logo`, `square_art`, `thumb`, `season_poster`, `season_backdrop` or `titlecard`. The last three only match shows. Any other value returns no items.
+- It works together with the other filters, except `without_tmdb`. Items that aren't saved are never returned.
+- It isn't limited to the types your main media server uses, so leave those out yourself, like `square_art` on anything but Plex.
+- `GET /api/mediaserver/library/item/related` takes it too, for the previous and next item.
 
 ## Saved Sets Removed from MediUX
 

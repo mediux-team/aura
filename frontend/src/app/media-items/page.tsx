@@ -83,6 +83,8 @@ export default function MediaItemsPage() {
     setHasSetsAvailableFilter,
     filterWatching,
     setFilterWatching,
+    filterMissingType,
+    setFilterMissingType,
     filterWithoutTMDB,
     setFilterWithoutTMDB,
     currentPage,
@@ -114,6 +116,7 @@ export default function MediaItemsPage() {
           filterIgnored,
           hasSetsAvailableFilter,
           filterWatching,
+          filterMissingType,
           filterWithoutTMDB,
           sortOption,
           sortOrder,
@@ -129,6 +132,7 @@ export default function MediaItemsPage() {
       filterIgnored,
       hasSetsAvailableFilter,
       filterWatching,
+      filterMissingType,
       filterWithoutTMDB,
       sortOption,
       sortOrder,
@@ -273,6 +277,8 @@ export default function MediaItemsPage() {
               setHasSetsAvailableFilter={setHasSetsAvailableFilter}
               filterWatching={filterWatching}
               setFilterWatching={setFilterWatching}
+              filterMissingType={filterMissingType}
+              setFilterMissingType={setFilterMissingType}
               filterWithoutTMDB={filterWithoutTMDB}
               setFilterWithoutTMDB={setFilterWithoutTMDB}
               withoutTMDBCount={data?.without_tmdb_count ?? 0}

@@ -32,16 +32,18 @@ type Item struct {
 
 // Query is what the Media Items page asks for: which items, in which order, and which page
 type Query struct {
-	Libraries     []string // Only these libraries. Empty is every library.
-	Search        string   // Same as the search bar, e.g. "matrix Y:1999:"
-	InDB          string   // "inDB", "notInDB" or empty
-	Ignored       string   // "ignored", "not_ignored", an ignore mode, or empty
-	SetsAvailable string   // "hasSetsAvailable", "noSetsAvailable" or empty
-	Watching      bool     // Only the items set to Notify on New Sets
-	WithoutTMDB   bool     // Only the items without a TMDB ID, which aren't shown otherwise
-	Sort          string   // "title", "dateUpdated", "dateAdded", "dateReleased" or "newEpisodeAdded"
-	Order         string   // "asc" or "desc"
-	Page          int      // From 1
+	Libraries     []string        // Only these libraries. Empty is every library.
+	Search        string          // Same as the search bar, e.g. "matrix Y:1999:"
+	InDB          string          // "inDB", "notInDB" or empty
+	Ignored       string          // "ignored", "not_ignored", an ignore mode, or empty
+	SetsAvailable string          // "hasSetsAvailable", "noSetsAvailable" or empty
+	Watching      bool            // Only the items set to Notify on New Sets
+	WithoutTMDB   bool            // Only the items without a TMDB ID, which aren't shown otherwise
+	MissingType   string          // Only the saved items without an image of this type, like "logo"
+	Standalone    map[string]bool // The items with a saved standalone image of MissingType, by StandaloneKey
+	Sort          string          // "title", "dateUpdated", "dateAdded", "dateReleased" or "newEpisodeAdded"
+	Order         string          // "asc" or "desc"
+	Page          int             // From 1
 	PerPage       int
 }
 
@@ -217,6 +219,10 @@ func matchesFilters(item Item, q Query) bool {
 		return false
 	}
 
+	if q.MissingType != "" && !missesType(item, q.MissingType, q.Standalone) {
+		return false
+	}
+
 	switch q.Ignored {
 	case "ignored":
 		if !item.IgnoredInDB {
@@ -239,6 +245,25 @@ func matchesFilters(item Item, q Query) bool {
 		return !item.HasMediuxSets
 	}
 	return true
+}
+
+// StandaloneKey is the item's key in Query.Standalone
+func StandaloneKey(libraryTitle, tmdbID, edition string) string {
+	return libraryTitle + "|" + tmdbID + "|" + edition
+}
+
+// missesType is whether the item is saved, but none of its saved sets or standalone images has an image of the type.
+// Movies aren't missing season images or titlecards.
+func missesType(item Item, imageType string, standalone map[string]bool) bool {
+	if len(item.DBSavedSets) == 0 || !models.SelectedTypesFrom([]string{imageType}).ForSetType(item.Type).Any() {
+		return false
+	}
+	for _, set := range item.DBSavedSets {
+		if set.SelectedTypes.Has(imageType) && slices.Contains(set.ImageTypes, imageType) {
+			return false
+		}
+	}
+	return !standalone[StandaloneKey(item.LibraryTitle, item.TMDB_ID, item.Edition)]
 }
 
 func sortItems(items []Item, sortBy, order string) {

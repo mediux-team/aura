@@ -41,6 +41,7 @@ export interface LibraryItemsQuery {
   ignored: string;
   setsAvailable: string;
   watching: boolean; // Only the items set to Notify on New Sets
+  missingType: string; // Only the saved items without an image of this type
   withoutTMDB: boolean; // Only the items without a TMDB ID
   sort: string;
   order: string;
@@ -56,6 +57,7 @@ export const homeLibraryQuery = (
     filterIgnored: string;
     hasSetsAvailableFilter: string;
     filterWatching: boolean;
+    filterMissingType: string;
     filterWithoutTMDB: boolean;
     sortOption: string;
     sortOrder: string;
@@ -70,6 +72,7 @@ export const homeLibraryQuery = (
   ignored: home.filterIgnored,
   setsAvailable: home.hasSetsAvailableFilter,
   watching: home.filterWatching,
+  missingType: home.filterMissingType,
   withoutTMDB: home.filterWithoutTMDB,
   sort: home.sortOption,
   order: home.sortOrder,
@@ -107,6 +110,7 @@ const libraryParams = (query: LibraryItemsQuery) => {
   if (query.ignored) params.set("ignored", query.ignored);
   if (query.setsAvailable) params.set("sets_available", query.setsAvailable);
   if (query.watching) params.set("watching", "true");
+  if (query.missingType) params.set("missing_type", query.missingType);
   if (query.withoutTMDB) params.set("without_tmdb", "true");
   params.set("sort", query.sort);
   params.set("order", query.order);
@@ -142,6 +146,7 @@ export const GetLibrarySummaries = async (): Promise<LibrarySummary[]> => {
     ignored: "",
     setsAvailable: "",
     watching: false,
+    missingType: "",
     withoutTMDB: false,
     sort: "title",
     order: "asc",

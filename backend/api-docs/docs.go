@@ -5833,6 +5833,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Media Items page: only the saved items without an image of this type",
+                        "name": "missing_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Media Items page: sort",
                         "name": "sort",
                         "in": "query"
@@ -5935,6 +5941,12 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Only the items without a TMDB ID. The other filters are left out.",
                         "name": "without_tmdb",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the saved items without an image of this type: poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard",
+                        "name": "missing_type",
                         "in": "query"
                     },
                     {

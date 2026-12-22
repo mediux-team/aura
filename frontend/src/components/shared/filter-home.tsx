@@ -1,3 +1,4 @@
+import { serverTakesImage } from "@/components/shared/compare-images";
 import {
   type ActiveFilter,
   ChoiceChips,
@@ -10,16 +11,22 @@ import {
   ToggleChips,
 } from "@/components/shared/filter-panel";
 
+import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 
 import type { LibrarySection } from "@/types/media-and-posters/media-item-and-library";
 import type {
+  TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
   TYPE_FILTER_IGNORED_OPTIONS,
   TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
   TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
 } from "@/types/ui-options";
-import { FILTER_IGNORED_OPTIONS, HOME_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
+import {
+  DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  FILTER_IGNORED_OPTIONS,
+  HOME_PAGE_FILTER_IN_DB_OPTIONS,
+} from "@/types/ui-options";
 
 type HomeFilterProps = {
   // Filtering
@@ -34,6 +41,8 @@ type HomeFilterProps = {
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
   filterWatching: boolean; // Only the items set to Notify on New Sets
   setFilterWatching: (watching: boolean) => void;
+  filterMissingType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | ""; // Only the saved items without an image of this type
+  setFilterMissingType: (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => void;
   filterWithoutTMDB: boolean; // Only the items without a TMDB ID
   setFilterWithoutTMDB: (withoutTMDB: boolean) => void;
   withoutTMDBCount: number;
@@ -73,6 +82,8 @@ export function FilterHome({
   setHasSetsAvailableFilter,
   filterWatching,
   setFilterWatching,
+  filterMissingType,
+  setFilterMissingType,
   filterWithoutTMDB,
   setFilterWithoutTMDB,
   withoutTMDBCount,
@@ -89,23 +100,38 @@ export function FilterHome({
   setItemsPerPage,
 }: HomeFilterProps) {
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
+  const serverType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type) ?? "";
 
   // Items without a TMDB ID have no sets, so the set filters turn it off
   const changeInDB = (value: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS) => {
     setFilterInDB(value);
     if (value) setFilterWithoutTMDB(false);
     if (value === "inDB" && IGNORED_ONLY.includes(filterIgnored)) setFilterIgnored("");
+    if (value === "notInDB") setFilterMissingType("");
     setCurrentPage(1);
   };
   const changeIgnored = (value: TYPE_FILTER_IGNORED_OPTIONS) => {
     setFilterIgnored(value);
     if (value) setFilterWithoutTMDB(false);
-    if (IGNORED_ONLY.includes(value) && filterInDB === "inDB") setFilterInDB("");
+    if (IGNORED_ONLY.includes(value)) {
+      if (filterInDB === "inDB") setFilterInDB("");
+      setFilterMissingType("");
+    }
     setCurrentPage(1);
   };
   const changeWatching = (watching: boolean) => {
     setFilterWatching(watching);
     if (watching) setFilterWithoutTMDB(false);
+    setCurrentPage(1);
+  };
+  // Only saved items count, so the filters for other items are turned off
+  const changeMissingType = (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => {
+    setFilterMissingType(type);
+    if (type) {
+      setFilterWithoutTMDB(false);
+      if (filterInDB === "notInDB") setFilterInDB("");
+      if (IGNORED_ONLY.includes(filterIgnored)) setFilterIgnored("");
+    }
     setCurrentPage(1);
   };
   const changeSetsAvailable = (value: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => {
@@ -120,6 +146,7 @@ export function FilterHome({
       setFilterIgnored("");
       setHasSetsAvailableFilter("");
       setFilterWatching(false);
+      setFilterMissingType("");
     }
     setCurrentPage(1);
   };
@@ -170,6 +197,15 @@ export function FilterHome({
           },
         ]
       : []),
+    ...(filterMissingType
+      ? [
+          {
+            key: "missing-type",
+            label: `Missing ${DOWNLOAD_IMAGE_TYPE_OPTIONS.find((o) => o.value === filterMissingType)?.label ?? filterMissingType}`,
+            onRemove: () => changeMissingType(""),
+          },
+        ]
+      : []),
     ...(filterWithoutTMDB
       ? [{ key: "without-tmdb", label: "No TMDB ID", onRemove: () => changeWithoutTMDB(false) }]
       : []),
@@ -182,6 +218,7 @@ export function FilterHome({
     setFilterIgnored("");
     setHasSetsAvailableFilter("");
     setFilterWatching(false);
+    setFilterMissingType("");
     setFilterWithoutTMDB(false);
     setCurrentPage(1);
   };
@@ -261,6 +298,18 @@ export function FilterHome({
           ]}
           value={filterInDB}
           onChange={changeInDB}
+        />
+      </FilterSection>
+
+      <FilterSection
+        title="Missing image type"
+        hint="Only saved items, when none of their saved sets or standalone images has an image of the type."
+      >
+        <ChoiceChips
+          anyLabel="Any"
+          options={DOWNLOAD_IMAGE_TYPE_OPTIONS.filter((option) => serverTakesImage(serverType, option.value))}
+          value={filterMissingType}
+          onChange={changeMissingType}
         />
       </FilterSection>
 

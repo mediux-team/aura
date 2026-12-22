@@ -2,6 +2,7 @@ package routes_ms
 
 import (
 	"aura/cache"
+	"aura/database"
 	"aura/library"
 	"aura/logging"
 	"aura/mediaserver"
@@ -14,11 +15,11 @@ import (
 )
 
 // libraryQuery reads the Media Items page's filters, search, sort and page from the URL
-func libraryQuery(r *http.Request) library.Query {
+func libraryQuery(ctx context.Context, r *http.Request) (library.Query, logging.LogErrorInfo) {
 	query := r.URL.Query()
 	page, _ := strconv.Atoi(query.Get("page"))
 	perPage, _ := strconv.Atoi(query.Get("per_page"))
-	return library.Query{
+	q := library.Query{
 		Libraries:     query["library"],
 		Search:        query.Get("search"),
 		InDB:          query.Get("in_db"),
@@ -26,11 +27,28 @@ func libraryQuery(r *http.Request) library.Query {
 		SetsAvailable: query.Get("sets_available"),
 		Watching:      query.Get("watching") == "true",
 		WithoutTMDB:   query.Get("without_tmdb") == "true",
+		MissingType:   query.Get("missing_type"),
 		Sort:          query.Get("sort"),
 		Order:         query.Get("order"),
 		Page:          page,
 		PerPage:       perPage,
 	}
+	if q.MissingType == "" {
+		return q, logging.LogErrorInfo{}
+	}
+
+	// A saved standalone image of the type counts too
+	assets, Err := database.ListSavedAssets(ctx, database.SavedAssetsFilter{})
+	if Err.Message != "" {
+		return q, Err
+	}
+	q.Standalone = map[string]bool{}
+	for _, asset := range assets {
+		if asset.Type == q.MissingType {
+			q.Standalone[library.StandaloneKey(asset.LibraryTitle, asset.TMDB_ID, asset.Edition)] = true
+		}
+	}
+	return q, logging.LogErrorInfo{}
 }
 
 // GetLibraryItems godoc
@@ -45,6 +63,7 @@ func libraryQuery(r *http.Request) library.Query {
 // @Param        sets_available  query  string    false  "hasSetsAvailable or noSetsAvailable"
 // @Param        watching        query  bool      false  "Only the items set to Notify on New Sets"
 // @Param        without_tmdb    query  bool      false  "Only the items without a TMDB ID. The other filters are left out."
+// @Param        missing_type    query  string    false  "Only the saved items without an image of this type: poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard"
 // @Param        sort            query  string    false  "title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded"
 // @Param        order           query  string    false  "asc or desc"
 // @Param        page            query  int       false  "Page, from 1"
@@ -55,8 +74,14 @@ func libraryQuery(r *http.Request) library.Query {
 // @Success      200  {object}  httpx.JSONResponse{data=library.Result}
 // @Router       /api/mediaserver/library/items [get]
 func GetLibraryItems(w http.ResponseWriter, r *http.Request) {
-	_, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
-	httpx.SendResponse(w, ld, library.Find(cache.LibraryStore, libraryQuery(r)))
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	query, Err := libraryQuery(ctx, r)
+	if Err.Message != "" {
+		ld.AddAction("Get Library Items", logging.LevelError).SetErrorFromInfo(Err)
+		httpx.SendResponse(w, ld, library.Result{})
+		return
+	}
+	httpx.SendResponse(w, ld, library.Find(cache.LibraryStore, query))
 }
 
 type GetRelatedLibraryItems_Response struct {
@@ -80,6 +105,7 @@ type GetRelatedLibraryItems_Response struct {
 // @Param        sets_available  query  string    false  "Media Items page: hasSetsAvailable or noSetsAvailable"
 // @Param        watching        query  bool      false  "Media Items page: only the items set to Notify on New Sets"
 // @Param        without_tmdb    query  bool      false  "Media Items page: only the items without a TMDB ID"
+// @Param        missing_type    query  string    false  "Media Items page: only the saved items without an image of this type"
 // @Param        sort            query  string    false  "Media Items page: sort"
 // @Param        order           query  string    false  "Media Items page: asc or desc"
 // @Security     SessionCookie
@@ -88,13 +114,19 @@ type GetRelatedLibraryItems_Response struct {
 // @Success      200  {object}  httpx.JSONResponse{data=GetRelatedLibraryItems_Response}
 // @Router       /api/mediaserver/library/item/related [get]
 func GetRelatedLibraryItems(w http.ResponseWriter, r *http.Request) {
-	_, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	query := r.URL.Query()
 	libraryTitle := query.Get("item_library")
 
 	var response GetRelatedLibraryItems_Response
+	pageQuery, Err := libraryQuery(ctx, r)
+	if Err.Message != "" {
+		ld.AddAction("Get Related Library Items", logging.LevelError).SetErrorFromInfo(Err)
+		httpx.SendResponse(w, ld, response)
+		return
+	}
 	response.OtherLibraries = library.InOtherLibraries(cache.LibraryStore, libraryTitle, query.Get("tmdb_id"))
-	response.Previous, response.Next = library.Neighbours(cache.LibraryStore, libraryQuery(r), libraryTitle, query.Get("rating_key"))
+	response.Previous, response.Next = library.Neighbours(cache.LibraryStore, pageQuery, libraryTitle, query.Get("rating_key"))
 	httpx.SendResponse(w, ld, response)
 }
 

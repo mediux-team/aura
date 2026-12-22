@@ -143,6 +143,42 @@ func TestInOtherLibraries(t *testing.T) {
 	}
 }
 
+func TestFindMissingType(t *testing.T) {
+	saved := func(selected models.SelectedTypes, images ...string) []models.DBSavedSet {
+		return []models.DBSavedSet{{ID: "set", SelectedTypes: selected, ImageTypes: images}}
+	}
+	poster, both := models.SelectedTypes{Poster: true}, models.SelectedTypes{Poster: true, Logo: true}
+	store := cache.Cache_NewLibraryCache()
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Movies", Type: "movie"},
+		MediaItems: []models.MediaItem{
+			{RatingKey: "has", TMDB_ID: "1", Type: "movie", LibraryTitle: "Movies", DBSavedSets: saved(both, "poster", "logo")},
+			{RatingKey: "waiting", TMDB_ID: "2", Type: "movie", LibraryTitle: "Movies", DBSavedSets: saved(both, "poster")},
+			{RatingKey: "not selected", TMDB_ID: "3", Type: "movie", LibraryTitle: "Movies", DBSavedSets: saved(poster, "poster", "logo")},
+			{RatingKey: "standalone", TMDB_ID: "4", Type: "movie", LibraryTitle: "Movies", DBSavedSets: saved(poster, "poster")},
+			{RatingKey: "not saved", TMDB_ID: "5", Type: "movie", LibraryTitle: "Movies"},
+		},
+	})
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			{RatingKey: "show", TMDB_ID: "6", Type: "show", LibraryTitle: "Series", DBSavedSets: saved(both, "poster", "logo")},
+		},
+	})
+	standalone := map[string]bool{StandaloneKey("Movies", "4", ""): true}
+
+	for imageType, want := range map[string][]string{
+		"logo":      {"waiting", "not selected"},
+		"poster":    {},
+		"titlecard": {"show"}, // Movies have no titlecards
+		"unknown":   {},
+	} {
+		if got := keys(Find(store, Query{MissingType: imageType, Standalone: standalone})); !slices.Equal(got, want) {
+			t.Errorf("missing %s = %v, want %v", imageType, got, want)
+		}
+	}
+}
+
 func TestFindWithoutTMDB(t *testing.T) {
 	store := testStore(t)
 	cache.ItemsWithoutTMDBStore.SetLibrary("Movies", []models.MediaItem{

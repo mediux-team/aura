@@ -46,6 +46,9 @@ const NOT_ON_SERVER: Record<string, string[]> = {
   collection_logo: ["Silo", "Tofa"],
 };
 
+// serverTakesImage is whether the media server type has a place for the image type
+export const serverTakesImage = (serverType: string, type: string) => !NOT_ON_SERVER[type]?.includes(serverType);
+
 // currentImageURL is the image an item has now where this one goes, empty when it has no place for it
 export const currentImageURL = (item: MediaItem, image: ImageFile, cacheBust: number) => {
   const season = item.series?.seasons?.find((s) => s.season_number === image.season_number);
@@ -107,7 +110,7 @@ export function CompareSwitch() {
 // useNoCurrentText is why there's no current image to show, and whether the server has a place for the type
 const useNoCurrentText = (type: string) => {
   const serverType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type) ?? "";
-  const unused = !!NOT_ON_SERVER[type]?.includes(serverType);
+  const unused = !serverTakesImage(serverType, type);
   return { unused, text: unused ? `Not used by ${serverType}` : "No image now" };
 };
 

@@ -95,6 +95,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     setFilterIgnored,
     setHasSetsAvailableFilter,
     setFilterWatching,
+    setFilterMissingType,
     setFilterWithoutTMDB,
   } = useHomePageStore();
   const nextMediaItem = useHomePageStore((state) => state.nextMediaItem);
@@ -206,6 +207,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       setFilterIgnored("");
       setHasSetsAvailableFilter("");
       setFilterWatching(false);
+      setFilterMissingType("");
       setFilterWithoutTMDB(false);
     },
     "/saved-items": () => {

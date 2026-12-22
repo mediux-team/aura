@@ -11,6 +11,7 @@
 - Added a Job Failed notification, so you know when a scheduled job like Backup Database stops working. It's on by default, and you can change or turn it off in Settings.
 - Added the "Recently updated" sort on Media Items for Silo. Shows with new episodes also show up in Recently Added with No Saved Set on the Dashboard, like they do for Emby and Jellyfin.
 - Added a "Removed from MediUX" filter to all three tabs in Saved Items, to find sets and images that are no longer on MediUX. They also get a warning icon, so you know to pick another one. Auto Download finds them the next time it runs.
+- Added a "Missing image type" filter to Media Items, to find saved items without a logo, backdrop or any other image type.
 - Added Sort & Filter to the Standalone tab in Saved Items, like the Sets and Collections tabs have. The search bar works there now too.
 - Added Bulk Edit to the Standalone tab in Saved Items, to delete the images of several items or turn off their Auto Download at once.
 

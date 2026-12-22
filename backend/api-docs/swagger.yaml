@@ -8183,6 +8183,11 @@ paths:
         in: query
         name: without_tmdb
         type: boolean
+      - description: 'Media Items page: only the saved items without an image of this
+          type'
+        in: query
+        name: missing_type
+        type: string
       - description: 'Media Items page: sort'
         in: query
         name: sort
@@ -8251,6 +8256,11 @@ paths:
         in: query
         name: without_tmdb
         type: boolean
+      - description: 'Only the saved items without an image of this type: poster,
+          backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard'
+        in: query
+        name: missing_type
+        type: string
       - description: title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded
         in: query
         name: sort

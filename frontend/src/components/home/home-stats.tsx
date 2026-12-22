@@ -30,6 +30,7 @@ export function showMediaItems(
   store.setFilterIgnored(ignored);
   store.setHasSetsAvailableFilter(hasSetsAvailable);
   store.setFilterWatching(false);
+  store.setFilterMissingType("");
   store.setFilterWithoutTMDB(false);
   store.setFilterInDB(filterInDB);
 }
