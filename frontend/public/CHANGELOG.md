@@ -19,6 +19,7 @@
 - The Sort & Filter button is now on the left on Media Items, Collections and creator pages, like on the other pages.
 - Messages, notifications and logs now show titles in single quotes, like 'Dune (2021)', so they stand out in a sentence.
 - Recent Activity on the Dashboard now shows up to three stacked posters for a group of downloads. A collection that isn't on your main server shows its saved poster.
+- Pages now load less data, up to 90% less on the Dashboard. You'll notice it most on a phone or away from home.
 
 ### Fixed
 

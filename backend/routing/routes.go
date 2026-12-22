@@ -60,6 +60,8 @@ func AddRoutes(r *chi.Mux) {
 
 	r.Route("/api", func(r chi.Router) {
 
+		r.Use(middleware.CompressJSON)
+
 		// Authenticator applies to every route below and is the single source of truth for what's
 		// actually public - see publicPathPrefixes in routing/middleware/authenticator.go. It also
 		// handles the Sonarr/Radarr webhook's Basic-Auth requirement and the X-Api-Key/session-cookie
@@ -290,6 +292,8 @@ func AddRoutes(r *chi.Mux) {
 func addOnboardingRoutes(r *chi.Mux) {
 
 	r.Route("/api", func(r chi.Router) {
+
+		r.Use(middleware.CompressJSON)
 
 		// Protect setup mode with a login if auth is enabled, otherwise with the setup code from the logs
 		r.Use(middleware.SetupGuard)
