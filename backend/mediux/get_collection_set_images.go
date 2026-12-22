@@ -22,8 +22,8 @@ func GetCollectionSetImages(ctx context.Context, setID string) (set CollectionSe
 
 	body, Err := getAPISet(ctx, "collection-set", setID)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return set, *logAction.Error
+		failStep(logAction, Err)
+		return set, Err
 	}
 	if body.Collection == nil {
 		logAction.SetError("MediUX returned a collection set without its collection", "MediUX may have changed its response", map[string]any{"collection_set_id": setID})

@@ -25,6 +25,7 @@ type SavedCollection struct {
 	AutoDownload      bool      `json:"auto_download"`
 	LastDownloaded    time.Time `json:"last_downloaded"`   // Zero until an image picked in Edit is downloaded
 	ServerRatingKey   string    `json:"server_rating_key"` // The media server collection the image was last applied to
+	Removed           bool      `json:"removed"`           // Its set is no longer on MediUX, the applied image is kept
 }
 
 // savedCollectionsTableSQL creates the table, for new installs and the v25 to v26 migration
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS SavedCollections (
     auto_download INTEGER NOT NULL DEFAULT 1 CHECK (auto_download IN (0,1)),
     last_downloaded TIMESTAMP NOT NULL,
     server_rating_key TEXT NOT NULL DEFAULT '',
+    removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0,1)),
     UNIQUE (library_title, set_id, image_type)
 );
 CREATE INDEX IF NOT EXISTS idx_savedcollections_collection ON SavedCollections(library_title, collection_tmdb_id);
@@ -95,7 +97,7 @@ DELETE FROM SavedCollections WHERE EXISTS (
 }
 
 const savedCollectionColumns = `id, library_title, collection_tmdb_id, collection_title, image_type, set_id, set_title, set_creator,
-	image_id, auto_download, last_downloaded, server_rating_key`
+	image_id, auto_download, last_downloaded, server_rating_key, removed`
 
 // sameCollection matches the rows of a collection in a library, by its TMDB collection ID or, before that's known, its title
 const sameCollection = `library_title = ? AND ((? != '' AND collection_tmdb_id = ?) OR collection_title = ?)`
@@ -173,7 +175,7 @@ func ListSavedCollections(ctx context.Context) ([]SavedCollection, logging.LogEr
 	for rows.Next() {
 		var c SavedCollection
 		if err := rows.Scan(&c.ID, &c.LibraryTitle, &c.CollectionTMDB_ID, &c.CollectionTitle, &c.ImageType, &c.SetID, &c.SetTitle, &c.SetCreator,
-			&c.ImageID, &c.AutoDownload, &c.LastDownloaded, &c.ServerRatingKey); err != nil {
+			&c.ImageID, &c.AutoDownload, &c.LastDownloaded, &c.ServerRatingKey, &c.Removed); err != nil {
 			return nil, logging.LogErrorInfo{Message: "Failed to read a saved collection", Detail: map[string]any{"error": err.Error()}}
 		}
 		saved = append(saved, c)
@@ -327,7 +329,7 @@ func SetSavedCollectionTypes(ctx context.Context, key SavedCollectionKey, picks 
 	for rows.Next() {
 		var c SavedCollection
 		if err := rows.Scan(&c.ID, &c.LibraryTitle, &c.CollectionTMDB_ID, &c.CollectionTitle, &c.ImageType, &c.SetID, &c.SetTitle, &c.SetCreator,
-			&c.ImageID, &c.AutoDownload, &c.LastDownloaded, &c.ServerRatingKey); err != nil {
+			&c.ImageID, &c.AutoDownload, &c.LastDownloaded, &c.ServerRatingKey, &c.Removed); err != nil {
 			rows.Close()
 			return fail(err)
 		}

@@ -226,7 +226,8 @@ CREATE TABLE PosterSets (
     title TEXT NOT NULL,
     creator TEXT NOT NULL,
     date_created DATETIME,
-    date_updated DATETIME
+    date_updated DATETIME,
+    removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0,1))
 );
 `
 	_, err := conn.ExecContext(ctx, query)

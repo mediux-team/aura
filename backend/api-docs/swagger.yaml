@@ -1068,6 +1068,9 @@ definitions:
         type: string
       library_title:
         type: string
+      removed:
+        description: Its set is no longer on MediUX, the applied image is kept
+        type: boolean
       server_rating_key:
         description: The media server collection the image was last applied to
         type: string
@@ -2115,6 +2118,9 @@ definitions:
         items:
           $ref: '#/definitions/models.QueuedImage'
         type: array
+      removed:
+        description: The set is no longer on MediUX, its applied images are kept
+        type: boolean
       removed_sets:
         description: The creators of the saved sets an upgrade removes, as they have
           no types left (Not used in DB)
@@ -5029,6 +5035,10 @@ paths:
       - description: Filter to only items with multiple poster sets
         in: query
         name: multiset_only
+        type: boolean
+      - description: Filter to only items with a set that is no longer on MediUX
+        in: query
+        name: removed_only
         type: boolean
       - description: Filter by Creators (comma-separated for multiple)
         in: query

@@ -31,6 +31,7 @@ export interface DBPosterSetDetail extends PosterSet {
   auto_download: boolean;
   auto_add_new_collection_items: boolean;
   no_auto_upgrade?: boolean; // Keep this set, Automatically Upgrade Sets doesn't replace it
+  removed?: boolean; // The set is no longer on MediUX, its applied images are kept
   to_delete: boolean; // Flag to indicate if the poster set should be deleted (Not used in DB)
   only_images?: QueuedImage[]; // The images a Download Queue job downloads, when it updates only some of the set
 }

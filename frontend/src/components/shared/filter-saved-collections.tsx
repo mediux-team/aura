@@ -7,6 +7,7 @@ import {
   SectionAction,
   SegmentedControl,
   SortField,
+  SwitchRow,
   ToggleChips,
 } from "@/components/shared/filter-panel";
 
@@ -46,6 +47,8 @@ export function FilterSavedCollections({ libraries, creators }: { libraries: str
     setFilterAutoDownload,
     filterOnServer,
     setFilterOnServer,
+    filterRemovedOnly,
+    setFilterRemovedOnly,
     filteredCreators,
     setFilteredCreators,
   } = useSavedCollectionsPageStore();
@@ -88,6 +91,9 @@ export function FilterSavedCollections({ libraries, creators }: { libraries: str
           },
         ]
       : []),
+    ...(filterRemovedOnly
+      ? [{ key: "removed", label: "Removed from MediUX", onRemove: () => apply(setFilterRemovedOnly)(false) }]
+      : []),
     ...filteredCreators.map((creator) => ({
       key: `creator-${creator}`,
       label: creator,
@@ -101,6 +107,7 @@ export function FilterSavedCollections({ libraries, creators }: { libraries: str
     setFilteredTypes([]);
     setFilterAutoDownload("");
     setFilterOnServer("");
+    setFilterRemovedOnly(false);
     setFilteredCreators([]);
     setCurrentPage(1);
   };
@@ -188,6 +195,15 @@ export function FilterSavedCollections({ libraries, creators }: { libraries: str
           ]}
           value={filterOnServer}
           onChange={apply(setFilterOnServer)}
+        />
+      </FilterSection>
+
+      <FilterSection title="Sets">
+        <SwitchRow
+          label="Removed from MediUX"
+          description="Only collections with a set that's no longer on MediUX, found when Auto Download checks it."
+          checked={filterRemovedOnly}
+          onCheckedChange={apply(setFilterRemovedOnly)}
         />
       </FilterSection>
 

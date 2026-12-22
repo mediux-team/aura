@@ -10,6 +10,7 @@
 - You can now follow and hide MediUX creators from aura, on a creator's page and in User Preferences. If you're already signed in to MediUX, you have to sign in once more to allow it.
 - Added a Job Failed notification, so you know when a scheduled job like Backup Database stops working. It's on by default, and you can change or turn it off in Settings.
 - Added the "Recently updated" sort on Media Items for Silo. Shows with new episodes also show up in Recently Added with No Saved Set on the Dashboard, like they do for Emby and Jellyfin.
+- Added a "Removed from MediUX" filter to all three tabs in Saved Items, to find sets and images that are no longer on MediUX. They also get a warning icon, so you know to pick another one. Auto Download finds them the next time it runs.
 - Added Sort & Filter to the Standalone tab in Saved Items, like the Sets and Collections tabs have. The search bar works there now too.
 - Added Bulk Edit to the Standalone tab in Saved Items, to delete the images of several items or turn off their Auto Download at once.
 
@@ -30,6 +31,7 @@
 - A group of downloads in Recent Activity now counts each movie, show or collection once. Four downloads for one show said "4 shows" before, and now say the show's title.
 - The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
 - Loading a large Plex show library with "Sort by Episode Added Date" turned on now uses much less memory, and is faster with more than 1,000 shows. aura could stop while loading before.
+- Auto Download now still checks a saved collection's other images when one of its sets is no longer on MediUX.
 - View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
 
 ---

@@ -1,7 +1,7 @@
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@/services/database/saved-assets";
-import { CloudOff, Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2, TriangleAlert } from "lucide-react";
+import { CloudAlert, CloudOff, Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -129,6 +129,7 @@ export function SavedStandalone() {
     filteredTypes,
     filterAutoDownload,
     filterOnServer,
+    filterRemovedOnly,
     filteredCreators,
   } = useSavedStandalonePageStore();
 
@@ -151,6 +152,7 @@ export function SavedStandalone() {
         (filteredTypes.length === 0 || item.assets.some((asset) => filteredTypes.includes(asset.type))) &&
         (filterAutoDownload === "" || hasAutoDownload(item) === (filterAutoDownload === "on")) &&
         (filterOnServer === "" || !!item.assets[0].media_item === (filterOnServer === "true")) &&
+        (!filterRemovedOnly || item.assets.some((asset) => asset.removed)) &&
         (filteredCreators.length === 0 || item.assets.some((asset) => filteredCreators.includes(asset.creator)))
     );
     const searched = searchItems(filtered, searchQuery, {
@@ -177,6 +179,7 @@ export function SavedStandalone() {
     filteredTypes,
     filterAutoDownload,
     filterOnServer,
+    filterRemovedOnly,
     filteredCreators,
   ]);
 
@@ -443,7 +446,7 @@ function SavedStandaloneCard({
           ? [
               {
                 key: "removed",
-                icon: TriangleAlert,
+                icon: CloudAlert,
                 tone: "amber" as const,
                 label: `Removed from MediUX: ${removed.map(assetLabel).join(", ")}. The applied ${makePlural(removed.length, "image")} ${removed.length === 1 ? "stays" : "stay"} on your media server.`,
               },

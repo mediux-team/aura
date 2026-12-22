@@ -23,6 +23,7 @@ export interface SavedCollectionImage {
   auto_download: boolean;
   last_downloaded: string;
   server_rating_key: string;
+  removed: boolean; // Its set is no longer on MediUX, the applied image is kept
 }
 
 // SavedCollection is a saved collection, with its saved images

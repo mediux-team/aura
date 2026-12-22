@@ -193,6 +193,8 @@ const SavedSetsPage: React.FC = () => {
     setFilterMultiSetOnly,
     filterMediaItemOnServer,
     setFilterMediaItemOnServer,
+    filterRemovedOnly,
+    setFilterRemovedOnly,
   } = useSavedSetsPageStore();
   // A number saved before the limit, or from another device, still pages right
   const itemsPerPage = Math.min(savedItemsPerPage, SAVED_SETS_MAX_PER_PAGE);
@@ -260,6 +262,7 @@ const SavedSetsPage: React.FC = () => {
         filterMultiSetOnly,
         filteredCreators,
         filterMediaItemOnServer,
+        filterRemovedOnly,
         itemsPerPage,
         currentPage,
         sortOption,
@@ -310,6 +313,7 @@ const SavedSetsPage: React.FC = () => {
     filterMultiSetOnly,
     filteredCreators,
     filterMediaItemOnServer,
+    filterRemovedOnly,
     itemsPerPage,
     currentPage,
     sortOption,
@@ -348,6 +352,7 @@ const SavedSetsPage: React.FC = () => {
     filteredCreators.length > 0 ||
     filteredTypes.length > 0 ||
     !!filterMediaItemOnServer ||
+    filterRemovedOnly ||
     !!filterMultiSetOnly;
 
   // Nothing saved yet, so only show the empty state
@@ -562,6 +567,8 @@ const SavedSetsPage: React.FC = () => {
                   setItemsPerPage={setItemsPerPage}
                   filterMediaItemOnServer={filterMediaItemOnServer}
                   setFilterMediaItemOnServer={setFilterMediaItemOnServer}
+                  filterRemovedOnly={filterRemovedOnly}
+                  setFilterRemovedOnly={setFilterRemovedOnly}
                 />
               </div>
 
@@ -641,6 +648,7 @@ const SavedSetsPage: React.FC = () => {
                         : filterAutoDownload === "off"
                           ? "that are not set to Auto Download"
                           : null,
+                      filterRemovedOnly ? "that are no longer on MediUX" : null,
                       filteredTypes.length > 0
                         ? `with ${makePlural(filteredTypes.length, "type")} ${filteredTypes
                             .map((t) => `"${typeOptions.find((opt) => opt.value === t)?.label || t}"`)
@@ -668,6 +676,7 @@ const SavedSetsPage: React.FC = () => {
                       setFilteredCreators([]);
                       setFilteredTypes([]);
                       setFilterMediaItemOnServer("");
+                      setFilterRemovedOnly(false);
                       setCurrentPage(1);
                       if (filterMultiSetOnly) setFilterMultiSetOnly(false);
                     }}

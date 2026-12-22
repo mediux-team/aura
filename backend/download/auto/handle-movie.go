@@ -110,6 +110,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		switch dbSet.Type {
 		case "movie":
 			mediuxSet, _, Err = getMovieSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
+			saveSetRemoved(ctx, dbSet.ID, dbSet.Removed, Err)
 			if Err.Message != "" {
 				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
@@ -123,6 +124,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			}
 		case "collection":
 			mediuxSet, includedItems, Err = getMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)
+			saveSetRemoved(ctx, dbSet.ID, dbSet.Removed, Err)
 			if Err.Message != "" {
 				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)

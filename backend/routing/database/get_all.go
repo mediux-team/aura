@@ -30,6 +30,7 @@ type getAllItemsResponse struct {
 // @Param        image_types        query     string  false  "Filter by Image Types (comma-separated for multiple)"
 // @Param        autodownload       query     string  false  "Filter by Autodownload status (on, off, all)"
 // @Param        multiset_only      query     bool    false  "Filter to only items with multiple poster sets"
+// @Param        removed_only       query     bool    false  "Filter to only items with a set that is no longer on MediUX"
 // @Param        creators           query     string  false  "Filter by Creators (comma-separated for multiple)"
 // @Param        items_per_page     query     int     false  "Number of items per page for pagination (default: 20, -1 for no pagination)"
 // @Param        page_number        query     int     false  "Page number for pagination (default: 1)"
@@ -102,6 +103,9 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 		multisetOnly = true
 	}
 	dbFilter.MultiSetOnly = multisetOnly
+
+	// Query Param - Removed from MediUX Only (Filter)
+	dbFilter.RemovedOnly = strings.ToLower(r.URL.Query().Get("removed_only")) == "true"
 
 	// Query Param - Filtered Creators (Filter)
 	var filteredCreators []string

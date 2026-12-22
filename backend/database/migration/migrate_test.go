@@ -71,6 +71,8 @@ func checkUpgraded(t *testing.T, ctx context.Context, conn *sql.DB) {
 		`SELECT COUNT(*) FROM DownloadEvents WHERE source = 'backfill' AND estimated = 1`:                               2,
 		`SELECT COUNT(*) FROM DownloadEvents WHERE set_id = '100' AND set_creator = 'creator' AND images_succeeded = 1`: 1,
 		`SELECT COUNT(*) FROM DownloadEvents WHERE set_id = '200' AND set_creator = 'other' AND images_succeeded = 2`:   1,
+		`SELECT COUNT(*) FROM PosterSets WHERE removed = 0`:                                                             2,
+		`SELECT COUNT(*) FROM pragma_table_info('SavedCollections') WHERE name = 'removed'`:                             1,
 		`SELECT COUNT(*) FROM pragma_foreign_key_check`:                                                                 0,
 	} {
 		if n := count(t, conn, query); n != want {

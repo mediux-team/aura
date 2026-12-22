@@ -44,6 +44,9 @@ type SavedSetsFilterProps = {
   filterMediaItemOnServer: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS;
   setFilterMediaItemOnServer: (val: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS) => void;
 
+  filterRemovedOnly: boolean;
+  setFilterRemovedOnly: (val: boolean) => void;
+
   searchTMDBID?: string;
   searchLibrary?: string;
   searchYear?: number;
@@ -82,6 +85,8 @@ export function FilterSavedSets({
   setFilterMultiSetOnly,
   filterMediaItemOnServer,
   setFilterMediaItemOnServer,
+  filterRemovedOnly,
+  setFilterRemovedOnly,
 
   sortOption,
   setSortOption,
@@ -141,6 +146,9 @@ export function FilterSavedSets({
     ...(filterMultiSetOnly
       ? [{ key: "multi-set", label: "Multi set only", onRemove: () => apply(setFilterMultiSetOnly)(false) }]
       : []),
+    ...(filterRemovedOnly
+      ? [{ key: "removed", label: "Removed from MediUX", onRemove: () => apply(setFilterRemovedOnly)(false) }]
+      : []),
     ...filteredCreators.map((creator) => ({
       key: `creator-${creator}`,
       label: creatorLabel(creator),
@@ -155,6 +163,7 @@ export function FilterSavedSets({
     setFilterAutoDownload("");
     setFilterMediaItemOnServer("");
     setFilterMultiSetOnly(false);
+    setFilterRemovedOnly(false);
     setFilteredCreators([]);
     setCurrentPage(1);
   };
@@ -256,6 +265,12 @@ export function FilterSavedSets({
           description="Only items with more than one saved set."
           checked={filterMultiSetOnly}
           onCheckedChange={apply(setFilterMultiSetOnly)}
+        />
+        <SwitchRow
+          label="Removed from MediUX"
+          description="Only items with a set that's no longer on MediUX, found when Auto Download checks it."
+          checked={filterRemovedOnly}
+          onCheckedChange={apply(setFilterRemovedOnly)}
         />
       </FilterSection>
 

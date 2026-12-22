@@ -172,6 +172,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 
 		// Get the latest set details from MediUX
 		mediuxSet, _, Err := getShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
+		saveSetRemoved(ctx, dbSet.ID, dbSet.Removed, Err)
 		if Err.Message != "" {
 			setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 			result.Sets = append(result.Sets, setResult)

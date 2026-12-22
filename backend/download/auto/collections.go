@@ -94,11 +94,22 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 	updates := []collectionUpdate{}
 	sets := map[string]mediux.CollectionSet{}
 	picked := map[string]bool{} // The images picked in Edit, not downloaded yet
+	gone := map[string]bool{}   // The sets that are no longer on MediUX, the collection's other sets are still checked
 	for _, c := range group.images {
+		if gone[c.SetID] {
+			continue
+		}
 		set, found := sets[c.SetID]
 		if !found {
 			var Err logging.LogErrorInfo
 			set, Err = getCollectionSet(ctx, c.SetID)
+			saveSetRemoved(ctx, c.SetID, c.Removed, Err)
+			if mediux.IsNotFound(Err) {
+				gone[c.SetID] = true
+				problem = fmt.Sprintf("Set %s is no longer on MediUX. Pick another set in Edit, or delete the collection.", c.SetID)
+				logAction.AppendWarning(key, problem)
+				continue
+			}
 			if Err.Message != "" {
 				logAction.AppendWarning(key, Err.Message)
 				return 0, Err.Message
@@ -127,8 +138,10 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 		}
 	}
 	if len(updates) == 0 {
-		logAction.AppendResult(key, "no changes")
-		return 0, ""
+		if problem == "" {
+			logAction.AppendResult(key, "no changes")
+		}
+		return 0, problem
 	}
 
 	// The collection on the media server, found by its movies

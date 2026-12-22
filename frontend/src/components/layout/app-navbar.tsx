@@ -217,6 +217,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         filteredTypes: [],
         filterMultiSetOnly: false,
         filterMediaItemOnServer: "",
+        filterRemovedOnly: false,
       });
       useSavedCollectionsPageStore.setState({
         currentPage: 1,
@@ -224,6 +225,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         filteredTypes: [],
         filterAutoDownload: "",
         filterOnServer: "",
+        filterRemovedOnly: false,
         filteredCreators: [],
       });
       useSavedStandalonePageStore.setState({
@@ -232,6 +234,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         filteredTypes: [],
         filterAutoDownload: "",
         filterOnServer: "",
+        filterRemovedOnly: false,
         filteredCreators: [],
       });
     },

@@ -1,6 +1,8 @@
+import { makePlural } from "@/helper/make_plural";
 import {
   AlertTriangle,
   ArrowBigUpDash,
+  CloudAlert,
   Delete,
   DownloadCloudIcon,
   Edit,
@@ -59,13 +61,21 @@ export function hasSelectedTypesOverlapOnAutoDownload(
   return false;
 }
 
-// savedSetIcons shows whether the item is checked by Auto Download, and whether Automatically Upgrade Sets can replace its sets
+// savedSetIcons shows whether the item is checked by Auto Download, whether Automatically Upgrade Sets can replace its sets,
+// and the sets that are no longer on MediUX
 export const savedSetIcons = (
-  posterSets: { auto_download: boolean; no_auto_upgrade?: boolean; selected_types: SelectedTypes }[],
+  posterSets: {
+    auto_download: boolean;
+    no_auto_upgrade?: boolean;
+    removed?: boolean;
+    creator: string;
+    selected_types: SelectedTypes;
+  }[],
   autoUpgradeSets: boolean
 ): ItemCardIcon[] => {
   const autoDownload = posterSets.some((set) => set.auto_download);
   const upgradable = posterSets.some((set) => !set.no_auto_upgrade);
+  const removed = posterSets.filter((set) => set.removed);
   return [
     autoDownload
       ? {
@@ -107,6 +117,16 @@ export const savedSetIcons = (
             icon: AlertTriangle,
             tone: "amber" as const,
             label: "More than one set downloads the same image types with Auto Download on",
+          },
+        ]
+      : []),
+    ...(removed.length > 0
+      ? [
+          {
+            key: "removed",
+            icon: CloudAlert,
+            tone: "amber" as const,
+            label: `Removed from MediUX: ${makePlural(removed.length, "set")} by ${[...new Set(removed.map((set) => set.creator || "no creator"))].join(", ")}. The applied images stay on your media server.`,
           },
         ]
       : []),

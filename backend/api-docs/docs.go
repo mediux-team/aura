@@ -713,6 +713,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Filter to only items with a set that is no longer on MediUX",
+                        "name": "removed_only",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Filter by Creators (comma-separated for multiple)",
                         "name": "creators",
@@ -9543,6 +9549,10 @@ const docTemplate = `{
                 "library_title": {
                     "type": "string"
                 },
+                "removed": {
+                    "description": "Its set is no longer on MediUX, the applied image is kept",
+                    "type": "boolean"
+                },
                 "server_rating_key": {
                     "description": "The media server collection the image was last applied to",
                     "type": "string"
@@ -11065,6 +11075,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.QueuedImage"
                     }
+                },
+                "removed": {
+                    "description": "The set is no longer on MediUX, its applied images are kept",
+                    "type": "boolean"
                 },
                 "removed_sets": {
                     "description": "The creators of the saved sets an upgrade removes, as they have no types left (Not used in DB)",

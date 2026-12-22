@@ -81,10 +81,17 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 	}
 
 	// 2) First, process deletions (so re-adds/upserts in same payload behave predictably)
+	removedSets := map[string]bool{} // The sets no longer on MediUX, kept as their rows are saved again
 	for _, ps := range newItem.PosterSets {
 		if ps.ToDelete {
 			continue
 		}
+		var removed bool
+		if err := tx.QueryRowContext(ctx, `SELECT removed FROM PosterSets WHERE set_id = ?;`, ps.ID).Scan(&removed); err != nil && err != sql.ErrNoRows {
+			logAction.SetError("DB: lookup PosterSets.removed failed", err.Error(), map[string]any{"error": err.Error(), "set_id": ps.ID})
+			return *logAction.Error
+		}
+		removedSets[ps.ID] = removed
 		deletedLinks, errInfo := deleteSavedItemLinkAndImages(ctx, tx, newItem.MediaItem.TMDB_ID, newItem.MediaItem.LibraryTitle, newItem.MediaItem.Edition, ps.ID)
 		if errInfo.Message != "" {
 			logAction.SetError(errInfo.Message, "", errInfo.Detail)
@@ -103,6 +110,7 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 		}
 
 		ps.DateUpdated = time.Now().UTC()
+		ps.Removed = removedSets[ps.ID]
 
 		posterSetRowID, errInfo := upsertPosterSet(ctx, tx, ps)
 		if errInfo.Message != "" {
@@ -439,8 +447,8 @@ func reconcileSeasonsAndEpisodes(ctx context.Context, tx *sql.Tx, mediaItem mode
 
 func upsertPosterSet(ctx context.Context, tx *sql.Tx, ps models.DBPosterSetDetail) (posterSetRowID int64, Err logging.LogErrorInfo) {
 	q := `
-INSERT INTO PosterSets (set_id, type, title, creator, date_created, date_updated)
-VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO PosterSets (set_id, type, title, creator, date_created, date_updated, removed)
+VALUES (?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(set_id) DO UPDATE SET
   type        = excluded.type,
   title       = excluded.title,
@@ -457,6 +465,7 @@ RETURNING id;
 		ps.Creator,
 		ps.DateCreated,
 		ps.DateUpdated,
+		ps.Removed,
 	).Scan(&posterSetRowID)
 	if err != nil {
 		return 0, logging.LogErrorInfo{Message: "DB: UPSERT PosterSets failed", Detail: map[string]any{"error": err.Error(), "set_id": ps.ID}}

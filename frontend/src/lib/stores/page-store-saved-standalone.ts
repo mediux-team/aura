@@ -26,6 +26,10 @@ interface SavedStandalone_PageStore
   filterOnServer: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS;
   setFilterOnServer: (value: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS) => void;
 
+  // Only the ones no longer on MediUX
+  filterRemovedOnly: boolean;
+  setFilterRemovedOnly: (value: boolean) => void;
+
   filteredCreators: string[];
   setFilteredCreators: (creators: string[]) => void;
 
@@ -43,6 +47,7 @@ const defaults = {
   filteredTypes: [],
   filterAutoDownload: "" as TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS,
   filterOnServer: "" as TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS,
+  filterRemovedOnly: false,
   filteredCreators: [],
 };
 
@@ -58,6 +63,7 @@ export const useSavedStandalonePageStore = create<SavedStandalone_PageStore>()(
       setFilteredTypes: (types) => set({ filteredTypes: types }),
       setFilterAutoDownload: (value) => set({ filterAutoDownload: value }),
       setFilterOnServer: (value) => set({ filterOnServer: value }),
+      setFilterRemovedOnly: (value) => set({ filterRemovedOnly: value }),
       setFilteredCreators: (creators) => set({ filteredCreators: creators }),
 
       hasHydrated: false,
@@ -76,6 +82,7 @@ export const useSavedStandalonePageStore = create<SavedStandalone_PageStore>()(
         filteredTypes: state.filteredTypes,
         filterAutoDownload: state.filterAutoDownload,
         filterOnServer: state.filterOnServer,
+        filterRemovedOnly: state.filterRemovedOnly,
         filteredCreators: state.filteredCreators,
       }),
       onRehydrateStorage: () => (state) => {
@@ -94,5 +101,6 @@ syncPageView("saved_standalone", useSavedStandalonePageStore, [
   "filteredTypes",
   "filterAutoDownload",
   "filterOnServer",
+  "filterRemovedOnly",
   "filteredCreators",
 ]);

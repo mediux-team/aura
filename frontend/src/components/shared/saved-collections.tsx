@@ -13,6 +13,7 @@ import type {
 } from "@/services/database/saved-collections";
 import {
   ArrowBigUpDash,
+  CloudAlert,
   CloudCheck,
   CloudDownload,
   CloudOff,
@@ -230,6 +231,7 @@ export function SavedCollections() {
     filteredTypes,
     filterAutoDownload,
     filterOnServer,
+    filterRemovedOnly,
     filteredCreators,
   } = useSavedCollectionsPageStore();
 
@@ -255,6 +257,7 @@ export function SavedCollections() {
         (filteredTypes.length === 0 || c.images.some((image) => filteredTypes.includes(image.image_type))) &&
         (filterAutoDownload === "" || c.auto_download === (filterAutoDownload === "on")) &&
         (filterOnServer === "" || !!c.collection === (filterOnServer === "true")) &&
+        (!filterRemovedOnly || c.images.some((image) => image.removed)) &&
         (filteredCreators.length === 0 || c.images.some((image) => filteredCreators.includes(image.set_creator)))
     );
     const searched = searchItems(filtered, searchQuery, {
@@ -278,6 +281,7 @@ export function SavedCollections() {
     filteredTypes,
     filterAutoDownload,
     filterOnServer,
+    filterRemovedOnly,
     filteredCreators,
   ]);
 
@@ -452,6 +456,8 @@ function SavedCollectionCard({
     (a, b) => COLLECTION_IMAGE_ORDER.indexOf(a.image_type) - COLLECTION_IMAGE_ORDER.indexOf(b.image_type)
   );
 
+  const removed = images.filter((image) => image.removed);
+
   // Each set once, with the images it gave
   const sets = images.reduce<{ setID: string; creator: string; title: string; types: string[] }[]>((list, image) => {
     const found = list.find((set) => set.setID === image.set_id);
@@ -526,15 +532,25 @@ function SavedCollectionCard({
           ? {
               key: "auto-download",
               icon: RefreshCcw,
-              tone: "green",
+              tone: "green" as const,
               label: "Auto Download is on, the collection is checked for new images on your Auto Download schedule",
             }
           : {
               key: "auto-download",
               icon: RefreshCwOff,
-              tone: "muted",
+              tone: "muted" as const,
               label: "Auto Download is off, turn it on from the menu",
             },
+        ...(removed.length > 0
+          ? [
+              {
+                key: "removed",
+                icon: CloudAlert,
+                tone: "amber" as const,
+                label: `Removed from MediUX: ${removed.map((image) => IMAGE_LABELS[image.image_type]).join(", ")}. The applied ${makePlural(removed.length, "image")} ${removed.length === 1 ? "stays" : "stay"} on your media server.`,
+              },
+            ]
+          : []),
       ]}
       sets={sets.map((set) => ({
         key: set.setID,

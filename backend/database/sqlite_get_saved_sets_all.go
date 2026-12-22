@@ -232,6 +232,7 @@ SELECT
           'auto_download', json(CASE WHEN si.autodownload = 1 THEN 'true' ELSE 'false' END),
 		  'auto_add_new_collection_items', json(CASE WHEN si.auto_add_new_collection_items = 1 THEN 'true' ELSE 'false' END),
 		  'no_auto_upgrade', json(CASE WHEN si.no_auto_upgrade = 1 THEN 'true' ELSE 'false' END),
+		  'removed', json(CASE WHEN ps.removed = 1 THEN 'true' ELSE 'false' END),
 
           'images', json(COALESCE(
             (
@@ -379,6 +380,10 @@ func buildSavedItemsWhere(filter models.DBFilter) (whereSQL string, args []any) 
 		posterSetExists = append(posterSetExists, "si.autodownload = 1")
 	case "false", "0", "no", "off":
 		posterSetExists = append(posterSetExists, "si.autodownload = 0")
+	}
+
+	if filter.RemovedOnly {
+		posterSetExists = append(posterSetExists, "ps.removed = 1")
 	}
 
 	if len(filter.ImageTypes) > 0 {

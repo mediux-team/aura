@@ -97,6 +97,7 @@ type DBPosterSetDetail struct {
 	AutoDownload              bool          `json:"auto_download"`
 	AutoAddNewCollectionItems bool          `json:"auto_add_new_collection_items"`
 	NoAutoUpgrade             bool          `json:"no_auto_upgrade"`         // Keep this set, Automatically Upgrade Sets doesn't replace it
+	Removed                   bool          `json:"removed,omitempty"`       // The set is no longer on MediUX, its applied images are kept
 	ToDelete                  bool          `json:"to_delete"`               // Flag to indicate if the poster set should be deleted (Not used in DB)
 	OnlyImages                []QueuedImage `json:"only_images,omitempty"`   // The images a Download Queue job downloads, when it updates only some of the set (Not used in DB)
 	Upgrades                  []TypeUpgrade `json:"upgrades,omitempty"`      // Why an upgrade gave this set each of its types (Not used in DB)
@@ -173,6 +174,7 @@ type DBFilter struct {
 	MultiSetOnly      bool     `json:"multiset_only"`
 	Creators          []string `json:"creators"`
 	MediaItemOnServer string   `json:"media_item_on_server"`
+	RemovedOnly       bool     `json:"removed_only"` // Only items with a set that's no longer on MediUX
 	ItemsPerPage      int      `json:"items_per_page"`
 	PageNumber        int      `json:"page_number"`
 	SortOption        string   `json:"sort_option"`

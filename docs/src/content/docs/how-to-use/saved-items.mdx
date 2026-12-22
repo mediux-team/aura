@@ -35,7 +35,7 @@ Collections downloaded before this tab existed are saved from your download stat
 
 - **Sort by** **Date downloaded**, **Title** or **Library**.
 - **Per page**: how many collections to show on each page.
-- **Libraries**, **Image types** (**Poster** or **Backdrop**), **Auto-download**, **On the media server** and **Creators**.
+- **Libraries**, **Image types** (**Poster** or **Backdrop**), **Auto-download**, **On the media server**, **Removed from MediUX** and **Creators**.
 
 The search bar filters the collections by title.
 
@@ -46,13 +46,13 @@ The **Standalone** tab lists the items you've saved [standalone images](/aura/ho
 - Turn **Auto Download** on or off for its standalone images. When it's on, the **Auto Download** job downloads an image again when the creator updates it on MediUX, or replaces it with a new one for the same spot.
 - **Delete** removes the standalone images from your saved items. They stay on your media server, and your sets can use their spots again.
 
-A warning icon means MediUX no longer has one of the images. The applied image stays on your media server.
+A cloud with a warning means MediUX no longer has one of the images. The applied image stays on your media server.
 
 **Sort & Filter** works like it does for saved sets:
 
 - **Sort by** **Title**, **Date downloaded**, **Year** or **Library**.
 - **Per page**: how many items to show on each page.
-- **Libraries**, **Image types**, **Auto-download**, **On the media server** and **Creators**.
+- **Libraries**, **Image types**, **Auto-download**, **On the media server**, **Removed from MediUX** and **Creators**.
 
 The search bar filters the items by title.
 
@@ -76,10 +76,16 @@ Several sets can wait for the same **Future** image type. The first set with a m
 - **Image types**: only sets with any of these image types, or with **No Selected Types**.
 - **Auto-download**: only sets with Auto Download on, or off.
 - **On the media server**: only items that are, or aren't, still on your media server.
-- **Sets**: **Multi set only** shows only items with more than one saved set.
+- **Sets**: **Multi set only** shows only items with more than one saved set. **Removed from MediUX** shows only items with a [set that's no longer on MediUX](#sets-removed-from-mediux).
 - **Creators**: only sets by these creators, or with **No creator**.
 
 Clicking **Saved Items** in the navbar while you're on the page clears the search and the filters on every tab.
+
+## Sets Removed from MediUX
+
+A creator can delete or hide a set after you've saved it. Your images stay on your media server, but the set can't get new or updated images anymore. A cloud with a warning on the item's card or row shows when one of its sets is gone, and **Removed from MediUX** in **Sort & Filter** lists them all. To replace one, open the item and download another set, or delete the saved set to stop aura checking it.
+
+aura finds these sets when the **Auto Download** job or **Force Autodownload Recheck** checks them, so sets with Auto Download off aren't marked. The mark goes away if the set comes back.
 
 ## Editing a Set
 

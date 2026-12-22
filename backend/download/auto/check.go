@@ -595,6 +595,20 @@ func checkImageDates(
 	check.Reason = "No changes detected"
 }
 
+var setRemovedFromMediux = database.SetRemovedFromMediux // Set in tests
+
+// saveSetRemoved keeps whether the saved set is still on MediUX when that changed, from getting it. wasRemoved is what's saved.
+func saveSetRemoved(ctx context.Context, setID string, wasRemoved bool, fetchErr logging.LogErrorInfo) {
+	removed := mediux.IsNotFound(fetchErr)
+	// Another error doesn't say whether it's there
+	if removed == wasRemoved || (fetchErr.Message != "" && !removed) {
+		return
+	}
+	if Err := setRemovedFromMediux(ctx, setID, removed); Err.Message != "" {
+		logging.Event(ctx, logging.LevelWarn, Err.Message, Err.Detail)
+	}
+}
+
 // setFetchFailed is a set's result when MediUX didn't send it. A set removed from MediUX is a warning that says what to do.
 func setFetchFailed(setID string, Err logging.LogErrorInfo) (result, reason string) {
 	if mediux.IsNotFound(Err) {

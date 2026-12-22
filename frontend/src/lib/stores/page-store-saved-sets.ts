@@ -45,6 +45,10 @@ interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>
   filterMediaItemOnServer: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS;
   setFilterMediaItemOnServer: (value: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS) => void;
 
+  // Removed from MediUX Filter
+  filterRemovedOnly: boolean;
+  setFilterRemovedOnly: (value: boolean) => void;
+
   // Hydration and Clear
   hasHydrated: boolean;
   hydrate: () => void;
@@ -93,6 +97,9 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
       filterMediaItemOnServer: "",
       setFilterMediaItemOnServer: (value) => set({ filterMediaItemOnServer: value }),
 
+      filterRemovedOnly: false,
+      setFilterRemovedOnly: (value) => set({ filterRemovedOnly: value }),
+
       // Hydration and Clear
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
@@ -111,6 +118,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
           filteredTypes: [],
           filterMultiSetOnly: false,
           filterMediaItemOnServer: "",
+          filterRemovedOnly: false,
           hasHydrated: false,
         }),
     }),
@@ -130,6 +138,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
         filteredTypes: state.filteredTypes,
         filterMultiSetOnly: state.filterMultiSetOnly,
         filterMediaItemOnServer: state.filterMediaItemOnServer,
+        filterRemovedOnly: state.filterRemovedOnly,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -151,4 +160,5 @@ syncPageView("saved_sets", useSavedSetsPageStore, [
   "filteredTypes",
   "filterMultiSetOnly",
   "filterMediaItemOnServer",
+  "filterRemovedOnly",
 ]);
