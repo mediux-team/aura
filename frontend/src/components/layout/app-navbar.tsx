@@ -51,6 +51,7 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
+import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-standalone";
 
 import { useAppVersion } from "@/hooks/app-version";
 import { useHomePage } from "@/hooks/home-page";
@@ -218,6 +219,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         filterMediaItemOnServer: "",
       });
       useSavedCollectionsPageStore.setState({
+        currentPage: 1,
+        filteredLibraries: [],
+        filteredTypes: [],
+        filterAutoDownload: "",
+        filterOnServer: "",
+        filteredCreators: [],
+      });
+      useSavedStandalonePageStore.setState({
         currentPage: 1,
         filteredLibraries: [],
         filteredTypes: [],

@@ -58,6 +58,7 @@ export type PageViewPage =
   | "home_sections"
   | "saved_sets"
   | "saved_collections"
+  | "saved_standalone"
   | "collections"
   | "logs"
   | "media_item"

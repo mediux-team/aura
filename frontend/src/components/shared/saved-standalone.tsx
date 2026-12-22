@@ -4,11 +4,13 @@ import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@
 import { Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FilterSavedStandalone } from "@/components/shared/filter-saved-standalone";
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
 import { ItemCardSkeletonGrid } from "@/components/shared/page-skeletons";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -19,8 +21,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
 
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-standalone";
+
+import { searchItems } from "@/hooks/search-query";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { SavedAsset } from "@/types/media-and-posters/standalone";
@@ -49,6 +56,17 @@ const assetLabel = (asset: SavedAsset) =>
     episode_number: asset.episode_number,
   });
 
+// Auto Download is on for an item when any of its images has it
+const hasAutoDownload = (item: SavedStandaloneItem) => item.assets.some((asset) => asset.auto_download);
+
+// When the item's images were last downloaded, empty when they never were
+const lastDownloadedOf = (item: SavedStandaloneItem) =>
+  item.assets.reduce(
+    (latest, asset) =>
+      !asset.last_downloaded.startsWith("0001") && asset.last_downloaded > latest ? asset.last_downloaded : latest,
+    ""
+  );
+
 // The Saved Items tab for standalone images, one card per item
 export function SavedStandalone() {
   const [assets, setAssets] = useState<SavedAsset[] | null>(null);
@@ -74,13 +92,77 @@ export function SavedStandalone() {
       const key = [asset.tmdb_id, asset.library_title, asset.edition].join("|");
       byItem.set(key, [...(byItem.get(key) ?? []), asset]);
     }
-    return [...byItem.entries()]
-      .map(([key, list]) => ({
-        key,
-        assets: list.sort((a, b) => typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type)),
-      }))
-      .sort((a, b) => a.assets[0].item_title.localeCompare(b.assets[0].item_title));
+    return [...byItem.entries()].map(([key, list]) => ({
+      key,
+      assets: list.sort((a, b) => typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type)),
+    }));
   }, [assets]);
+
+  const { searchQuery } = useSearchQueryStore();
+  const {
+    sortOption,
+    sortOrder,
+    currentPage,
+    setCurrentPage,
+    itemsPerPage,
+    filteredLibraries,
+    filteredTypes,
+    filterAutoDownload,
+    filterOnServer,
+    filteredCreators,
+  } = useSavedStandalonePageStore();
+
+  // A new search goes back to the first page
+  const previousSearch = useRef(searchQuery);
+  useEffect(() => {
+    if (searchQuery === previousSearch.current) return;
+    previousSearch.current = searchQuery;
+    setCurrentPage(1);
+  }, [searchQuery, setCurrentPage]);
+
+  const libraries = useMemo(() => [...new Set((assets ?? []).map((asset) => asset.library_title))], [assets]);
+  const creators = useMemo(() => [...new Set((assets ?? []).map((asset) => asset.creator).filter(Boolean))], [assets]);
+
+  // The items after the filters and search, sorted
+  const shown = useMemo(() => {
+    const filtered = items.filter(
+      (item) =>
+        (filteredLibraries.length === 0 || filteredLibraries.includes(item.assets[0].library_title)) &&
+        (filteredTypes.length === 0 || item.assets.some((asset) => filteredTypes.includes(asset.type))) &&
+        (filterAutoDownload === "" || hasAutoDownload(item) === (filterAutoDownload === "on")) &&
+        (filterOnServer === "" || !!item.assets[0].media_item === (filterOnServer === "true")) &&
+        (filteredCreators.length === 0 || item.assets.some((asset) => filteredCreators.includes(asset.creator)))
+    );
+    const searched = searchItems(filtered, searchQuery, {
+      getTitle: (item) => item.assets[0].item_title,
+      getLibraryTitle: (item) => item.assets[0].library_title,
+      getYear: (item) => item.assets[0].item_year,
+      getID: (item) => item.assets[0].tmdb_id,
+    });
+    const compare = (a: SavedStandaloneItem, b: SavedStandaloneItem) => {
+      const [first, second] = [a.assets[0], b.assets[0]];
+      const byTitle = first.item_title.localeCompare(second.item_title);
+      if (sortOption === "year") return first.item_year - second.item_year || byTitle;
+      if (sortOption === "library") return first.library_title.localeCompare(second.library_title) || byTitle;
+      if (sortOption === "date_downloaded") return lastDownloadedOf(a).localeCompare(lastDownloadedOf(b)) || byTitle;
+      return byTitle;
+    };
+    return [...searched].sort((a, b) => (sortOrder === "desc" ? compare(b, a) : compare(a, b)));
+  }, [
+    items,
+    searchQuery,
+    sortOption,
+    sortOrder,
+    filteredLibraries,
+    filteredTypes,
+    filterAutoDownload,
+    filterOnServer,
+    filteredCreators,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / itemsPerPage));
+  const page = Math.min(currentPage, totalPages);
+  const paginated = shown.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const setAutoDownload = async (item: SavedStandaloneItem, on: boolean) => {
     const rows = item.assets.map((asset) => asset.row_id);
@@ -116,16 +198,38 @@ export function SavedStandalone() {
   }
 
   return (
-    <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
-      {items.map((item) => (
-        <SavedStandaloneCard
-          key={item.key}
-          item={item}
-          onAutoDownload={(on) => void setAutoDownload(item, on)}
-          onDelete={() => void remove(item)}
-        />
-      ))}
-    </ResponsiveGrid>
+    <>
+      <div className="mb-2 flex w-full items-center">
+        <FilterSavedStandalone libraries={libraries} creators={creators} />
+      </div>
+      <Separator className="my-4 mt-0 w-full" />
+
+      {shown.length === 0 ? (
+        <p className="mt-6 text-center text-muted-foreground">
+          No standalone images{searchQuery ? ` matching "${searchQuery}"` : ""} with these filters
+        </p>
+      ) : (
+        <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
+          {paginated.map((item) => (
+            <SavedStandaloneCard
+              key={item.key}
+              item={item}
+              onAutoDownload={(on) => void setAutoDownload(item, on)}
+              onDelete={() => void remove(item)}
+            />
+          ))}
+        </ResponsiveGrid>
+      )}
+
+      <CustomPagination
+        currentPage={page}
+        totalPages={totalPages}
+        setCurrentPage={setCurrentPage}
+        scrollToTop={true}
+        filterItemsLength={shown.length}
+        itemsPerPage={itemsPerPage}
+      />
+    </>
   );
 }
 
@@ -142,13 +246,9 @@ function SavedStandaloneCard({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const first = item.assets[0];
   const mediaItem = first.media_item;
-  const autoDownload = item.assets.some((asset) => asset.auto_download);
+  const autoDownload = hasAutoDownload(item);
   const removed = item.assets.filter((asset) => asset.removed);
-  const lastDownloaded = item.assets.reduce(
-    (latest, asset) =>
-      !asset.last_downloaded.startsWith("0001") && asset.last_downloaded > latest ? asset.last_downloaded : latest,
-    ""
-  );
+  const lastDownloaded = lastDownloadedOf(item);
   // Each creator's images, by creator
   const creators = [...new Set(item.assets.map((asset) => asset.creator))];
 

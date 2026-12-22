@@ -21,6 +21,7 @@ import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
 import { useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
+import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-standalone";
 import { useStatisticsPageStore } from "@/lib/stores/page-store-statistics";
 import { withoutPageViewSync } from "@/lib/stores/page-view-sync";
 import { GlobalStore, PageStore } from "@/lib/stores/stores";
@@ -40,6 +41,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
     useMediaPageStore.getState().clear();
     useSavedSetsPageStore.getState().clear();
     useSavedCollectionsPageStore.getState().clear();
+    useSavedStandalonePageStore.getState().clear();
     useCreatorPageStore.getState().clear();
     useCollectionsPageStore.getState().clear();
     useCollectionItemPageStore.getState().clear();
