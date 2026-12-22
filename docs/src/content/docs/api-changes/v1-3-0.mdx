@@ -1,0 +1,290 @@
+---
+title: API Changes in v1.3.0
+description: What changed in the aura API between v1.2.1 and v1.3.0, for apps and scripts that use it.
+sidebar:
+  label: v1.3.0
+---
+
+These are the changes since v1.2.1. No endpoint or field was removed or renamed, and existing requests keep working.
+
+## Check These in Your App
+
+- **Saving `page_views`:** it has new pages and fields. A `PATCH` replaces all of `page_views`, so send back every page as it was read, or the user's options are lost. See [Saved Page Options](#saved-page-options).
+- **Signing out of MediUX:** `DELETE /api/mediux/account` no longer signs out while a sign in is waiting for approval. It only stops the sign in. See [Follow and Hide Creators](#follow-and-hide-creators).
+- **Collection images:** they can now be PNG, so use the response's `Content-Type`.
+- **Season backdrops on Tofa:** asking for one now fails, it returned the season's poster before.
+- **New values:** the task kind `media_items_bulk`, and the source `radarr_webhook` in downloads, history and statistics.
+- **Message text:** titles are now in single quotes, so don't match on it.
+
+## What's New
+
+| Endpoint                                       | Change                                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------------------ |
+| `GET /api/home/new-sets`                       | `new_to_you` and `one_per_creator` parameters                            |
+| `GET /api/home`                                | `image` on activity rows, `items` in their `group`, new episodes on Silo |
+| `GET /api/mediux/standalone/item`              | `incomplete`, `failed_seasons` and `set_images`                          |
+| `POST /api/db/items/bulk`                      | New, ignore or get notified about many items at once                     |
+| `POST /api/db/items/bulk/cancel`               | New, stops it                                                            |
+| `POST /api/mediux/creators/follow-hide`        | New, follow or hide a creator                                            |
+| `GET /api/mediux/account`                      | `can_manage_creators`                                                    |
+| `DELETE /api/mediux/account`                   | `cancel` parameter                                                       |
+| `GET /api/images/media/item` and `/collection` | More image types                                                         |
+| `GET /api/db`                                  | `removed_only` parameter, and `removed` on sets                          |
+| `GET /api/db/collections`                      | `removed` on images                                                      |
+| `GET /api/mediaserver/library/items`           | Episode dates on Silo                                                    |
+| `POST /api/radarr/webhook`                     | New, for Radarr only                                                     |
+| Config                                         | `job_failed` notification template, and new `page_views` options         |
+| Every JSON response                            | Compressed when the client accepts gzip                                  |
+
+## Creators New to You
+
+| Parameter         | Type                     | What it does                                                                                                                                             |
+| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new_to_you`      | boolean, default `false` | Only sets by creators who are new to the user: nothing of theirs was ever saved or downloaded, and they aren't a favorite creator or followed on MediUX. |
+| `one_per_creator` | boolean, default `false` | Only each creator's first set, in the order asked for. `total` and the pages count these sets.                                                           |
+
+Both work with the other parameters, except that `new_to_you` with `favorites` never matches anything.
+
+aura's Dashboard has a new "Creators New to You" row that uses this request:
+
+```http
+GET /api/home/new-sets?scope=library&new_to_you=true&one_per_creator=true&newest_first=true
+```
+
+The New Sets page has a "New to you" filter that sends `new_to_you=true` without `one_per_creator`.
+
+The response has the same shape as before, shortened here:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "days": 7,
+    "sets": [{ "set_id": "12345", "set_type": "movie", "set_creator": "somecreator", "favorite_rank": 0, "new": true }],
+    "total": 1,
+    "page": 1,
+    "per_page": 24
+  }
+}
+```
+
+- An empty `sets` is normal for users who have already used many creators.
+- `data.error` can now also say that aura couldn't read its own database when `new_to_you` is on. Before, it was only about MediUX's feed. The HTTP status is still 200.
+- `home_sections` in the page views can now have `new_creators` in `hiddenSections`, when the user hides the row on the Dashboard.
+
+## Standalone Images That Only Partly Load
+
+`GET /api/mediux/standalone/item` has two new response fields. When MediUX fails for some of a show's seasons, the request used to fail with a 500. It now returns a 200 with the images that did load.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "assets": [],
+    "saved": [],
+    "incomplete": true,
+    "failed_seasons": [2, 5]
+  }
+}
+```
+
+- `incomplete` is `true` when some season images are missing from `assets`. Otherwise it's `false` and `failed_seasons` is `[]`.
+- `failed_seasons` has the season numbers that failed, `0` for the Specials. When it's empty and `incomplete` is `true`, none of the season images could be loaded.
+- When the movie or show's own images can't be loaded, the request still fails with a 500 and `error`.
+- An image missing from `assets` may still exist while `incomplete` is `true`. aura shows a message with a "Try again" button that sends the same request again.
+
+## Which Saved Set a Standalone Image Replaces
+
+`GET /api/mediux/standalone/item` also has a new `set_images` response field: the spots the item's saved sets already have an image for.
+
+```json
+"set_images": [
+  { "set_id": "41488", "set_type": "show", "creator": "somecreator", "type": "poster" },
+  { "set_id": "41488", "set_type": "show", "creator": "somecreator", "type": "titlecard", "season_number": 1, "episode_number": 3 }
+]
+```
+
+- Match an image in `assets` by `type`, `season_number` and `episode_number`. A match means that downloading it replaces that set's image.
+- When `saved` also has an image for the spot, that standalone image is the one replaced, not the set's.
+- Only the types selected for the set, and seasons and episodes in the library, are listed. It's `[]` when there are none.
+- `season_number` and `episode_number` are left out when they don't apply. If two sets cover a spot, the last one in the list was downloaded last.
+
+## Sonarr and Radarr Webhooks
+
+`POST /api/radarr/webhook?library=<movie library title>` is for Radarr to call, like the Sonarr webhook. Other apps don't need it. See [Radarr Webhook Integration](/aura/radarr-webhook-integration/) to set it up.
+
+- It uses HTTP Basic Auth, with any username and the aura API key as the password.
+- It answers `200` straight away, also when there's nothing to do. It returns `400` for a broken payload, `401` without the API key and `500` without `library`.
+
+Its downloads have the source `radarr_webhook` wherever `sonarr_webhook` can be, like Download Queue jobs, download history and statistics. They count as `reapply`. aura shows it as "Radarr Webhook".
+
+Its notifications use the existing `sonarr_notification` template, which aura's settings now call "Sonarr & Radarr Webhooks". The key hasn't changed.
+
+The Sonarr webhook now also handles renamed episode files, and applies their titlecards again. For both webhooks, a queued image's `reason_title` can now be `Rename`.
+
+## Bulk Edit for Media Items
+
+`POST /api/db/items/bulk` runs one action on many of the main media server's items, as a background task.
+
+```json
+{
+  "action": "ignore_until_new_set",
+  "items": [{ "tmdb_id": "27205", "library_title": "Movies", "edition": "" }]
+}
+```
+
+| Action                 | What it does                                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ignore_always`        | Always ignores the items.                                                                                                                                                                                                                               |
+| `ignore_until_new_set` | Ignores the items until they have a new set or standalone image. aura looks up what each item has now, so there's no `current_sets` to send. An item without any gets the mode `until-set-available`. An item already ignored for now is left as it is. |
+| `stop_ignoring`        | Stops ignoring the items.                                                                                                                                                                                                                               |
+| `notify_new_sets_on`   | Turns on Notify on New Sets.                                                                                                                                                                                                                            |
+| `notify_new_sets_off`  | Turns it off.                                                                                                                                                                                                                                           |
+
+The response has the started task:
+
+```json
+{
+  "status": "success",
+  "data": { "task": { "id": "4f1c…", "kind": "media_items_bulk", "running": true, "done": 0, "total": 1 } }
+}
+```
+
+Follow it with `GET /api/events`, like the other tasks. Its `kind` is new: `media_items_bulk`. When it finishes, `result` is:
+
+```json
+{ "action": "ignore_until_new_set", "done": 1, "skipped": 0 }
+```
+
+- `done` also counts items that were already that way, like an item that wasn't ignored with `stop_ignoring`.
+- `skipped` counts items the action isn't for: items with a saved set for the ignore actions, and items without one for `notify_new_sets_on`.
+- `failed` and `errors` on the task are the items that couldn't be done, like when MediUX can't be reached or the item isn't in the library anymore.
+- It fails with a 500 and `error` for an unknown action, no items, or when another one is still running.
+
+`POST /api/db/items/bulk/cancel` stops the running one. Items already done stay changed, and the task ends with `cancelled: true`. `task` has an empty `id` when nothing was running.
+
+The single item endpoints work as before.
+
+## Current Images
+
+`GET /api/images/media/item` and `GET /api/images/media/collection` take more values for `image_type`. Both read from the main media server.
+
+| Request             | New `image_type`            | Servers that have it    |
+| ------------------- | --------------------------- | ----------------------- |
+| `/media/item`       | `square_art`                | Plex                    |
+| `/media/item`       | `thumb` for a movie or show | Emby and Jellyfin       |
+| `/media/collection` | `logo`                      | Plex, Emby and Jellyfin |
+| `/media/collection` | `square_art`                | Plex                    |
+
+For a season's backdrop, send the season's rating key as `image_rating_key` with `image_type=backdrop`:
+
+```http
+GET /api/images/media/item?rating_key=200&image_rating_key=201&image_type=backdrop
+```
+
+- An image the server doesn't have, or a type it has no place for, fails with a 500 and `error`. On Silo, `/media/item` answers 200 with JSON and no data instead, as before, so check that the `Content-Type` is an image.
+- On Silo, a season without its own backdrop returns the show's backdrop.
+- On Tofa, asking for a season's `backdrop` now fails. It returned the season's poster before.
+- On Emby and Jellyfin, `thumb` with an episode's rating key now returns its titlecard. It always failed before.
+- On Plex and Silo, `thumb` for a movie or show returns its poster, as before. Don't show it as a thumb.
+- Collection images can now be PNG, so use the response's `Content-Type`.
+
+aura's download windows for sets, collections and standalone images use these for Compare, which shows each new image beside the current one.
+
+## Follow and Hide Creators
+
+`POST /api/mediux/creators/follow-hide` follows or hides a creator on the MediUX account aura is signed in to.
+
+```json
+{ "username": "somecreator", "relationship": "follow" }
+```
+
+- `relationship` is `follow`, `hide` or `none`. `none` clears it. A creator is followed or hidden, not both, so `hide` replaces a follow.
+- The response is the same as `GET /api/mediux/creators/follow-hide`: every creator the user follows or hides, after the change.
+- It fails with a 500 and `error` when aura isn't signed in to MediUX, isn't allowed to change creators, the creator doesn't exist, or it's the user's own username.
+- MediUX allows 50 follow changes a day. After that, following fails with an `error` until the next day.
+- MediUX tells a creator the first time someone follows them, so only follow when the user asks to.
+
+`GET /api/mediux/account` has a new field, `can_manage_creators`. It's `false` for users who signed in before v1.3.0. They have to sign in again with `POST /api/mediux/account/sign-in` to allow it, and the account keeps working for reading while they do.
+
+`DELETE /api/mediux/account?cancel=true` is new. It only stops a sign in that's waiting for approval, and never signs aura out. Without `cancel`, it stops a waiting sign in first, and only signs out when there is none. Before, it did both at once.
+
+## Saved Page Options
+
+`user_preferences.page_views` keeps each page's options, the same on every device. These are new:
+
+| Page                                 | New                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| `home_sections`                      | `sectionOrder`                                                        |
+| `saved_sets` and `saved_collections` | `filterRemovedOnly`, boolean, only sets no longer on MediUX           |
+| `saved_standalone`                   | New page, the Standalone tab in Saved Items                           |
+| `download_window`                    | New page, `{ "compareImages": true }` when the user turned Compare on |
+
+`PATCH /api/config/user_preferences` replaces `page_views` as a whole, not page by page. If your app saves it, read it first, change only what the user changed, and send everything else back as it was, also pages and fields your app doesn't know.
+
+### Dashboard Section Order
+
+`sectionOrder` is the order the user picked for the Dashboard's sections, next to `hiddenSections`.
+
+```json
+{
+  "hiddenSections": ["stats"],
+  "sectionOrder": ["activity", "stats", "new_sets", "new_creators", "recommended_sets", "recently_added"],
+  "newSetsScope": "all",
+  "newSetsFavoritesFirst": false
+}
+```
+
+- When it's missing or empty, the order is `stats`, `new_sets`, `new_creators`, `recommended_sets`, `recently_added`, `activity`.
+- Hidden sections stay in the list, so they keep their place.
+- A section that isn't in the list goes after the section it follows by default. Ignore names you don't know.
+
+### Standalone Tab
+
+`saved_standalone` has the same fields as `saved_collections`. `filteredTypes` uses the item image types, like `poster` and `titlecard`, and `sortOption` can also be `year`.
+
+## Recent Activity Posters
+
+In `GET /api/home`, a row of `activity`, or of a row's `group.entries`, can have a new `image`. It's the saved MediUX poster of a collection that isn't on the main media server, so the row has no `collection`. It's left out in every other case, and when the collection has no saved poster.
+
+```json
+{
+  "title": "Dune Collection",
+  "type": "collection",
+  "library_title": "4K Movies",
+  "image": { "id": "a1b2c3", "type": "collection_poster", "modified": "2026-12-19T20:59:17Z" }
+}
+```
+
+- Load it like any other MediUX image, with `GET /api/images/mediux/item?asset_id=<id>&modified_date=<modified>`.
+- Its other image fields are empty.
+- aura's Dashboard now shows up to three stacked posters for a row with a `group`, from the `item`, `collection` or `image` of its `entries`. Nothing changed in the API for that.
+- `group` has a new number, `items`: the different movies, shows and collections in the group. Use it for text like "Updated sets for 3 shows". `count` is still the number of downloads, so four downloads for one show have `count` 4 and `items` 1.
+
+## Titles in Messages
+
+Titles inside sentences are now in single quotes, like `'Dune' is already in the Download Queue`. This is in error messages, results, task titles, notifications and logs. Fields that only hold a title or an item's name are the same as before. Don't match on message text.
+
+## Compressed Responses
+
+JSON responses are now compressed when the request has `Accept-Encoding: gzip`. Most HTTP libraries send that header and unpack the response by themselves, so you only need a change if your app sets `Accept-Encoding` itself. Without the header, responses are the same as before. Compressed responses have no `Content-Length`. Images and the live streams (`text/event-stream`) aren't compressed.
+
+## Job Failed Notification
+
+`Notifications.NotificationTemplate` in the config has a new `job_failed` template, with the same fields as the others. `GET /api/config/template-variables` lists its variables and default, and `POST /api/validate/notifications` accepts `job_failed` as `template_type`. It's on by default. A `PATCH` of the notifications without it leaves it as it is, but a full `POST /api/config` without it sets it back to the default.
+
+## New Episode Dates on Silo
+
+Shows on a Silo main server now have `latest_episode_added_at`, in Unix seconds, like the other servers. It was always `0` before. So `GET /api/mediaserver/library/items` can now return `has_episode_added_at` as `true` for Silo, and `recently_added` in `GET /api/home` can have shows with `new_episode`. The dates appear after the libraries load again.
+
+The web UI now calls the `newEpisodeAdded` sort "Recently updated". Its value and order are the same: shows by `latest_episode_added_at`, and movies by `added_at`. `has_episode_added_at` is now about the whole library, so it stays `true` when the filters only match movies.
+
+## Saved Sets Removed from MediUX
+
+aura now marks saved sets that are no longer on MediUX. Auto Download sets the mark when it checks a set, and clears it if the set comes back. Sets with Auto Download off aren't checked.
+
+- `GET /api/db`: a set in `poster_sets` has `"removed": true` when it's no longer on MediUX. The field is left out otherwise.
+- `GET /api/db?removed_only=true` only returns items with a removed set. It works together with the other filters.
+- `GET /api/db/collections`: each image has `removed`, `true` or `false`.
+
+Standalone images already had `removed`. aura ignores `removed` in requests, so sending a set back with or without it changes nothing.

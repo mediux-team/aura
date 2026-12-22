@@ -36,6 +36,14 @@ export default defineConfig({
             { label: "Radarr Webhook Integration", link: "/radarr-webhook-integration/" },
           ],
         },
+        {
+          // Newest release first
+          label: "API Changes",
+          items: [
+            { label: "Overview", link: "/api-changes/" },
+            { label: "v1.3.0", link: "/api-changes/v1-3-0/" },
+          ],
+        },
       ],
     }),
   ],
