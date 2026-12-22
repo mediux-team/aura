@@ -380,6 +380,7 @@ func TestMediaItemImages(t *testing.T) {
 		{"", "logo", "s1 logo"},
 		{"season-1", "poster", "posters/s1.jpg"},
 		{"e21", "poster", "stills/e21.jpg"},
+		{"e21", "thumb", "stills/e21.jpg"},
 	}
 	for _, tt := range tests {
 		data, Err := tofa.GetMediaItemImage(ctx, show, tt.ratingKey, tt.imageType)
@@ -387,8 +388,8 @@ func TestMediaItemImages(t *testing.T) {
 			t.Errorf("image %s %s = %q, %s", tt.ratingKey, tt.imageType, data, Err.Message)
 		}
 	}
-	// An episode without a still and a thumb aren't on Tofa
-	for _, tt := range [][2]string{{"e12", "poster"}, {"s1", "thumb"}} {
+	// An episode without a still, a thumb, square art and season backdrops aren't on Tofa
+	for _, tt := range [][2]string{{"e12", "poster"}, {"s1", "thumb"}, {"s1", "square_art"}, {"season-1", "backdrop"}} {
 		if _, Err := tofa.GetMediaItemImage(ctx, show, tt[0], tt[1]); Err.Message == "" {
 			t.Errorf("image %v should say it isn't there", tt)
 		}

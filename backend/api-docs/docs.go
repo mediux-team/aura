@@ -4114,9 +4114,10 @@ const docTemplate = `{
         },
         "/api/images/media/collection": {
             "get": {
-                "description": "Get a collection item image (poster or backdrop) from the media server by rating key and image type",
+                "description": "Get a collection item image from the media server by rating key and image type",
                 "produces": [
-                    "image/jpeg"
+                    "image/jpeg",
+                    "image/png"
                 ],
                 "tags": [
                     "Images"
@@ -4132,7 +4133,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Type of image to fetch (poster or backdrop)",
+                        "description": "Type of image to fetch (poster, backdrop, logo or square_art). Silo and Tofa have no logo, and only Plex has square_art.",
                         "name": "image_type",
                         "in": "query",
                         "required": true
@@ -4140,7 +4141,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Image data in JPEG format",
+                        "description": "Image data, JPEG or PNG",
                         "schema": {
                             "type": "string"
                         }
@@ -4181,7 +4182,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Type of image to fetch (poster, backdrop, thumb or logo)",
+                        "description": "Type of image to fetch (poster, backdrop, thumb, logo or square_art). Only Plex has square_art, and only Emby and Jellyfin have a movie or show's thumb.",
                         "name": "image_type",
                         "in": "query",
                         "required": true

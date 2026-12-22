@@ -16,7 +16,7 @@ import (
 // @Produce      image/png
 // @Param        rating_key   query     string  true  "Rating Key of the media item"
 // @Param        image_rating_key   query     string  false  "Rating Key of the specific image to fetch (if different from the media item rating key)"
-// @Param        image_type   query     string  true  "Type of image to fetch (poster, backdrop, thumb or logo)"
+// @Param        image_type   query     string  true  "Type of image to fetch (poster, backdrop, thumb, logo or square_art). Only Plex has square_art, and only Emby and Jellyfin have a movie or show's thumb."
 // @Success      200  {string}  string "Image data, JPEG or PNG"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/media/item [get]
@@ -37,8 +37,8 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 			})
 		httpx.SendResponse(w, ld, nil)
 		return
-	} else if imageType != "poster" && imageType != "backdrop" && imageType != "thumb" && imageType != "logo" {
-		logAction.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'thumb' or 'logo'",
+	} else if imageType != "poster" && imageType != "backdrop" && imageType != "thumb" && imageType != "logo" && imageType != "square_art" {
+		logAction.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'thumb', 'logo' or 'square_art'",
 			map[string]any{
 				"rating_key":       ratingKey,
 				"image_rating_key": imageRatingKey,
@@ -85,12 +85,13 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 
 // GetCollectionItemImage godoc
 // @Summary      Get Collection Item Image
-// @Description  Get a collection item image (poster or backdrop) from the media server by rating key and image type
+// @Description  Get a collection item image from the media server by rating key and image type
 // @Tags         Images
 // @Produce      image/jpeg
+// @Produce      image/png
 // @Param        rating_key   query     string  true  "Rating Key of the collection item"
-// @Param        image_type   query     string  true  "Type of image to fetch (poster or backdrop)"
-// @Success      200  {string}  string "Image data in JPEG format"
+// @Param        image_type   query     string  true  "Type of image to fetch (poster, backdrop, logo or square_art). Silo and Tofa have no logo, and only Plex has square_art."
+// @Success      200  {string}  string "Image data, JPEG or PNG"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/media/collection [get]
 func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
@@ -108,8 +109,8 @@ func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
 			})
 		httpx.SendResponse(w, ld, nil)
 		return
-	} else if imageType != "poster" && imageType != "backdrop" {
-		logAction.SetError("Invalid Query Parameters", "Image type must be either 'poster' or 'backdrop'",
+	} else if imageType != "poster" && imageType != "backdrop" && imageType != "logo" && imageType != "square_art" {
+		logAction.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'logo' or 'square_art'",
 			map[string]any{
 				"rating_key": ratingKey,
 				"image_type": imageType,
@@ -135,8 +136,8 @@ func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Set the content type for the response
-	w.Header().Set("Content-Type", "image/jpeg")
+	// Logos are often PNG
+	w.Header().Set("Content-Type", http.DetectContentType(imageData))
 	// Write the image data to the response
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)

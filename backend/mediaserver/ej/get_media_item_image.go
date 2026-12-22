@@ -23,6 +23,10 @@ func (e *EJ) GetMediaItemImage(ctx context.Context, item *models.MediaItem, imag
 	imageData = []byte{}
 	Err = logging.LogErrorInfo{}
 
+	// An episode's titlecard is its Primary image, only a movie or show has a Thumb
+	if imageType == "thumb" && imageRatingKey != item.RatingKey {
+		imageType = "poster"
+	}
 	respBody, Err := GetImageFromEJ(ctx, e.Config, imageRatingKey, imageType)
 	if Err.Message != "" {
 		return imageData, Err
@@ -60,10 +64,12 @@ func GetImageFromEJ(ctx context.Context, msConfig config.Config_MediaServer, rat
 		imageType = "Backdrop"
 	case "logo":
 		imageType = "Logo"
+	case "thumb":
+		imageType = "Thumb"
 	default:
 		return imageData, logging.LogErrorInfo{
 			Message: "Invalid image type requested",
-			Help:    "Valid types are 'poster', 'backdrop' and 'logo'",
+			Help:    "Valid types are 'poster', 'backdrop', 'thumb' and 'logo'",
 			Detail:  map[string]any{"requested_type": imageType},
 		}
 	}

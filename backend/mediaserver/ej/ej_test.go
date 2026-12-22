@@ -165,6 +165,31 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	}
 }
 
+// The current images are read from where aura applies them
+func TestEJItemImages(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(r.URL.Path))
+	}))
+	t.Cleanup(server.Close)
+	e := &EJ{Config: config.Config_MediaServer{Type: "Jellyfin", URL: server.URL}}
+	show := &models.MediaItem{Type: "show", RatingKey: "200"}
+
+	for _, tt := range [][3]string{
+		{"200", "poster", "/Items/200/Images/Primary"},
+		{"200", "thumb", "/Items/200/Images/Thumb"},
+		{"200", "logo", "/Items/200/Images/Logo"},
+		{"201", "backdrop", "/Items/201/Images/Backdrop"},
+		{"203", "thumb", "/Items/203/Images/Primary"}, // An episode's titlecard
+	} {
+		if data, Err := e.GetMediaItemImage(testContext(), show, tt[0], tt[1]); Err.Message != "" || string(data) != tt[2] {
+			t.Errorf("%s of %s = %q, want %s: %s", tt[1], tt[0], data, tt[2], Err.Message)
+		}
+	}
+	if _, Err := e.GetMediaItemImage(testContext(), show, "200", "square_art"); Err.Message == "" {
+		t.Error("Jellyfin has no square art")
+	}
+}
+
 func TestEJLogoAndSquareArt(t *testing.T) {
 	fake, e := newFakeJellyfin(t)
 	show := &models.MediaItem{Type: "show", Title: "I Kill the Bear", RatingKey: "200", Series: &models.MediaItemSeries{}}

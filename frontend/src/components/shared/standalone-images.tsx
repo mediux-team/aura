@@ -2,34 +2,44 @@ import { formatImageTypeLabel, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
 import { GetItemStandaloneAssets } from "@/services/mediux/get-item-standalone";
-import { Check, Clock, Download, RotateCw, TriangleAlert, User } from "lucide-react";
+import { Check, Clock, Download, Loader, Replace, RotateCw, TriangleAlert, User } from "lucide-react";
 import { toast } from "sonner";
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { imageAspect } from "@/components/shared/compare-images";
+import {
+  NothingPicked,
+  SettingPill,
+  SettingsGroup,
+  TypeChip,
+  panelClass,
+  sectionLabelClass,
+} from "@/components/shared/download-modal";
+import { DownloadPreview } from "@/components/shared/download-modal-preview";
+import {
+  DownloadWindow,
+  DownloadWindowBody,
+  DownloadWindowCount,
+  DownloadWindowHeader,
+  type WindowView,
+  useWindowSize,
+  windowFooterClass,
+} from "@/components/shared/download-window";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogClose, DialogFooter } from "@/components/ui/dialog";
 
 import { cn } from "@/lib/cn";
 import type { AspectRatio } from "@/lib/image-sizes";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import { type SavedAsset, type StandaloneAsset, imageSpot } from "@/types/media-and-posters/standalone";
+import { DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 // Title images first, then seasons with the Specials last, then titlecards
 const TYPE_ORDER = [
@@ -47,24 +57,6 @@ const byImageOrder = (a: StandaloneAsset, b: StandaloneAsset) =>
   TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) ||
   seasonOrder(a.season_number) - seasonOrder(b.season_number) ||
   (a.episode_number ?? 0) - (b.episode_number ?? 0);
-
-const imageAspect = (type: string): AspectRatio => {
-  switch (type) {
-    case "backdrop":
-    case "season_backdrop":
-      return "backdrop";
-    case "thumb":
-      return "thumb";
-    case "titlecard":
-      return "titlecard";
-    case "logo":
-      return "logo";
-    case "square_art":
-      return "square";
-    default:
-      return "poster";
-  }
-};
 
 const tileWidth = (aspect: AspectRatio) =>
   aspect === "poster" || aspect === "square" ? "w-32 sm:w-36" : aspect === "logo" ? "w-44 sm:w-52" : "w-56 sm:w-64";
@@ -318,6 +310,13 @@ function StandaloneDownloadDialog({
 }) {
   const [autoDownload, setAutoDownload] = useState(true);
   const [queuing, setQueuing] = useState(false);
+  const { phone } = useWindowSize();
+  // Below a wide screen, the options and what downloads are two views
+  const [view, setView] = useState<WindowView>("options");
+  // The image types turned off, all of them download to start with
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const toggleType = (type: string) =>
+    setSkipped((prev) => (prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]));
   // The image picked for each spot that has more than one, the first one until another is picked
   const [choice, setChoice] = useState<Record<string, string>>({});
   const bySpot = new Map<string, StandaloneAsset[]>();
@@ -326,8 +325,11 @@ function StandaloneDownloadDialog({
   const list = [...bySpot.entries()].map(
     ([spot, options]) => options.find((image) => image.id === choice[spot]) ?? options[0]
   );
+  const types = TYPE_ORDER.filter((type) => list.some((image) => image.type === type));
+  const picked = list.filter((image) => !skipped.includes(image.type));
+  const creator = list[0]?.creator ?? "";
   // Spots that already have another standalone image saved
-  const replacing = list.filter((image) => {
+  const replacing = picked.filter((image) => {
     const saved = savedBySpot.get(imageSpot(image));
     return saved && saved.id !== image.id;
   });
@@ -338,7 +340,7 @@ function StandaloneDownloadDialog({
       media_item: mediaItem,
       poster_sets: [],
       source: "download_window",
-      assets: list.map((image) => ({ ...image, auto_download: autoDownload })),
+      assets: picked.map((image) => ({ ...image, auto_download: autoDownload })),
     });
     setQueuing(false);
     if (resp.status === "error") {
@@ -346,9 +348,9 @@ function StandaloneDownloadDialog({
       return;
     }
     toast.success(
-      `Added ${list.length} standalone ${makePlural(list.length, "image")} for "${mediaItem.title}" to the Download Queue`
+      `Added ${picked.length} standalone ${makePlural(picked.length, "image")} for "${mediaItem.title}" to the Download Queue`
     );
-    onQueued(list.map((image) => image.id));
+    onQueued(picked.map((image) => image.id));
     onClose();
   };
 
@@ -359,83 +361,167 @@ function StandaloneDownloadDialog({
         if (!open && !queuing) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[520px]">
-        <DialogHeader>
-          <DialogTitle>
-            Download {list.length === 1 ? imageLabel(list[0]) : `${list.length} standalone images`}
-          </DialogTitle>
-          <DialogDescription>
-            {list.length === 1
-              ? `By ${list[0].creator}. It's saved for this spot only, your sets keep the others.`
-              : `By ${list[0]?.creator}. Each one is saved for its own spot, your sets keep the others.`}
-          </DialogDescription>
-        </DialogHeader>
+      {/* The same window as a set's */}
+      <DownloadWindow>
+        <DownloadWindowHeader
+          title={list.length === 1 ? `Standalone ${imageLabel(list[0])}` : "Standalone images"}
+          creator={creator}
+          view={view}
+          onViewChange={setView}
+          imageCount={picked.length}
+        />
 
-        {list.length > 1 && <p className="text-sm text-muted-foreground">{list.map(imageLabel).join(", ")}</p>}
-
-        {shared.map(([spot, options]) => (
-          <div key={spot} className="flex flex-col gap-2">
-            <p className="text-sm">
-              {options.length} images for the {imageLabel(options[0])}. Only one can be saved, pick it:
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {options.map((image) => {
-                const isPicked = list.includes(image);
-                return (
-                  <button
-                    key={image.id}
-                    type="button"
-                    aria-label={`Pick this ${imageLabel(image)}`}
-                    aria-pressed={isPicked}
-                    onClick={() => setChoice((prev) => ({ ...prev, [spot]: image.id }))}
-                    className={cn(
-                      "relative cursor-pointer rounded-md ring-offset-2 ring-offset-background transition-opacity",
-                      imageAspect(image.type) === "poster" || imageAspect(image.type) === "square" ? "w-20" : "w-36",
-                      isPicked ? "ring-2 ring-[var(--primary-dynamic)]" : "opacity-60 hover:opacity-100"
-                    )}
-                  >
-                    <AssetImage image={image} imageType="mediux" aspect={imageAspect(image.type)} className="w-full" />
-                    {isPicked && (
-                      <span className="absolute top-1 right-1 rounded-full bg-[var(--primary-dynamic)] p-0.5 text-primary-foreground">
-                        <Check className="h-3 w-3" strokeWidth={3} />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+        <DownloadWindowBody
+          view={view}
+          preview={
+            <DownloadPreview
+              roomy={!phone}
+              creator={creator}
+              items={[
+                {
+                  key: "standalone",
+                  title: mediaItem.title,
+                  mediaItem,
+                  images: list,
+                  selected: types.filter((type) => !skipped.includes(type)),
+                  waiting: [],
+                  toggle: queuing ? undefined : toggleType,
+                },
+              ]}
+            />
+          }
+        >
+          <section className={cn(panelClass, "border-border bg-secondary/30")}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
+                <AssetImage image={mediaItem} imageType="item" className="w-full" frame={false} />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">
+                  {mediaItem.title}
+                </span>
+                <span className="truncate text-[13px] text-muted-foreground">
+                  {[mediaItem.year, mediaItem.library_title].filter(Boolean).join(" · ")}
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
 
-        {replacing.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Replaces the saved standalone {makePlural(replacing.length, "image")} for{" "}
-            {replacing.map(imageLabel).join(", ")}.
-          </p>
-        )}
+            <div className="flex flex-col gap-2">
+              <span className={sectionLabelClass}>Image types</span>
+              <div className="flex flex-wrap gap-2">
+                {types.map((type) => (
+                  <TypeChip
+                    key={type}
+                    label={DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label ?? type}
+                    checked={!skipped.includes(type)}
+                    count={list.filter((image) => image.type === type).length}
+                    disabled={queuing}
+                    onClick={() => toggleType(type)}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {list.length === 1
+                  ? "It's saved for its own spot, your sets keep the others."
+                  : "Each one is saved for its own spot, your sets keep the others."}
+              </p>
+            </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="standalone-auto-download">Auto Download</Label>
-            <span className="text-xs text-muted-foreground">
-              Downloads {list.length === 1 ? "it" : "them"} again when the creator updates or replaces{" "}
-              {list.length === 1 ? "it" : "them"} on MediUX, and when your media server changes the item.
-            </span>
-          </div>
-          <Switch id="standalone-auto-download" checked={autoDownload} onCheckedChange={setAutoDownload} />
-        </div>
+            {shared.map(([spot, options]) => (
+              <div key={spot} className="flex flex-col gap-2">
+                <p className="text-sm">
+                  {options.length} images for the {imageLabel(options[0])}. Only one can be saved, pick it:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {options.map((image) => {
+                    const isPicked = list.includes(image);
+                    return (
+                      <button
+                        key={image.id}
+                        type="button"
+                        aria-label={`Pick this ${imageLabel(image)}`}
+                        aria-pressed={isPicked}
+                        onClick={() => setChoice((prev) => ({ ...prev, [spot]: image.id }))}
+                        className={cn(
+                          "relative cursor-pointer rounded-md ring-offset-2 ring-offset-background transition-opacity",
+                          imageAspect(image.type) === "poster" || imageAspect(image.type) === "square"
+                            ? "w-20"
+                            : "w-36",
+                          isPicked ? "ring-2 ring-[var(--primary-dynamic)]" : "opacity-60 hover:opacity-100"
+                        )}
+                      >
+                        <AssetImage
+                          image={image}
+                          imageType="mediux"
+                          aspect={imageAspect(image.type)}
+                          className="w-full"
+                        />
+                        {isPicked && (
+                          <span className="absolute top-1 right-1 rounded-full bg-[var(--primary-dynamic)] p-0.5 text-primary-foreground">
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
 
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" className="cursor-pointer" disabled={queuing}>
-              Cancel
+            {replacing.length > 0 && (
+              <p className="flex items-start gap-1.5 text-xs text-amber-300">
+                <Replace className="mt-px h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Replaces the saved standalone {makePlural(replacing.length, "image")} for{" "}
+                  {replacing.map(imageLabel).join(", ")}.
+                </span>
+              </p>
+            )}
+
+            <SettingsGroup
+              help={[
+                {
+                  label: "Auto Download",
+                  description:
+                    "Download again when the creator updates or replaces an image on MediUX, and when your media server changes the item",
+                },
+              ]}
+            >
+              <SettingPill
+                label="Auto Download"
+                checked={autoDownload}
+                disabled={queuing}
+                onCheckedChange={setAutoDownload}
+              />
+            </SettingsGroup>
+          </section>
+          {picked.length === 0 && <NothingPicked />}
+        </DownloadWindowBody>
+
+        <DialogFooter className={windowFooterClass}>
+          {picked.length > 0 && (
+            <DownloadWindowCount
+              images={picked.length}
+              size={picked.reduce((size, image) => size + (image.file_size || 0), 0)}
+            />
+          )}
+          <div className="ml-auto flex shrink-0 gap-2">
+            <DialogClose asChild>
+              <Button variant="outline" className="cursor-pointer" disabled={queuing}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              className="cursor-pointer"
+              onClick={() => void handleDownload()}
+              disabled={queuing || picked.length === 0}
+            >
+              {queuing ? <Loader className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {queuing ? "Adding..." : "Download"}
             </Button>
-          </DialogClose>
-          <Button className="cursor-pointer" onClick={() => void handleDownload()} disabled={queuing}>
-            {queuing ? "Adding..." : "Download"}
-          </Button>
+          </div>
         </DialogFooter>
-      </DialogContent>
+      </DownloadWindow>
     </Dialog>
   );
 }

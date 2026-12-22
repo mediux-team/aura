@@ -36,6 +36,13 @@ func (t *Tofa) GetMediaItemImage(ctx context.Context, item *models.MediaItem, im
 		return imageData, logging.LogErrorInfo{}
 	}
 
+	// Seasons only have a poster and episodes a still
+	if imageType != "poster" && imageType != "thumb" {
+		logAction.SetError("Tofa Server does not have this image", "Tofa seasons have a poster and episodes a still",
+			map[string]any{"image_rating_key": imageRatingKey, "image_type": imageType})
+		return nil, *logAction.Error
+	}
+
 	// Season posters and episode stills are cached files on Tofa, found in the show's details
 	media, Err := getMedia(ctx, t.Config, item.RatingKey)
 	if Err.Message != "" {

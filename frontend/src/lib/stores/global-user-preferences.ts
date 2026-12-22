@@ -61,6 +61,7 @@ export type PageViewPage =
   | "collections"
   | "logs"
   | "media_item"
+  | "download_window"
   | "download_queue"
   | "statistics"
   | "search";

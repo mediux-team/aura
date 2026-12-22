@@ -2,7 +2,6 @@ import type { CollectionItem } from "@/app/collections/page";
 import { availableImageCount, isImageAvailable } from "@/helper/download-modal/image-availability";
 import { allSavedWithSet } from "@/helper/download-modal/set-to-form-item";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
-import { formatDownloadSize } from "@/helper/format-download-size";
 import { formatImageTypeLabels } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { upsertSavedSets } from "@/helper/media-item-update-saved-sets";
@@ -48,25 +47,20 @@ import { DownloadPreview, type PreviewItem } from "@/components/shared/download-
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import {
   DownloadWindow,
+  DownloadWindowBody,
+  DownloadWindowCount,
+  DownloadWindowHeader,
+  type WindowView,
+  useWindowSize,
   windowFooterClass,
-  windowHeaderClass,
   windowStatusClass,
 } from "@/components/shared/download-window";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import { SegmentedControl } from "@/components/shared/filter-panel";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormField } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -79,7 +73,6 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { downloadDefaultsFor, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSavesOnly } from "@/hooks/use-saves-only";
 
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
@@ -214,7 +207,7 @@ const getErrorsByItem = (state: DownloadProgress) =>
 // Only Plex has square art
 const SQUARE_ART_HELP =
   "Square art is applied on Plex only. Other media servers save it next to your media when Save Images Locally is on.";
-const COLLECTION_SQUARE_ART_HELP = "Square art is applied on Plex only. Other media servers skip it.";
+export const COLLECTION_SQUARE_ART_HELP = "Square art is applied on Plex only. Other media servers skip it.";
 // Only Jellyfin and Emby have a thumb
 const THUMB_HELP =
   "Thumbs are applied on Jellyfin and Emby only. Plex and Silo save them next to your media when Save Images Locally is on.";
@@ -354,14 +347,14 @@ const findDuplicateMediaItems = (items: FormItemDisplay[]): DuplicateMap => {
 };
 
 // The look of the window's panels, labels and chips
-const panelClass = "flex flex-col gap-4 rounded-xl border p-4 transition-colors";
+export const panelClass = "flex flex-col gap-4 rounded-xl border p-4 transition-colors";
 // The footer's note pills on a wide screen
 const footerPillClass =
   "inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer";
 // The pick for the collection aura creates
 const NEW_COLLECTION_KEY = "new";
 export const sectionLabelClass = "text-xs font-medium tracking-wider text-muted-foreground uppercase";
-const statusChipClass =
+export const statusChipClass =
   "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap cursor-pointer";
 export const typeChipClass = (checked: boolean, disabled: boolean) =>
   cn(
@@ -396,6 +389,52 @@ export function TypeChipIcon({ status, checked }: { status?: TaskStatus; checked
   if (status === "skipped") return <Check className="h-3.5 w-3.5 text-amber-300" strokeWidth={3} />;
   if (checked) return <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />;
   return null;
+}
+
+// TypeChip is an image type that's picked by clicking it, with how its download went
+export function TypeChip({
+  label,
+  checked,
+  status,
+  saved,
+  count,
+  disabled = false,
+  title,
+  onClick,
+}: {
+  label: string;
+  checked: boolean;
+  status?: TaskStatus;
+  saved?: boolean;
+  count?: number; // How many images of the type there are, shown when there's more than one
+  disabled?: boolean;
+  title?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={checked}
+      title={title}
+      disabled={disabled}
+      className={cn(typeChipClass(checked, disabled), status === "in-progress" && "animate-pulse")}
+      onClick={onClick}
+    >
+      <TypeChipIcon status={status} checked={checked} />
+      {label}
+      {count !== undefined && count > 1 && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+      {saved && <span className="text-xs text-green-400">Saved</span>}
+    </button>
+  );
+}
+
+// NothingPicked is shown in a window with no image types selected
+export function NothingPicked() {
+  return (
+    <div className="text-sm text-red-400">
+      No image types selected for download. Please select at least one image type to download.
+    </div>
+  );
 }
 
 // HelpIcon opens its help on a click or tap
@@ -461,7 +500,7 @@ function SettingSwitch({
 }
 
 // A setting as a pill that turns on and off, like the type chips. count shows when only some items have it on.
-function SettingPill({
+export function SettingPill({
   label,
   checked,
   disabled = false,
@@ -500,7 +539,7 @@ function SettingPill({
 }
 
 // The Settings heading, with one help icon for every setting, and the pills under it
-function SettingsGroup({
+export function SettingsGroup({
   help,
   children,
 }: {
@@ -576,13 +615,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   const showLibraryNames = new Set(formItems.map((item) => item.MediaItem.library_title)).size > 1;
 
   // On a wide screen the window shows what downloads beside the options
-  const wide = useMediaQuery("(min-width: 1024px)");
-  // On a phone the window is a sheet from the bottom
-  const phone = useMediaQuery("(max-width: 639px)");
+  const { wide, phone } = useWindowSize();
   // Several items are rows under one card for all of them, each opening to its own options
   const useRows = formItems.length > 1;
   // Below a wide screen, the options and what downloads are two views
-  const [view, setView] = useState<"options" | "images">("options");
+  const [view, setView] = useState<WindowView>("options");
   const [openRows, setOpenRows] = useState<Set<string>>(new Set());
   const toggleRow = (key: string) =>
     setOpenRows((prev) => {
@@ -1394,22 +1431,19 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   const status = statusOf(type);
                   const checked = field.value?.includes(type) ?? false;
                   return (
-                    <button
+                    <TypeChip
                       key={type}
-                      type="button"
-                      aria-pressed={checked}
+                      label={DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label ?? type}
+                      checked={checked}
+                      status={status}
+                      saved={savedCollectionTypes.includes(type)}
                       title={type === "collection_square_art" ? COLLECTION_SQUARE_ART_HELP : undefined}
-                      className={cn(typeChipClass(checked, false), status === "in-progress" && "animate-pulse")}
                       onClick={() =>
                         field.onChange(
                           !checked ? [...(field.value ?? []), type] : (field.value ?? []).filter((t) => t !== type)
                         )
                       }
-                    >
-                      <TypeChipIcon status={status} checked={checked} />
-                      {DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label}
-                      {savedCollectionTypes.includes(type) && <span className="text-xs text-green-400">Saved</span>}
-                    </button>
+                    />
                   );
                 })}
               </div>
@@ -1619,6 +1653,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       return {
         key: `${getItemFormKey(item.MediaItem)}-${item.Set.id}`,
         title: item.MediaItem.title,
+        mediaItem: item.MediaItem,
         images: item.Set.images.filter(
           (image) =>
             downloadTypes.includes(image.type) &&
@@ -2404,195 +2439,132 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       </DialogTrigger>
 
       {/* The header and footer stay put and the middle scrolls */}
-      <DownloadWindow
-        className={cn(
-          wide &&
-            "max-h-[min(880px,90dvh)] sm:max-w-[1200px] 2xl:max-h-[min(1040px,90dvh)] 2xl:max-w-[1480px] 3xl:max-h-[min(1200px,90dvh)] 3xl:max-w-[1760px] 4xl:max-h-[min(1400px,90dvh)] 4xl:max-w-[2240px]"
-        )}
-      >
-        <DialogHeader className={windowHeaderClass}>
-          <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
-            {baseSetInfo.title}
-          </DialogTitle>
-          <DialogDescription asChild>
-            <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-              <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.creator}`} />
-                <AvatarFallback>
-                  <User className="h-3 w-3" />
-                </AvatarFallback>
-              </Avatar>
-              <Link to={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
-                {baseSetInfo.creator}
-              </Link>
-              <FavoriteRankBadge username={baseSetInfo.creator} />
-              <span aria-hidden="true">·</span>
-              <Link
-                to={getMediuxBaseUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 hover:text-[var(--primary-dynamic)]"
-              >
-                {baseSetInfo.type === "boxset" ? "Boxset" : "Set"} {baseSetInfo.id}
-              </Link>
-            </div>
-          </DialogDescription>
-          {!wide && allFormItems.length > 0 && (
-            <SegmentedControl
-              ariaLabel="Show"
-              className="mt-2 -mr-8 sm:-mr-6"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: "options", label: "Options" },
-                {
-                  value: "images",
-                  label: `Images${selectedSizes.fileCount > 0 ? ` (${selectedSizes.fileCount})` : ""}`,
-                },
-              ]}
-            />
-          )}
-        </DialogHeader>
+      <DownloadWindow>
+        <DownloadWindowHeader
+          title={baseSetInfo.title}
+          onTitleClick={LOG_VALUES}
+          creator={baseSetInfo.creator}
+          link={{
+            label: `${baseSetInfo.type === "boxset" ? "Boxset" : "Set"} ${baseSetInfo.id}`,
+            href: getMediuxBaseUrl(),
+          }}
+          view={view}
+          onViewChange={allFormItems.length > 0 ? setView : undefined}
+          imageCount={selectedSizes.fileCount}
+        />
 
         {allFormItems.length > 0 ? (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
-              {/* On a wide screen, what downloads is on the left and the options on the right. Otherwise one of them. */}
-              <div
-                className={
-                  !wide
-                    ? "flex min-h-0 flex-1 flex-col"
-                    : cn(
-                        "grid min-h-0 flex-1",
-                        // With several items the options need the room, with one the images do
-                        useRows
-                          ? "grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[440px_minmax(0,1fr)] 3xl:grid-cols-[520px_minmax(0,1fr)] 4xl:grid-cols-[640px_minmax(0,1fr)]"
-                          : "grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_560px] 2xl:grid-cols-[minmax(0,1fr)_640px] 3xl:grid-cols-[minmax(0,1fr)_720px] 4xl:grid-cols-[minmax(0,1fr)_860px]"
-                      )
+              <DownloadWindowBody
+                view={view}
+                // With several items the options need the room, with one the images do
+                manyItems={useRows}
+                preview={
+                  <DownloadPreview
+                    roomy={wide ? !useRows : !phone}
+                    items={previewItems()}
+                    creator={baseSetInfo.creator}
+                    collection={
+                      collectionImages && collectionImageTypes.length > 0 && targetCollection
+                        ? {
+                            title: targetCollection.title,
+                            ratingKey: targetCollection.rating_key,
+                            images: collectionImages.images,
+                            selected: watchCollectionTypes ?? [],
+                            toggle: isMounted
+                              ? undefined
+                              : (type) => {
+                                  const current = form.getValues("collectionTypes") ?? [];
+                                  const collectionType = type as TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
+                                  form.setValue(
+                                    "collectionTypes",
+                                    current.includes(collectionType)
+                                      ? current.filter((t) => t !== collectionType)
+                                      : [...current, collectionType],
+                                    { shouldDirty: true, shouldValidate: true }
+                                  );
+                                },
+                          }
+                        : undefined
+                    }
+                  />
                 }
               >
-                {(wide || view === "images") && (
-                  <aside
-                    className={
-                      wide
-                        ? "min-h-0 overflow-y-auto border-r border-border p-5"
-                        : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
-                    }
-                  >
-                    <DownloadPreview
-                      roomy={wide ? !useRows : !phone}
-                      items={previewItems()}
-                      collection={
-                        collectionImages && collectionImageTypes.length > 0 && targetCollection
-                          ? {
-                              title: targetCollection.title,
-                              images: collectionImages.images,
-                              selected: watchCollectionTypes ?? [],
-                              toggle: isMounted
-                                ? undefined
-                                : (type) => {
-                                    const current = form.getValues("collectionTypes") ?? [];
-                                    const collectionType = type as TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS;
-                                    form.setValue(
-                                      "collectionTypes",
-                                      current.includes(collectionType)
-                                        ? current.filter((t) => t !== collectionType)
-                                        : [...current, collectionType],
-                                      { shouldDirty: true, shouldValidate: true }
-                                    );
-                                  },
-                            }
-                          : undefined
-                      }
-                    />
-                  </aside>
-                )}
-                <div
-                  className={cn(
-                    "flex min-h-0 flex-col gap-3 overflow-y-auto",
-                    wide ? "p-5" : "flex-1 p-4 sm:p-6",
-                    !wide && view === "images" && "hidden"
-                  )}
-                >
-                  {/* Hide the items already saved from the creator, or from a higher ranked one */}
-                  {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
-                    <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
-                      {savedAtOpen.size > 0 && (
-                        <SettingSwitch
-                          label="Hide Already Saved"
-                          description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
-                          checked={hideSaved}
-                          disabled={isMounted}
-                          onCheckedChange={setHideSaved}
-                        />
-                      )}
-                      {higherRankedAtOpen.size > 0 && (
-                        <SettingSwitch
-                          label="Hide Already Saved from Higher Ranked Creator"
-                          description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
-                          checked={hideHigherRanked}
-                          disabled={isMounted}
-                          onCheckedChange={setHideHigherRanked}
-                        />
-                      )}
-                    </div>
-                  )}
-                  {formItems.length === 0 && (
-                    <p className="py-2 text-center text-sm text-muted-foreground">
-                      Everything in this box set is already saved from {baseSetInfo.creator}
-                      {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
-                    </p>
-                  )}
-                  {allState && renderAllItemsCard(allState)}
-
-                  {/* The collection's own poster and backdrop */}
-                  {collectionImages &&
-                    collectionImageTypes.length > 0 &&
-                    targetCollection &&
-                    renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
-
-                  {/* Form Items, as rows under the All card on a wide screen */}
-                  {allState ? (
-                    <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-secondary/30">
-                      {formItems.map((item) => renderFormItem(item, allState))}
-                    </div>
-                  ) : (
-                    formItems.map((item) => renderFormItem(item))
-                  )}
-
-                  {/* If the all items have no types selected, show a message */}
-                  {formItems.every(
-                    (item) =>
-                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
-                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                  ) &&
-                    !watchCollectionTypes?.length && (
-                      <div className="text-sm text-red-400">
-                        No image types selected for download. Please select at least one image type to download.
-                      </div>
+                {/* Hide the items already saved from the creator, or from a higher ranked one */}
+                {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
+                  <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
+                    {savedAtOpen.size > 0 && (
+                      <SettingSwitch
+                        label="Hide Already Saved"
+                        description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
+                        checked={hideSaved}
+                        disabled={isMounted}
+                        onCheckedChange={setHideSaved}
+                      />
                     )}
+                    {higherRankedAtOpen.size > 0 && (
+                      <SettingSwitch
+                        label="Hide Already Saved from Higher Ranked Creator"
+                        description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
+                        checked={hideHigherRanked}
+                        disabled={isMounted}
+                        onCheckedChange={setHideHigherRanked}
+                      />
+                    )}
+                  </div>
+                )}
+                {formItems.length === 0 && (
+                  <p className="py-2 text-center text-sm text-muted-foreground">
+                    Everything in this box set is already saved from {baseSetInfo.creator}
+                    {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
+                  </p>
+                )}
+                {allState && renderAllItemsCard(allState)}
 
-                  {/* Auto Add New Collection Items 
+                {/* The collection's own poster and backdrop */}
+                {collectionImages &&
+                  collectionImageTypes.length > 0 &&
+                  targetCollection &&
+                  renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
+
+                {/* Form Items, as rows under the All card on a wide screen */}
+                {allState ? (
+                  <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-secondary/30">
+                    {formItems.map((item) => renderFormItem(item, allState))}
+                  </div>
+                ) : (
+                  formItems.map((item) => renderFormItem(item))
+                )}
+
+                {/* If the all items have no types selected, show a message */}
+                {formItems.every(
+                  (item) =>
+                    !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
+                    !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                ) &&
+                  !watchCollectionTypes?.length && <NothingPicked />}
+
+                {/* Auto Add New Collection Items 
 									Only show this button if the set is a collection and all of the items are movies that have Autodownload enabled and not set to Add to DB Only
 								*/}
-                  {baseSetInfo.type === "collection" &&
-                    formItems.every(
-                      (item) =>
-                        item.MediaItem.type === "movie" &&
-                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
-                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                    ) && (
-                      <section className={cn(panelClass, "border-border bg-secondary/30")}>
-                        <SettingSwitch
-                          label="Auto Add New Collection Items"
-                          description="Download the images for movies added to this collection later"
-                          checked={autoAddNewCollectionItems}
-                          onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
-                        />
-                      </section>
-                    )}
-                </div>
-              </div>
+                {baseSetInfo.type === "collection" &&
+                  formItems.every(
+                    (item) =>
+                      item.MediaItem.type === "movie" &&
+                      watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
+                      !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                  ) && (
+                    <section className={cn(panelClass, "border-border bg-secondary/30")}>
+                      <SettingSwitch
+                        label="Auto Add New Collection Items"
+                        description="Download the images for movies added to this collection later"
+                        checked={autoAddNewCollectionItems}
+                        onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
+                      />
+                    </section>
+                  )}
+              </DownloadWindowBody>
 
               <div className={windowStatusClass}>
                 {/* Progress Bar */}
@@ -2664,23 +2636,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 {/* The count and size, on two lines on a phone */}
                 {selectedSizes.fileCount > 0 &&
                   formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                    <span className="flex min-w-0 flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
-                      <span>
-                        {selectedSizes.fileCount} {selectedSizes.fileCount === 1 ? "image" : "images"}
-                      </span>
-                      <span aria-hidden="true" className="hidden sm:inline">
-                        ·
-                      </span>
-                      <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
-                      {savesOnly && (
-                        <>
-                          <span aria-hidden="true" className="hidden sm:inline">
-                            ·
-                          </span>
-                          <span>Saved only, not applied</span>
-                        </>
-                      )}
-                    </span>
+                    <DownloadWindowCount
+                      images={selectedSizes.fileCount}
+                      size={selectedSizes.downloadSize}
+                      note={savesOnly ? "Saved only, not applied" : undefined}
+                    />
                   )}
                 {/* The notes, as pills that open to the whole note. On their own line on a phone. */}
                 {(sharedLibraryTitles.length > 1 || dbOnlyTitles.length > 0) && (

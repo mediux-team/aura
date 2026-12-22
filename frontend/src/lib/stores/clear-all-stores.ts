@@ -11,6 +11,7 @@ import { useCollectionItemPageStore } from "@/lib/stores/page-store-collection-i
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
+import { useDownloadWindowStore } from "@/lib/stores/page-store-download-window";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
@@ -44,6 +45,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
     useCollectionItemPageStore.getState().clear();
     useLogsPageStore.getState().clear();
     useDownloadQueuePageStore.getState().clear();
+    useDownloadWindowStore.getState().clear();
     useStatisticsPageStore.getState().clear();
     useNewSetsPageStore.getState().clear();
     useRecommendedSetsPageStore.getState().clear();

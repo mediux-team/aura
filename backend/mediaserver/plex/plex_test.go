@@ -190,6 +190,31 @@ func TestPlexLogoAndSquareArt(t *testing.T) {
 	}
 }
 
+// The current images come from Plex's own names for them
+func TestPlexItemImages(t *testing.T) {
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Query().Get("url")
+		_, _ = w.Write([]byte("image"))
+	}))
+	t.Cleanup(server.Close)
+	p := &Plex{Config: config.Config_MediaServer{Type: "Plex", URL: server.URL}}
+	show := &models.MediaItem{Type: "show", RatingKey: "200"}
+
+	for _, tt := range [][3]string{
+		{"200", "poster", "/library/metadata/200/poster/"},
+		{"200", "square_art", "/library/metadata/200/squareArt/"},
+		{"200", "logo", "/library/metadata/200/clearLogo/"},
+		{"201", "backdrop", "/library/metadata/201/art/"},
+		{"203", "thumb", "/library/metadata/203/thumb/"},
+	} {
+		data, Err := p.GetMediaItemImage(testContext(), show, tt[0], tt[1])
+		if Err.Message != "" || string(data) != "image" || !strings.HasPrefix(asked, tt[2]) {
+			t.Errorf("%s of %s asked for %q, want %s: %s", tt[1], tt[0], asked, tt[2], Err.Message)
+		}
+	}
+}
+
 func TestMissingJPGUploadedToPlexAsPNG(t *testing.T) {
 	previous := config.Current.Mediux.DownloadQuality
 	config.Current.Mediux.DownloadQuality = "optimized"

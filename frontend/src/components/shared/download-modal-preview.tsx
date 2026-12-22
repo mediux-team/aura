@@ -1,13 +1,21 @@
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { Clock } from "lucide-react";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import {
+  CompareSwitch,
+  CompareTile,
+  currentCollectionImageURL,
+  currentImageURL,
+  imageAspect,
+} from "@/components/shared/compare-images";
 
 import { cn } from "@/lib/cn";
-import type { AspectRatio } from "@/lib/image-sizes";
+import { useDownloadWindowStore } from "@/lib/stores/page-store-download-window";
 
+import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { CollectionItemImageFile, ImageFile } from "@/types/media-and-posters/sets";
 import { DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
@@ -15,6 +23,7 @@ import { DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 export interface PreviewItem {
   key: string;
   title: string;
+  mediaItem: MediaItem;
   images: ImageFile[]; // The set's images the item can download now
   selected: string[]; // The types that download
   waiting: string[]; // The selected types the set has no image of yet
@@ -26,8 +35,16 @@ const MAX_TITLECARDS = 60;
 
 // The preview's sections, each a grid in its own order: the collection's image first, then each item's
 // single is the title for one image, cols is for the narrow pane, roomyCols for the wide one.
-// main sections with one image each share one grid.
-const SECTIONS = [
+// main sections with one image each share one grid. wideCompare sections have one image and its current one in a row.
+const SECTIONS: {
+  title: string;
+  single: string;
+  types: string[];
+  cols: string;
+  roomyCols: string;
+  main: boolean;
+  wideCompare?: boolean;
+}[] = [
   {
     title: "Posters",
     single: "Poster",
@@ -43,6 +60,7 @@ const SECTIONS = [
     cols: "grid-cols-2",
     roomyCols: "grid-cols-3",
     main: true,
+    wideCompare: true,
   },
   {
     title: "Square art",
@@ -52,7 +70,15 @@ const SECTIONS = [
     roomyCols: "grid-cols-5",
     main: true,
   },
-  { title: "Thumbs", single: "Thumb", types: ["thumb"], cols: "grid-cols-2", roomyCols: "grid-cols-3", main: true },
+  {
+    title: "Thumbs",
+    single: "Thumb",
+    types: ["thumb"],
+    cols: "grid-cols-2",
+    roomyCols: "grid-cols-3",
+    main: true,
+    wideCompare: true,
+  },
   {
     title: "Logos",
     single: "Logo",
@@ -87,27 +113,6 @@ const SECTIONS = [
   },
 ];
 
-const imageAspect = (type: string): AspectRatio => {
-  switch (type) {
-    case "backdrop":
-    case "season_backdrop":
-    case "collection_backdrop":
-      return "backdrop";
-    case "thumb":
-      return "thumb";
-    case "titlecard":
-      return "titlecard";
-    case "logo":
-    case "collection_logo":
-      return "logo";
-    case "square_art":
-    case "collection_square_art":
-      return "square";
-    default:
-      return "poster";
-  }
-};
-
 // An image in the preview, with the item it's for
 interface Tile {
   key: string;
@@ -115,6 +120,8 @@ interface Tile {
   on: boolean;
   itemTitle: string;
   itemOrder: number; // -1 for the collection's own images
+  libraryTitle?: string;
+  currentSrc: string; // The image on the media server now, empty when there's none to show
   toggle?: () => void; // Picks or unpicks the image's type
 }
 
@@ -138,6 +145,9 @@ const tileLabel = (tile: Tile, manyItems: boolean) => {
   }
 };
 
+// A collection's own image without the word Collection, like Poster
+const collectionTypeLabel = (type: string) => formatImageTypeLabel({ image_type: type }).replace(/^Collection /i, "");
+
 // Specials come after the other seasons
 const seasonOrder = (season?: number) => (season === undefined ? -1 : season === 0 ? 10_000 : season);
 
@@ -158,6 +168,11 @@ function groupBySeason(tiles: Tile[], split: boolean) {
   return groups;
 }
 
+// What clicking a tile does, for its button
+const toggleLabel = (tile: Tile) =>
+  `${tile.on ? "Don't download" : "Download"} ${tile.itemTitle} ${formatImageTypeLabel({ image_type: tile.image.type })}`;
+const toggleTitle = (tile: Tile) => (tile.on ? "Click to not download this type" : "Click to download this type");
+
 function PreviewTile({ tile, label }: { tile: Tile; label: string }) {
   const content = (
     <>
@@ -177,13 +192,12 @@ function PreviewTile({ tile, label }: { tile: Tile; label: string }) {
   if (!tile.toggle) return <div className={className}>{content}</div>;
 
   // A click picks or unpicks the image's type, like its chip in the options
-  const typeLabel = formatImageTypeLabel({ image_type: tile.image.type });
   return (
     <button
       type="button"
       aria-pressed={tile.on}
-      aria-label={`${tile.on ? "Don't download" : "Download"} ${tile.itemTitle} ${typeLabel}`}
-      title={tile.on ? "Click to not download this type" : "Click to download this type"}
+      aria-label={toggleLabel(tile)}
+      title={toggleTitle(tile)}
       className={cn(
         className,
         "cursor-pointer rounded-md text-left outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)]",
@@ -196,22 +210,31 @@ function PreviewTile({ tile, label }: { tile: Tile; label: string }) {
   );
 }
 
-// DownloadPreview shows the set's images beside the download window's options, faded when they don't download
+// DownloadPreview shows the images beside a download window's options, faded when they don't download
 export function DownloadPreview({
   items,
   collection,
+  creator,
   roomy = false,
 }: {
   items: PreviewItem[];
   collection?: {
     title: string;
+    ratingKey: string; // Empty for a collection aura creates on download
     images: CollectionItemImageFile[];
     selected: string[];
     toggle?: (type: string) => void;
   };
+  creator: string;
   roomy?: boolean; // The preview has the window's wide pane, so more images fit in a row
 }) {
   const manyItems = items.length > 1;
+  const compare = useDownloadWindowStore((state) => state.compareImages);
+  // The current images are loaded again each time the window opens
+  const [cacheBust] = useState(() => Date.now());
+  // With only a collection's own images, each is named by its type
+  const labelOf = (tile: Tile) =>
+    items.length === 0 ? collectionTypeLabel(tile.image.type) : tileLabel(tile, manyItems);
   // Every image, with whether it downloads
   const tiles: Tile[] = [
     ...(collection?.images ?? []).map((image) => ({
@@ -220,6 +243,7 @@ export function DownloadPreview({
       on: collection?.selected.includes(image.type) ?? false,
       itemTitle: collection?.title ?? "",
       itemOrder: -1,
+      currentSrc: currentCollectionImageURL(collection?.ratingKey ?? "", image.type, cacheBust),
       toggle: collection?.toggle ? () => collection.toggle?.(image.type) : undefined,
     })),
     ...items.flatMap((item, itemOrder) =>
@@ -229,6 +253,8 @@ export function DownloadPreview({
         on: item.selected.includes(image.type),
         itemTitle: item.title,
         itemOrder,
+        libraryTitle: item.mediaItem.library_title,
+        currentSrc: currentImageURL(item.mediaItem, image, cacheBust),
         toggle: item.toggle ? () => item.toggle?.(image.type) : undefined,
       }))
     ),
@@ -248,7 +274,8 @@ export function DownloadPreview({
   })).filter(({ inSection }) => inSection.length > 0);
   // When there's one of each main image, they share a grid to save space
   const mainSections = sections.filter(({ section }) => section.main);
-  const combineMain = mainSections.length > 1 && mainSections.every(({ inSection }) => inSection.length === 1);
+  const combineMain =
+    !compare && mainSections.length > 1 && mainSections.every(({ inSection }) => inSection.length === 1);
 
   // The waiting types, with the items that wait on them
   const waiting = new Map<string, number>();
@@ -258,7 +285,10 @@ export function DownloadPreview({
 
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">What will download</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">What will download</span>
+        {tiles.length > 0 && <CompareSwitch />}
+      </div>
 
       {/* The types this set has no image of yet */}
       {waiting.size > 0 && (
@@ -283,7 +313,7 @@ export function DownloadPreview({
           {sections
             .filter(({ section }) => section.main)
             .map(({ inSection }) => (
-              <PreviewTile key={inSection[0].key} tile={inSection[0]} label={tileLabel(inSection[0], manyItems)} />
+              <PreviewTile key={inSection[0].key} tile={inSection[0]} label={labelOf(inSection[0])} />
             ))}
         </div>
       )}
@@ -316,11 +346,34 @@ export function DownloadPreview({
               {groupBySeason(shown, section.title === "Titlecards").map((group) => (
                 <Fragment key={group.key}>
                   {group.title && <span className="mt-1 text-[11px] text-muted-foreground">{group.title}</span>}
-                  <div className={cn("grid gap-2", roomy ? section.roomyCols : section.cols)}>
-                    {group.tiles.map((tile) => (
-                      <PreviewTile key={tile.key} tile={tile} label={tileLabel(tile, manyItems)} />
-                    ))}
-                  </div>
+                  {compare ? (
+                    <div className={cn("grid gap-x-5 gap-y-3", roomy && !section.wideCompare && "grid-cols-2")}>
+                      {group.tiles.map((tile) => (
+                        <CompareTile
+                          key={tile.key}
+                          image={tile.image}
+                          currentSrc={tile.currentSrc}
+                          title={`${tile.itemTitle} · ${
+                            tile.itemOrder < 0 ? collectionTypeLabel(tile.image.type) : tileLabel(tile, false)
+                          }`}
+                          creator={creator}
+                          libraryTitle={tile.libraryTitle}
+                          on={tile.on}
+                          onToggle={tile.toggle}
+                          toggleLabel={toggleLabel(tile)}
+                          toggleTitle={toggleTitle(tile)}
+                          // One main image is named by its section
+                          label={section.main && inSection.length === 1 ? "" : labelOf(tile)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={cn("grid gap-2", roomy ? section.roomyCols : section.cols)}>
+                      {group.tiles.map((tile) => (
+                        <PreviewTile key={tile.key} tile={tile} label={labelOf(tile)} />
+                      ))}
+                    </div>
+                  )}
                 </Fragment>
               ))}
               <div className={cn("grid gap-2 empty:hidden", roomy ? section.roomyCols : section.cols)}>

@@ -26,17 +26,6 @@ const WIDTHS: Record<AspectRatio, string> = {
   album: "sm:w-24",
 };
 
-// The same, half again as tall, for a window with room
-const LARGE_WIDTHS: Record<AspectRatio, string> = {
-  poster: "sm:w-24",
-  square: "sm:w-36",
-  backdrop: "sm:w-64",
-  thumb: "sm:w-64",
-  titlecard: "sm:w-64",
-  logo: "sm:w-64",
-  album: "sm:w-36",
-};
-
 // On a phone, two rows: poster and backdrop, then square art and logo. The columns are 3:8, so a 2:3 poster
 // lines up with a 16:9 backdrop, and a square with an 8:3 logo.
 const PHONE_CELLS: Record<string, string> = {
@@ -71,21 +60,14 @@ export function CollectionImagePicker({
   selected,
   onToggle,
   disabled,
-  large = false,
 }: {
   choices: CollectionImageChoice[];
   selected: string[];
   onToggle: (type: string) => void;
   disabled?: boolean;
-  large?: boolean; // Bigger images that wrap instead of scrolling
 }) {
   return (
-    <div
-      className={cn(
-        "grid grid-cols-[3fr_8fr] items-start gap-x-3 gap-y-2 pt-1 pb-2 sm:-mx-1 sm:flex sm:px-1",
-        large ? "sm:flex-wrap sm:gap-x-4 sm:gap-y-3" : "sm:overflow-x-auto"
-      )}
-    >
+    <div className="grid grid-cols-[3fr_8fr] items-start gap-x-3 gap-y-2 pt-1 pb-2 sm:-mx-1 sm:flex sm:overflow-x-auto sm:px-1">
       {[...choices]
         .sort((a, b) => COLLECTION_IMAGE_ORDER.indexOf(a.type) - COLLECTION_IMAGE_ORDER.indexOf(b.type))
         .map(({ type, label, image, status, note, noteTone = "green", disabledReason, help }) => {
@@ -110,7 +92,7 @@ export function CollectionImagePicker({
               <span
                 className={cn(
                   "block w-full overflow-hidden rounded-lg shadow-md shadow-black/30 ring-2 transition",
-                  (large ? LARGE_WIDTHS : WIDTHS)[aspect],
+                  WIDTHS[aspect],
                   status === "completed"
                     ? "ring-green-500"
                     : status === "failed"

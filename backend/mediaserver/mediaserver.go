@@ -171,6 +171,13 @@ func GetMediaItemImage(ctx context.Context, item *models.MediaItem, imageRatingK
 }
 
 func GetCollectionItemImage(ctx context.Context, item *models.CollectionItem, imageType string) (imageData []byte, Err logging.LogErrorInfo) {
+	if server := config.Current.MediaServer.Type; !models.MediaServerTakesImage(server, "collection_"+imageType) {
+		_, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Fetching %s for Collection '%s'", imageType, item.Title), logging.LevelDebug)
+		defer logAction.Complete()
+		logAction.SetError(fmt.Sprintf("%s collections don't have this image", server), "Use an image type the media server has",
+			map[string]any{"image_type": imageType})
+		return nil, *logAction.Error
+	}
 	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
 	if Err.Message != "" {
 		return nil, Err

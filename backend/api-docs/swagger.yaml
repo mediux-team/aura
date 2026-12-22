@@ -7036,24 +7036,26 @@ paths:
       - Dashboard
   /api/images/media/collection:
     get:
-      description: Get a collection item image (poster or backdrop) from the media
-        server by rating key and image type
+      description: Get a collection item image from the media server by rating key
+        and image type
       parameters:
       - description: Rating Key of the collection item
         in: query
         name: rating_key
         required: true
         type: string
-      - description: Type of image to fetch (poster or backdrop)
+      - description: Type of image to fetch (poster, backdrop, logo or square_art).
+          Silo and Tofa have no logo, and only Plex has square_art.
         in: query
         name: image_type
         required: true
         type: string
       produces:
       - image/jpeg
+      - image/png
       responses:
         "200":
-          description: Image data in JPEG format
+          description: Image data, JPEG or PNG
           schema:
             type: string
         "500":
@@ -7078,7 +7080,9 @@ paths:
         in: query
         name: image_rating_key
         type: string
-      - description: Type of image to fetch (poster, backdrop, thumb or logo)
+      - description: Type of image to fetch (poster, backdrop, thumb, logo or square_art).
+          Only Plex has square_art, and only Emby and Jellyfin have a movie or show's
+          thumb.
         in: query
         name: image_type
         required: true

@@ -32,6 +32,7 @@ interface AssetImageProps {
   includedItems?: { [key: string]: IncludedItem };
   frame?: boolean; // The rounded border around the image, off when the image is in its own frame
   frameClassName?: string; // Classes for the image's frame, like another aspect
+  missing?: React.ReactNode; // Shown when the image can't be loaded, instead of No Image Available
   captions?: boolean; // The image's name and date under it, when they're turned on
 }
 
@@ -254,6 +255,7 @@ export function AssetImage({
   includedItems,
   frame = true,
   frameClassName,
+  missing,
   captions = true,
 }: AssetImageProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -352,6 +354,8 @@ export function AssetImage({
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
         />
+      ) : missing !== undefined ? (
+        missing
       ) : (
         <div
           className={cn(

@@ -1,40 +1,42 @@
 import type { CollectionItem } from "@/app/collections/page";
-import { formatDownloadSize } from "@/helper/format-download-size";
 import { makePlural } from "@/helper/make_plural";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { DownloadImageFileForCollectionItem } from "@/services/downloads/download-collection-image";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Download, LoaderIcon, User, X } from "lucide-react";
+import { Database, Download, LoaderIcon, X } from "lucide-react";
 import { z } from "zod";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Link } from "react-router";
 
-import { CollectionImagePicker } from "@/components/shared/collection-image-picker";
-import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
+import { AssetImage } from "@/components/shared/asset-image";
+import {
+  COLLECTION_SQUARE_ART_HELP,
+  NothingPicked,
+  type TaskStatus,
+  TypeChip,
+  panelClass,
+  sectionLabelClass,
+  statusChipClass,
+} from "@/components/shared/download-modal";
+import { DownloadPreview } from "@/components/shared/download-modal-preview";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import {
   DownloadWindow,
+  DownloadWindowBody,
+  DownloadWindowCount,
+  DownloadWindowHeader,
+  type WindowView,
+  useWindowSize,
   windowFooterClass,
-  windowHeaderClass,
   windowStatusClass,
 } from "@/components/shared/download-window";
-import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Form, FormField } from "@/components/ui/form";
+import { Dialog, DialogClose, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Form } from "@/components/ui/form";
 
+import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
@@ -57,6 +59,10 @@ const downloadSchema = z.object({
 const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set, trigger }) => {
   const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
+
+  // Below a wide screen, the options and what downloads are two views
+  const { phone } = useWindowSize();
+  const [view, setView] = useState<WindowView>("options");
 
   // Cancel Button Text
   const [cancelButtonText, setCancelButtonText] = useState<string>("Cancel");
@@ -98,13 +104,17 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
   const selectedTypes = useWatch({ control: form.control, name: "types" }) ?? [];
   const selectedImages = collectionImages.filter(({ type }) => selectedTypes.includes(type));
   const numberOfImagesSelected = selectedImages.length;
-  const sizeOfImagesSelected = formatDownloadSize(
-    selectedImages.reduce((size, { image }) => size + (image.file_size || 0), 0)
-  );
+  const sizeOfImagesSelected = selectedImages.reduce((size, { image }) => size + (image.file_size || 0), 0);
+  // Picks or unpicks an image, from its type or the image itself
+  const toggleType = (type: string) => {
+    const types = form.getValues("types");
+    form.setValue("types", types.includes(type) ? types.filter((t) => t !== type) : [...types, type]);
+  };
 
   // Function - Close Modal
   const handleClose = () => {
     form.reset();
+    setView("options");
     // Reset progress and errors
     setProgress({});
     setErrors({});
@@ -282,82 +292,89 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       <DialogTrigger asChild>
         {trigger ?? <Download className="h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />}
       </DialogTrigger>
-      {/* The same window as the media item's, wider on a large screen for bigger images */}
-      <DownloadWindow className="lg:max-w-[840px]">
-        <DialogHeader className={windowHeaderClass}>
-          <DialogTitle onClick={logInfoForPage} className="text-lg [overflow-wrap:anywhere]">
-            {set.title}
-          </DialogTitle>
-          <DialogDescription asChild>
-            <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-              <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} />
-                <AvatarFallback>
-                  <User className="h-3 w-3" />
-                </AvatarFallback>
-              </Avatar>
-              <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
-                {set.creator}
-              </Link>
-              <FavoriteRankBadge username={set.creator} />
-              <span aria-hidden="true">·</span>
-              <Link
-                to={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 hover:text-[var(--primary-dynamic)]"
-              >
-                Set {set.id}
-              </Link>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{item.library_title}</span>
-            </div>
-          </DialogDescription>
-        </DialogHeader>
+      {/* The same window as the media item's */}
+      <DownloadWindow>
+        <DownloadWindowHeader
+          title={set.title}
+          onTitleClick={logInfoForPage}
+          creator={set.creator}
+          link={{ label: `Set ${set.id}`, href: mediuxSetURL(mediuxSiteLink, set.type, set.id) }}
+          view={view}
+          onViewChange={setView}
+          imageCount={numberOfImagesSelected}
+        />
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-0">
-            {/* The collection's images, picked by clicking them, green when downloaded and red when failed */}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-              <section className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4">
-                <div className="flex flex-col">
-                  <span className="font-semibold [overflow-wrap:anywhere]">{item.title}</span>
-                  <span className="text-[13px] text-muted-foreground">
-                    Collection · {item.child_count} {makePlural(item.child_count, "movie")}
-                  </span>
+            {/* The collection's images, and their types, green when downloaded and red when failed */}
+            <DownloadWindowBody
+              view={view}
+              preview={
+                <DownloadPreview
+                  roomy={!phone}
+                  items={[]}
+                  creator={set.creator}
+                  collection={{
+                    title: item.title,
+                    ratingKey: item.rating_key,
+                    images: collectionImages.map(({ image }) => image),
+                    selected: selectedTypes,
+                    toggle: isMounted ? undefined : toggleType,
+                  }}
+                />
+              }
+            >
+              <section
+                className={cn(
+                  panelClass,
+                  errorList.length > 0
+                    ? "border-red-500/40 bg-red-500/5"
+                    : images.some(({ status }) => status === "completed") && !isMounted
+                      ? "border-green-500/40 bg-green-500/5"
+                      : "border-border bg-secondary/30"
+                )}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
+                    <AssetImage image={item} imageType="collection" className="w-full" frame={false} />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">
+                      {item.title}
+                    </span>
+                    <span className="truncate text-[13px] text-muted-foreground">
+                      {[`${item.child_count} ${makePlural(item.child_count, "movie")}`, item.library_title]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                  {!!set.saved_collection_types?.length && (
+                    <span className={cn(statusChipClass, "cursor-default bg-green-500/15 text-green-400")}>
+                      <Database className="h-3 w-3" />
+                      Saved
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className={sectionLabelClass}>Collection images</span>
-                  <FormField
-                    control={form.control}
-                    name="types"
-                    render={({ field }) => (
-                      <CollectionImagePicker
-                        choices={images.map(({ type, label, image, status }) => ({
-                          type,
-                          label,
-                          image,
-                          status,
-                          note: set.saved_collection_types?.includes(type) ? "Saved" : undefined,
-                          help:
-                            type === "collection_square_art"
-                              ? `${label}, applied on Plex only. Other media servers skip it.`
-                              : undefined,
-                        }))}
-                        selected={field.value}
+                  <div className="flex flex-wrap gap-2">
+                    {images.map(({ type, label, status }) => (
+                      <TypeChip
+                        key={type}
+                        label={label}
+                        checked={selectedTypes.includes(type)}
+                        status={status}
+                        saved={set.saved_collection_types?.includes(type)}
                         disabled={isMounted}
-                        large
-                        onToggle={(type) =>
-                          field.onChange(
-                            field.value.includes(type) ? field.value.filter((t) => t !== type) : [...field.value, type]
-                          )
-                        }
+                        title={type === "collection_square_art" ? COLLECTION_SQUARE_ART_HELP : undefined}
+                        onClick={() => toggleType(type)}
                       />
-                    )}
-                  />
+                    ))}
+                  </div>
                 </div>
               </section>
-            </div>
+              {numberOfImagesSelected === 0 && <NothingPicked />}
+            </DownloadWindowBody>
 
             <div className={windowStatusClass}>
               {/* Progress */}
@@ -384,20 +401,9 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
               )}
             </div>
 
-            {/* The count and size, on two lines on a phone, then the buttons */}
             <DialogFooter className={windowFooterClass}>
-              {numberOfImagesSelected === 0 ? (
-                <span className="text-xs text-muted-foreground sm:text-sm">Nothing picked</span>
-              ) : (
-                <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
-                  <span>
-                    {numberOfImagesSelected} {numberOfImagesSelected === 1 ? "image" : "images"}
-                  </span>
-                  <span aria-hidden="true" className="hidden sm:inline">
-                    ·
-                  </span>
-                  <span>~{sizeOfImagesSelected}</span>
-                </span>
+              {numberOfImagesSelected > 0 && (
+                <DownloadWindowCount images={numberOfImagesSelected} size={sizeOfImagesSelected} />
               )}
               <div className="ml-auto flex shrink-0 gap-2">
                 <DialogClose asChild>

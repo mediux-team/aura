@@ -6,11 +6,17 @@
 - Dashboard sections can now be moved as well as hidden. Open Customize to drag them into the order you like, or use the arrows. The order is the same on every device.
 - Added a Radarr webhook. When Radarr imports, upgrades or renames a movie's file, aura applies your saved images for that movie again straight away. See "Radarr Webhook Integration" in the docs to set it up. Its notifications use the same template as the Sonarr webhook.
 - Added Bulk Edit to Media Items. Select several items to ignore them, stop ignoring them, or turn Notify on New Sets on or off, all at once.
+- Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and you can open both larger.
+
+### Updated
+
+- Collections and standalone images now use the same download window as sets. For standalone images, you can also pick which image types to download.
 
 ### Fixed
 
 - Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
 - The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
+- View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
 
 ---
 
