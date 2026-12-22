@@ -56,9 +56,10 @@ func StartMediuxSignIn(w http.ResponseWriter, r *http.Request) {
 
 // SignOutOfMediux godoc
 // @Summary      Sign Out of MediUX
-// @Description  Stops a sign in that's waiting, and signs aura out of the MediUX account.
+// @Description  Stops a sign in that's waiting, or signs aura out of the MediUX account when there is none. With cancel=true it only stops a sign in, and never signs aura out.
 // @Tags         Mediux
 // @Produce      json
+// @Param        cancel  query  boolean  false  "Only stop a sign in that's waiting"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
@@ -69,6 +70,12 @@ func SignOutOfMediux(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction("Sign Out of MediUX", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
+	if r.URL.Query().Get("cancel") == "true" {
+		mediux.CancelSignIn()
+		logAction.SetOutcome("stopped the sign in")
+		httpx.SendResponse(w, ld, mediux.GetAccountStatus(ctx))
+		return
+	}
 	if Err := mediux.SignOut(ctx); Err.Message != "" {
 		httpx.SendResponse(w, ld, mediux.AccountStatus{})
 		return

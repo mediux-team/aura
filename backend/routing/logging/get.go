@@ -537,6 +537,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Followed and Hidden MediUX Creators",
 		Section: "MEDIUX",
 	},
+	"POST:/api/mediux/creators/follow-hide": {
+		Label:   "Follow or Hide a MediUX Creator",
+		Section: "MEDIUX",
+	},
 	"GET:/api/mediux/set": {
 		Label:   "Get Mediux Set By ID",
 		Section: "MEDIUX",

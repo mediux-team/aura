@@ -1,32 +1,21 @@
 import { withoutEmptyFieldErrors } from "@/helper/validation/empty-field-errors";
-import {
-  GetMediuxAccount,
-  type MediuxAccountStatus,
-  SignOutOfMediux,
-  StartMediuxSignIn,
-} from "@/services/mediux/account";
-import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
-import { EyeOff, Heart } from "lucide-react";
+import { SignOutOfMediux } from "@/services/mediux/account";
 import { toast } from "sonner";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import React, { useEffect, useRef, useState } from "react";
 
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
-import { CreatorAvatar } from "@/components/shared/creator-avatar";
-import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
-import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
+import { MediuxSignInCode, useStartMediuxSignIn } from "@/components/shared/mediux-sign-in";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
-import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+import { useMediuxCreatorsStore } from "@/lib/stores/global-store-mediux-creators";
 
 import type { AppConfigMediux } from "@/types/config/config";
-import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 interface ConfigSectionMediuxProps {
   value: AppConfigMediux;
@@ -47,9 +36,6 @@ const QUALITY_LABELS: Record<(typeof QUALITY_OPTIONS)[number], string> = {
   original: "Original",
 };
 
-// How often aura is asked if the code was approved
-const SIGN_IN_POLL_MS = 3000;
-
 export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   value,
   reconnectRequired,
@@ -61,8 +47,12 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   errorsUpdate,
 }) => {
   const prevErrorsRef = useRef<string>("");
-  const [account, setAccount] = useState<MediuxAccountStatus | null>(null);
-  const [busy, setBusy] = useState(false);
+  const account = useMediuxCreatorsStore((state) => state.account);
+  const setAccount = useMediuxCreatorsStore((state) => state.setAccount);
+  const loadAccount = useMediuxCreatorsStore((state) => state.loadAccount);
+  const { starting, signIn } = useStartMediuxSignIn();
+  const [signingOut, setSigningOut] = useState(false);
+  const busy = starting || signingOut;
 
   // Validation
   const errors = React.useMemo(() => {
@@ -89,12 +79,6 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     errorsUpdate(errors);
   }, [errors, errorsUpdate]);
 
-  const loadAccount = useCallback(async () => {
-    const resp = await GetMediuxAccount();
-    if (resp.status === "success" && resp.data) setAccount(resp.data);
-    return resp.data;
-  }, []);
-
   useEffect(() => {
     void loadAccount();
   }, [loadAccount, reconnectRequired]);
@@ -104,56 +88,11 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     onConnectionVerifiedChange?.(account !== null, account === null);
   }, [account, onConnectionVerifiedChange]);
 
-  // Keep showing the saved lists while the account needs to reconnect.
-  const connected = account?.connected === true;
-  const needsReconnect = account?.needs_reconnect === true;
-  const [creators, setCreators] = useState<MediuxCreatorInfo[] | null>(null);
-  useEffect(() => {
-    if (!connected && !needsReconnect) {
-      setCreators(null);
-      return;
-    }
-    let cancelled = false;
-    void GetFollowedAndHiddenCreators().then((resp) => {
-      if (!cancelled) setCreators(resp.status === "success" ? (resp.data?.creators ?? []) : []);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [connected, needsReconnect]);
-  const byName = (a: MediuxCreatorInfo, b: MediuxCreatorInfo) => a.username.localeCompare(b.username);
-  const following = creators?.filter((creator) => creator.follow).sort(byName) ?? null;
-  const hidden = creators?.filter((creator) => creator.hide).sort(byName) ?? null;
-
-  // Ask until the code is approved, denied or runs out
   const pending = account?.pending;
-  useEffect(() => {
-    if (!pending) return;
-    const interval = setInterval(async () => {
-      const status = await loadAccount();
-      if (!status || status.pending) return;
-      if (status.connected) toast.success(`Signed in to MediUX as ${status.username}`);
-      else if (status.error) toast.error(status.error);
-    }, SIGN_IN_POLL_MS);
-    return () => clearInterval(interval);
-  }, [pending, loadAccount]);
-
-  const signIn = async () => {
-    setBusy(true);
-    const resp = await StartMediuxSignIn();
-    setBusy(false);
-    if (resp.status !== "success" || !resp.data?.pending) {
-      toast.error(resp.error?.message || "Couldn't get a sign in code from MediUX");
-      return;
-    }
-    setAccount(resp.data);
-    window.open(resp.data.pending.verification_uri_complete, "_blank", "noopener,noreferrer");
-  };
-
   const signOut = async () => {
-    setBusy(true);
+    setSigningOut(true);
     const resp = await SignOutOfMediux();
-    setBusy(false);
+    setSigningOut(false);
     if (resp.status !== "success") {
       toast.error(resp.error?.message || "Couldn't sign out of MediUX");
       return;
@@ -180,58 +119,56 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         label="Account"
         help={
           <>
-            Optional. Sign in to use the creators you follow and hide on <MediuxLink />. aura doesn&apos;t need an
-            account for anything else.
+            Optional. Sign in to use the creators you follow and hide on <MediuxLink />, and to follow and hide them
+            from aura. aura doesn&apos;t need an account for anything else. The creators are in User Preferences.
           </>
         }
         stacked
       >
         {pending ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              Approve aura on MediUX with this code. It works for 10 minutes.
-            </p>
-            <span className="font-mono text-2xl font-semibold tracking-widest">{pending.user_code}</span>
-            <div className="flex flex-wrap gap-2">
-              <Button variant={"outline"} asChild size="sm" className="cursor-pointer">
-                <a href={pending.verification_uri_complete} target="_blank" rel="noopener noreferrer">
-                  Open MediUX
-                  <MediuxLogo className="size-3.5" />
-                </a>
-              </Button>
-              <Button variant="outline" size="sm" disabled={busy} onClick={signOut} className="cursor-pointer">
-                Cancel
-              </Button>
-            </div>
-          </div>
+          <MediuxSignInCode pending={pending} />
         ) : account?.connected ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8">
-                {/* The avatar from signing in, as accounts without sets aren't in MediUX's list of creators */}
-                <AvatarImage
-                  src={
-                    account.avatar_id
-                      ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}&username=${encodeURIComponent(account.username ?? "")}`
-                      : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
-                  }
-                  alt=""
-                />
-                <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <span className="text-sm">
-                Signed in as <span className="font-medium">{account.username}</span>
-              </span>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                  {/* The avatar from signing in, as accounts without sets aren't in MediUX's list of creators */}
+                  <AvatarImage
+                    src={
+                      account.avatar_id
+                        ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}&username=${encodeURIComponent(account.username ?? "")}`
+                        : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
+                    }
+                    alt=""
+                  />
+                  <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="text-sm">
+                  Signed in as <span className="font-medium">{account.username}</span>
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!editing || busy}
+                onClick={signOut}
+                className="cursor-pointer"
+              >
+                Sign Out
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!editing || busy}
-              onClick={signOut}
-              className="cursor-pointer"
-            >
-              Sign Out
-            </Button>
+            {/* Sign ins from before aura could follow and hide creators */}
+            {!account.can_manage_creators && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
+                  aura can now follow and hide creators for you. Sign in again to allow it.
+                </p>
+                <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
+                  {starting ? "Getting a code..." : "Sign In Again"}
+                </Button>
+              </div>
+            )}
+            {account.error && <p className="text-sm text-destructive">{account.error}</p>}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -244,7 +181,7 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
             {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
-                {busy ? "Getting a code..." : "Sign In to MediUX"}
+                {starting ? "Getting a code..." : "Sign In to MediUX"}
               </Button>
               {/* Signing out clears the saved lists */}
               {account?.needs_reconnect && (
@@ -262,45 +199,6 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
           </div>
         )}
       </PreferenceRow>
-
-      {(connected || needsReconnect) && (
-        <>
-          <PreferenceRow
-            label="Following"
-            help={
-              <>
-                Creators you follow on <MediuxLink />. They&apos;re always favorite creators. Changes on MediUX show
-                here within 5 minutes while signed in.
-              </>
-            }
-            stacked
-          >
-            <CreatorList
-              creators={following}
-              icon={<Heart className="h-4 w-4 fill-pink-500 text-pink-500" aria-hidden />}
-              empty="You don't follow any creators on MediUX."
-            />
-          </PreferenceRow>
-
-          <PreferenceRow
-            label="Hidden"
-            help={
-              <>
-                Creators you hide on <MediuxLink />. Their sets are hidden on the Media Item and Collection pages and
-                left out of new set alerts, and they&apos;re never used as favorite creators. Changes on MediUX show
-                here within 5 minutes while signed in.
-              </>
-            }
-            stacked
-          >
-            <CreatorList
-              creators={hidden}
-              icon={<EyeOff className="h-4 w-4 text-muted-foreground" aria-hidden />}
-              empty="You don't hide any creators on MediUX."
-            />
-          </PreferenceRow>
-        </>
-      )}
 
       <PreferenceRow
         label="Download Quality"
@@ -333,41 +231,3 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     </PreferenceCard>
   );
 };
-
-// The creators in a list from MediUX, each linking to their page
-function CreatorList({
-  creators,
-  icon,
-  empty,
-}: {
-  creators: MediuxCreatorInfo[] | null;
-  icon: React.ReactNode;
-  empty: string;
-}) {
-  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
-  if (creators === null) return <p className="text-sm text-muted-foreground">Loading...</p>;
-  if (creators.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
-  // Favorite creators first, by rank
-  const rank = (username: string) => {
-    const index = favoriteCreators.findIndex((name) => name.toLowerCase() === username.toLowerCase());
-    return index === -1 ? favoriteCreators.length : index;
-  };
-  const sorted = [...creators].sort((a, b) => rank(a.username) - rank(b.username));
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {sorted.map((creator) => (
-        <li key={creator.id || creator.username}>
-          <Link
-            to={`/creator/${creator.username}`}
-            className="flex items-center gap-2 rounded-md py-1 pr-2.5 pl-1 text-sm ring-1 ring-border/60 ring-inset hover:text-primary hover:ring-primary/50"
-          >
-            <CreatorAvatar username={creator.username} className="h-6 w-6 shrink-0" iconClassName="h-3.5 w-3.5" />
-            <span className="max-w-40 truncate">{creator.username}</span>
-            <FavoriteRankBadge username={creator.username} />
-            {icon}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}

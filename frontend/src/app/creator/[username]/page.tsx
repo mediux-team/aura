@@ -8,19 +8,17 @@ import {
   type CreatorTabCounts,
   GetCreatorSets,
 } from "@/services/mediux/creator-sets";
-import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
-import { EyeOff, Heart } from "lucide-react";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 
 import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/components/shared/boxset-display";
 import { CreatorLinks } from "@/components/shared/creator-links";
+import { CreatorRelationshipButtons } from "@/components/shared/creator-relationship-buttons";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
-import { MediuxLink } from "@/components/shared/mediux-link";
 import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { RefreshButton } from "@/components/shared/refresh-button";
@@ -28,6 +26,7 @@ import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 
 import { cn } from "@/lib/cn";
+import { useMediuxCreatorsStore } from "@/lib/stores/global-store-mediux-creators";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
@@ -52,6 +51,9 @@ const TABS: { value: CreatorTab; label: string; short: string; count: keyof Crea
 const HIDE_SAVED_FILTERS: TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS[] = ["notInDB", "otherSetInDB", "upgradeAvailable"];
 // Only a selected library has pages
 const hasPages = (q: CreatorSetsQuery) => !!q.library;
+
+// Until the creators you follow and hide are loaded
+const NO_CREATORS: MediuxCreatorInfo[] = [];
 
 const TAB_PICK_ORDER: CreatorTab[] = ["boxSets", "showSets", "movieSets", "collectionSets"];
 const countFor = (counts: CreatorTabCounts, tab: CreatorTab) => counts[TABS.find((t) => t.value === tab)!.count];
@@ -186,16 +188,7 @@ export default function CreatorPage() {
   const [avatarStatus, setAvatarStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
 
   // The creators you follow and hide on MediUX
-  const [followedHidden, setFollowedHidden] = useState<MediuxCreatorInfo[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    void GetFollowedAndHiddenCreators().then((response) => {
-      if (!cancelled) setFollowedHidden(response.data?.creators ?? []);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const followedHidden = useMediuxCreatorsStore((state) => state.creators) ?? NO_CREATORS;
   const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const followState = followedHidden.find((creator) => sameName(creator.username, username));
   // The rank auto download uses, hidden creators aren't ranked
@@ -253,18 +246,6 @@ export default function CreatorPage() {
                 Favorite #{favoriteRank}
               </span>
             )}
-            {followState?.follow && !followState.hide && (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-pink-500/15 px-2.5 text-xs font-medium text-pink-300">
-                <Heart className="h-3 w-3 fill-current" />
-                Following
-              </span>
-            )}
-            {followState?.hide && (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-secondary px-2.5 text-xs font-medium text-muted-foreground">
-                <EyeOff className="h-3 w-3" />
-                Hidden on <MediuxLink />
-              </span>
-            )}
             <a
               href={mediuxCreatorURL(mediuxSiteLink, username)}
               target="_blank"
@@ -275,6 +256,7 @@ export default function CreatorPage() {
               MediUX profile
             </a>
           </div>
+          <CreatorRelationshipButtons username={username} className="mt-1" />
           {/* The creator's links from their MediUX profile */}
           <CreatorLinks links={data?.links ?? []} className="mt-1" />
           <LoadTimingBadge

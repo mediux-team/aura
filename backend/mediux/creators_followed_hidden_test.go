@@ -110,3 +110,57 @@ func TestFollowedAndHiddenCreatorsAreKept(t *testing.T) {
 		t.Errorf("after the list got old MediUX was asked %d times, want 3", calls)
 	}
 }
+
+func TestSetCreatorRelationship(t *testing.T) {
+	fake := &fakeAccount{relationships: []string{
+		`{"data":[{"kind":"follow","target":{"id":"c3","username":"OldName","avatar":null}},{"kind":"hide","target":{"id":"c2","username":"Hidden","avatar":null}}],"meta":{"limit":100,"nextCursor":null}}`,
+	}}
+	fake.connection = &database.MediuxConnection{UserID: "u1", Username: "Viewer", Scopes: "relationships:read offline_access",
+		AccessToken: "access-2", AccessExpires: time.Now().Add(time.Hour), RefreshToken: "refresh-1"}
+	useFakeAccount(t, fake)
+
+	// Without the permission MediUX isn't asked
+	if _, Err := SetCreatorRelationship(testContext(), "Hidden", RelationshipFollow); Err.Message == "" || len(fake.changes) != 0 {
+		t.Fatalf("Err = %q, changes = %v, want refused", Err.Message, fake.changes)
+	}
+	fake.connection.Scopes = "relationships:read relationships:manage offline_access"
+	if _, Err := SetCreatorRelationship(testContext(), "Hidden", "block"); Err.Message == "" || len(fake.changes) != 0 {
+		t.Fatalf("Err = %q, changes = %v, want an unknown relationship refused", Err.Message, fake.changes)
+	}
+
+	if _, Err := GetFollowedAndHiddenCreators(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	// The same creator under a new name replaces the old entry
+	creators, Err := SetCreatorRelationship(testContext(), "NewName", RelationshipHide)
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	want := []models.MediuxCreatorInfo{{ID: "c3", Username: "NewName", Avatar: "a3", Hide: true}, {ID: "c2", Username: "Hidden", Hide: true}}
+	if !slices.Equal(creators, want) {
+		t.Errorf("creators = %+v, want %+v", creators, want)
+	}
+	// Any letter case clears it, and the list is kept without asking MediUX again
+	if _, Err = SetCreatorRelationship(testContext(), "hidden", RelationshipNone); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if creators, _ = GetFollowedAndHiddenCreators(testContext()); !slices.Equal(creators, want[:1]) {
+		t.Errorf("creators = %+v, want %+v", creators, want[:1])
+	}
+	wantChanges := []string{`PUT /relationships/NewName {"kind":"hide"}`, "DELETE /relationships/hidden "}
+	if !slices.Equal(fake.changes, wantChanges) {
+		t.Errorf("changes = %q, want %q", fake.changes, wantChanges)
+	}
+
+	// The daily follow limit doesn't stop other MediUX requests, and the list stays the same
+	fake.followLimit = true
+	if _, Err = SetCreatorRelationship(testContext(), "Someone", RelationshipFollow); Err.Message == "" {
+		t.Error("want the daily limit's error")
+	}
+	if until := PausedUntil(); !until.IsZero() {
+		t.Errorf("paused until %s, want no pause", until)
+	}
+	if creators, _ = GetFollowedAndHiddenCreators(testContext()); !slices.Equal(creators, want[:1]) {
+		t.Errorf("creators = %+v, want them unchanged", creators)
+	}
+}

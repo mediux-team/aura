@@ -4,13 +4,12 @@ import {
   UpgradeSavedSets,
   upgradeSetsMessage,
 } from "@/services/downloads/favorite-creators";
-import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { HandleSearch } from "@/services/search/api-search";
 import { ArrowDown, ArrowUp, BookmarkIcon, GripVertical, Heart, Library, Play, Plus, Star, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { toast } from "sonner";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { HelpTip, PreferenceCard, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
@@ -22,6 +21,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { useMediuxCreatorsStore } from "@/lib/stores/global-store-mediux-creators";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
@@ -48,16 +48,12 @@ export function FavoriteCreatorsCard() {
   );
 
   // The creators followed on MediUX, as they are always favorites
-  const [followed, setFollowed] = useState<string[]>([]);
-  useEffect(() => {
-    void GetFollowedAndHiddenCreators().then((response) =>
-      setFollowed(
-        (response.data?.creators ?? [])
-          .filter((creator) => creator.follow && !creator.hide)
-          .map((creator) => creator.username)
-      )
-    );
-  }, []);
+  const mediuxCreators = useMediuxCreatorsStore((state) => state.creators);
+  const followed = useMemo(
+    () =>
+      (mediuxCreators ?? []).filter((creator) => creator.follow && !creator.hide).map((creator) => creator.username),
+    [mediuxCreators]
+  );
   const isFollowed = (username: string) => followed.some((name) => sameName(name, username));
 
   // Add followed creators last, once the list matches the saved one
@@ -198,8 +194,7 @@ export function FavoriteCreatorsCard() {
                   or use the arrows to change the order.
                 </p>
                 <p>
-                  Creators you follow on <MediuxLink /> are always favorites. To remove one, unfollow them on{" "}
-                  <MediuxLink />.
+                  Creators you follow on <MediuxLink /> are always favorites. To remove one, unfollow them first.
                 </p>
                 <p>
                   Pick an image type to give it its own list, like one creator for posters and another for titlecards.
@@ -314,14 +309,16 @@ export function FavoriteCreatorsCard() {
 }
 
 // Search MediUX creators to add one. Only MediUX creators can be added, so a typed name has to match one.
-function CreatorSearchInput({
+export function CreatorSearchInput({
   isListed,
   onAdd,
   ariaLabel,
+  placeholder = "Add a creator by MediUX username",
 }: {
   isListed: (username: string) => boolean;
   onAdd: (username: string) => void;
   ariaLabel: string;
+  placeholder?: string;
 }) {
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState<MediuxCreatorInfo[]>([]);
@@ -368,7 +365,7 @@ function CreatorSearchInput({
             addTyped();
           }
         }}
-        placeholder="Add a creator by MediUX username"
+        placeholder={placeholder}
         aria-label={ariaLabel}
       />
       {shownSuggestions.length > 0 && (
@@ -503,7 +500,7 @@ function RankedCreator({
           size="icon"
           className="h-7 w-7 cursor-pointer text-destructive sm:h-8 sm:w-8"
           disabled={followed}
-          title={followed ? "Followed on MediUX. Unfollow them on MediUX to remove them" : undefined}
+          title={followed ? "Followed on MediUX. Unfollow them to remove them" : undefined}
           onClick={onRemove}
           aria-label={`Remove ${username}`}
         >

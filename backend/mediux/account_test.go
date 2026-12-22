@@ -3,7 +3,9 @@ package mediux
 import (
 	"aura/database"
 	"aura/logging"
+	"cmp"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,6 +24,9 @@ type fakeAccount struct {
 	refreshTries  int
 	revoked       string
 	relationships []string // Pages of relationships
+	scopes        string   // What the account allows, as JSON
+	changes       []string // The follows, hides and clears MediUX got
+	followLimit   bool     // Every change is over the daily limit
 	connection    *database.MediuxConnection
 }
 
@@ -30,10 +35,12 @@ func useFakeAccount(t *testing.T, fake *fakeAccount) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fake.Lock()
 		defer fake.Unlock()
-		_ = r.ParseForm()
+		if r.Method == http.MethodPost {
+			_ = r.ParseForm()
+		}
 		switch {
 		case r.URL.Path == "/api/auth/device/code":
-			if r.Form.Get("client_id") != ClientID || r.Form.Get("resource") != APIURL || !strings.Contains(r.Form.Get("scope"), "relationships:read") {
+			if r.Form.Get("client_id") != ClientID || r.Form.Get("resource") != APIURL || !strings.Contains(r.Form.Get("scope"), "relationships:read relationships:manage") {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
@@ -65,7 +72,24 @@ func useFakeAccount(t *testing.T, fake *fakeAccount) {
 		case r.URL.Path == "/api/auth/oauth2/revoke":
 			fake.revoked = r.Form.Get("token")
 		case r.URL.Path == "/account" && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer access-"):
-			_, _ = w.Write([]byte(`{"data":{"kind":"user","id":"u1","username":"Viewer","avatar":{"id":"av","extension":"png"},"scopes":["relationships:read","offline_access"]}}`))
+			_, _ = w.Write([]byte(`{"data":{"kind":"user","id":"u1","username":"Viewer","avatar":{"id":"av","extension":"png"},"scopes":` + cmp.Or(fake.scopes, `["relationships:read","offline_access"]`) + `}}`))
+		case strings.HasPrefix(r.URL.Path, "/relationships/") && r.Header.Get("Authorization") == "Bearer access-2":
+			body, _ := io.ReadAll(r.Body)
+			fake.changes = append(fake.changes, r.Method+" "+r.URL.Path+" "+string(body))
+			switch {
+			case fake.followLimit:
+				w.Header().Set("Retry-After", "40000")
+				w.WriteHeader(http.StatusTooManyRequests)
+				_, _ = w.Write([]byte(`{"data":null,"error":{"code":"request.rate_limited","message":"Follow limit reached","details":{"scope":"follows","limit":"daily"}}}`))
+			case r.Method == http.MethodDelete:
+				w.WriteHeader(http.StatusNoContent)
+			default:
+				kind := "hide"
+				if strings.Contains(string(body), "follow") {
+					kind = "follow"
+				}
+				_, _ = w.Write([]byte(`{"data":{"kind":"` + kind + `","target":{"id":"c3","username":"NewName","avatar":{"id":"a3","extension":"jpg"}},"createdAt":"2026-12-22T00:00:00Z"}}`))
+			}
 		case r.URL.Path == "/relationships" && r.Header.Get("Authorization") == "Bearer access-2":
 			page := 0
 			if r.URL.Query().Get("after") == "next" {
@@ -252,5 +276,35 @@ func TestSignOut(t *testing.T) {
 	}
 	if GetAccountStatus(testContext()).Connected {
 		t.Error("want signed out")
+	}
+}
+
+func TestCancellingASignInKeepsTheLastOne(t *testing.T) {
+	fake := &fakeAccount{pendingPolls: 1000}
+	fake.connection = &database.MediuxConnection{Username: "Viewer", Scopes: "relationships:read offline_access", RefreshToken: "refresh-1"}
+	useFakeAccount(t, fake)
+
+	status, Err := StartSignIn(testContext())
+	if Err.Message != "" || !status.Connected || status.CanManage || status.Pending == nil {
+		t.Fatalf("status = %+v, %q, want still signed in without the permission", status, Err.Message)
+	}
+	if Err := SignOut(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if status := GetAccountStatus(testContext()); !status.Connected || status.Pending != nil || fake.revoked != "" {
+		t.Errorf("status = %+v, revoked = %q, want the last sign in kept", status, fake.revoked)
+	}
+}
+
+func TestSigningInAgainAllowsManagingCreators(t *testing.T) {
+	fake := &fakeAccount{scopes: `["relationships:read","relationships:manage","offline_access"]`}
+	fake.connection = &database.MediuxConnection{UserID: "u1", Username: "Viewer", Scopes: "relationships:read offline_access", RefreshToken: "refresh-0"}
+	useFakeAccount(t, fake)
+
+	if _, Err := StartSignIn(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if status := waitFor(t, func(s AccountStatus) bool { return s.Pending == nil }); !status.Connected || !status.CanManage {
+		t.Errorf("status = %+v, want creators can be managed", status)
 	}
 }

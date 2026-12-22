@@ -18,6 +18,7 @@ export interface MediuxAccountStatus {
   avatar_id?: string;
   connected_at?: string;
   needs_reconnect: boolean; // MediUX stopped taking aura's sign in
+  can_manage_creators: boolean; // Whether aura may follow and hide creators, false until signing in again on older sign ins
   pending?: MediuxPendingSignIn;
   error?: string; // Why the last sign in failed
 }
@@ -34,6 +35,18 @@ export const GetMediuxAccount = async (): Promise<APIResponse<MediuxAccountStatu
 export const StartMediuxSignIn = async (): Promise<APIResponse<MediuxAccountStatus>> => {
   try {
     const response = await apiClient.post<APIResponse<MediuxAccountStatus>>(`/mediux/account/sign-in`);
+    return response.data;
+  } catch (error) {
+    return ReturnErrorMessage<MediuxAccountStatus>(error);
+  }
+};
+
+// CancelMediuxSignIn stops a sign in that's waiting, without signing out
+export const CancelMediuxSignIn = async (): Promise<APIResponse<MediuxAccountStatus>> => {
+  try {
+    const response = await apiClient.delete<APIResponse<MediuxAccountStatus>>(`/mediux/account`, {
+      params: { cancel: true },
+    });
     return response.data;
   } catch (error) {
     return ReturnErrorMessage<MediuxAccountStatus>(error);

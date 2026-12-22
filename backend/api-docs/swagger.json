@@ -6457,7 +6457,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Stops a sign in that's waiting, and signs aura out of the MediUX account.",
+                "description": "Stops a sign in that's waiting, or signs aura out of the MediUX account when there is none. With cancel=true it only stops a sign in, and never signs aura out.",
                 "produces": [
                     "application/json"
                 ],
@@ -6465,6 +6465,14 @@
                     "Mediux"
                 ],
                 "summary": "Sign Out of MediUX",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Only stop a sign in that's waiting",
+                        "name": "cancel",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6572,6 +6580,70 @@
                     "Mediux"
                 ],
                 "summary": "Get Followed and Hidden MediUX Creators",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_mediux.GetFollowedAndHiddenCreators_Response"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Follows or hides a creator on the MediUX account aura is signed in to, or clears it with none. A creator is followed or hidden, not both. Needs can_manage_creators on the MediUX account, sign in again when it's false. MediUX allows 50 follow changes a day. Returns every creator you follow or hide.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Follow or Hide a MediUX Creator",
+                "parameters": [
+                    {
+                        "description": "The creator, and follow, hide or none",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_mediux.setCreatorRelationshipRequest"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -10727,6 +10799,10 @@
                 "avatar_id": {
                     "type": "string"
                 },
+                "can_manage_creators": {
+                    "description": "Whether aura may follow and hide creators, false until signing in again on older sign ins",
+                    "type": "boolean"
+                },
                 "connected": {
                     "type": "boolean"
                 },
@@ -13301,6 +13377,18 @@
                     "items": {
                         "$ref": "#/definitions/models.SavedSetImage"
                     }
+                }
+            }
+        },
+        "routes_mediux.setCreatorRelationshipRequest": {
+            "type": "object",
+            "properties": {
+                "relationship": {
+                    "description": "follow, hide or none",
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
                 }
             }
         },

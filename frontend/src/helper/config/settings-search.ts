@@ -478,6 +478,12 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     ],
     configPath: "favorite_creators",
   },
+  {
+    sectionId: "user-preferences",
+    label: "Followed and Hidden Creators",
+    description: "Follow or hide MediUX creators",
+    keywords: ["follow", "unfollow", "hide", "hidden", "unhide", "block", "creators", "mediux"],
+  },
 
   // Advanced
   {

@@ -7,11 +7,13 @@
 - Added a Radarr webhook. When Radarr imports, upgrades or renames a movie's file, aura applies your saved images for that movie again straight away. See "Radarr Webhook Integration" in the docs to set it up. Its notifications use the same template as the Sonarr webhook.
 - Added Bulk Edit to Media Items. Select several items to ignore them, stop ignoring them, or turn Notify on New Sets on or off, all at once.
 - Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and you can open both larger.
+- You can now follow and hide MediUX creators from aura, on a creator's page and in User Preferences. If you're already signed in to MediUX, you have to sign in once more to allow it.
 
 ### Updated
 
 - Collections and standalone images now use the same download window as sets. For standalone images, you can also pick which image types to download.
 - Standalone images now say when they replace an image from one of your saved sets, on the Media Item page and in the download window.
+- The lists of creators you follow and hide moved from the MediUX settings to User Preferences.
 
 ### Fixed
 

@@ -251,6 +251,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Post("/account/sign-in", routes_mediux.StartMediuxSignIn)
 			r.Delete("/account", routes_mediux.SignOutOfMediux)
 			r.Get("/creators/follow-hide", routes_mediux.GetFollowedAndHiddenCreators)
+			r.Post("/creators/follow-hide", routes_mediux.SetCreatorRelationship)
 			r.Get("/set", routes_mediux.GetSetByID)
 			r.Get("/sets/item", routes_mediux.GetItemSets)
 			r.Get("/standalone/item", routes_mediux.GetItemStandaloneAssets)

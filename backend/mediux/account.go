@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -18,8 +19,11 @@ import (
 // The app aura signs in to MediUX as
 const ClientID = "H7VBpWvsKYOcRZwQqoHbQqPhgOCYk5x7"
 
-// What aura asks to see on the MediUX account
-const accountScopes = "relationships:read offline_access"
+// What aura asks to see and change on the MediUX account
+const accountScopes = "relationships:read " + manageScope + " offline_access"
+
+// The permission to follow and hide creators, sign ins from before v1.3.0 don't have it
+const manageScope = "relationships:manage"
 
 // The access token is refreshed this long before it runs out
 const refreshEarly = time.Minute
@@ -58,7 +62,8 @@ type AccountStatus struct {
 	Username       string         `json:"username,omitempty"`
 	AvatarID       string         `json:"avatar_id,omitempty"`
 	ConnectedAt    *time.Time     `json:"connected_at,omitempty"`
-	NeedsReconnect bool           `json:"needs_reconnect"` // MediUX stopped taking aura's sign in
+	NeedsReconnect bool           `json:"needs_reconnect"`     // MediUX stopped taking aura's sign in
+	CanManage      bool           `json:"can_manage_creators"` // Whether aura may follow and hide creators, false until signing in again on older sign ins
 	Pending        *PendingSignIn `json:"pending,omitempty"`
 	Error          string         `json:"error,omitempty"` // Why the last sign in failed
 }
@@ -207,7 +212,7 @@ func connectAccount(ctx context.Context, token tokenResponse) logging.LogErrorIn
 		return logging.LogErrorInfo{Message: "MediUX didn't send a token", Help: "Sign in again"}
 	}
 	var account apiAccount
-	if _, Err := accountRequest(ctx, http.MethodGet, "/account", token.AccessToken, &account, nil); Err.Message != "" {
+	if _, Err := accountRequest(ctx, http.MethodGet, "/account", token.AccessToken, nil, &account, nil); Err.Message != "" {
 		return Err
 	}
 	connection := database.MediuxConnection{
@@ -244,6 +249,7 @@ func GetAccountStatus(ctx context.Context) AccountStatus {
 		connectedAt := connection.ConnectedAt
 		status.Connected = !connection.NeedsReconnect
 		status.NeedsReconnect = connection.NeedsReconnect
+		status.CanManage = status.Connected && canManage(connection)
 		status.Username, status.AvatarID, status.ConnectedAt = connection.Username, connection.AvatarID, &connectedAt
 	}
 	signIn.Lock()
@@ -256,18 +262,29 @@ func GetAccountStatus(ctx context.Context) AccountStatus {
 	return status
 }
 
-// SignOut stops a sign in that's waiting, and signs aura out of MediUX
-func SignOut(ctx context.Context) logging.LogErrorInfo {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Signing Out of MediUX", logging.LevelInfo)
-	defer logAction.Complete()
+// canManage is whether the sign in lets aura follow and hide creators
+func canManage(connection database.MediuxConnection) bool {
+	return slices.Contains(strings.Fields(connection.Scopes), manageScope)
+}
 
+// CancelSignIn stops a sign in that's waiting, without signing aura out
+func CancelSignIn() (cancelled bool) {
 	signIn.Lock()
-	cancelling := signIn.pending != nil
+	defer signIn.Unlock()
+	cancelled = signIn.pending != nil
 	if signIn.stop != nil {
 		signIn.stop()
 	}
 	signIn.pending, signIn.stop, signIn.lastError = nil, nil, ""
-	signIn.Unlock()
+	return cancelled
+}
+
+// SignOut stops a sign in that's waiting, or signs aura out of MediUX when there is none
+func SignOut(ctx context.Context) logging.LogErrorInfo {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Signing Out of MediUX", logging.LevelInfo)
+	defer logAction.Complete()
+
+	cancelling := CancelSignIn()
 
 	followHideMu.Lock()
 	defer followHideMu.Unlock()
@@ -278,8 +295,8 @@ func SignOut(ctx context.Context) logging.LogErrorInfo {
 		logAction.SetErrorFromInfo(Err)
 		return *logAction.Error
 	}
-	// Cancelling a reconnect leaves the previous account's saved creators in place.
-	if !found || (cancelling && connection.NeedsReconnect) {
+	// Cancelling a sign in leaves the previous one and its saved creators in place.
+	if !found || cancelling {
 		return logging.LogErrorInfo{}
 	}
 	// MediUX forgets the sign in, aura signs out even when it can't reach MediUX
@@ -368,23 +385,28 @@ func accessToken(ctx context.Context, forceRefresh bool) (token string, signedIn
 
 // getAccountAPI reads a path that needs the account into data, and meta when given. signedIn is false without an account.
 func getAccountAPI(ctx context.Context, apiPath string, data any, meta any) (signedIn bool, Err logging.LogErrorInfo) {
+	return callAccountAPI(ctx, http.MethodGet, apiPath, nil, data, meta)
+}
+
+// callAccountAPI sends a request that needs the account, and again with a new access token when MediUX ended the last one
+func callAccountAPI(ctx context.Context, method, apiPath string, send []byte, data any, meta any) (signedIn bool, Err logging.LogErrorInfo) {
 	token, signedIn, Err := accessToken(ctx, false)
 	if Err.Message != "" || !signedIn {
 		return signedIn, Err
 	}
-	status, Err := accountRequest(ctx, http.MethodGet, apiPath, token, data, meta)
+	status, Err := accountRequest(ctx, method, apiPath, token, send, data, meta)
 	// MediUX may have ended the token early
 	if status == http.StatusUnauthorized {
 		if token, _, Err = accessToken(ctx, true); Err.Message != "" {
 			return true, Err
 		}
-		_, Err = accountRequest(ctx, http.MethodGet, apiPath, token, data, meta)
+		_, Err = accountRequest(ctx, method, apiPath, token, send, data, meta)
 	}
 	return true, Err
 }
 
 // accountRequest sends a request with the access token. Responses for the account aren't cached.
-func accountRequest(ctx context.Context, method, apiPath, token string, data any, meta any) (status int, Err logging.LogErrorInfo) {
+func accountRequest(ctx context.Context, method, apiPath, token string, send []byte, data any, meta any) (status int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: %s %s", method, apiPath), logging.LevelTrace)
 	defer logAction.Complete()
 
@@ -392,14 +414,23 @@ func accountRequest(ctx context.Context, method, apiPath, token string, data any
 		logAction.SetErrorFromInfo(Err)
 		return http.StatusTooManyRequests, *logAction.Error
 	}
-	resp, body, Err := httpx.MakeHTTPRequest(ctx, APIURL+apiPath, method, map[string]string{
+	headers := map[string]string{
 		"Accept":        "application/json",
 		"User-Agent":    "aura/" + config.AppVersion,
 		"Authorization": "Bearer " + token,
-	}, 60, nil, "MediUX")
+	}
+	if send != nil {
+		headers["Content-Type"] = "application/json"
+	}
+	resp, body, Err := httpx.MakeHTTPRequest(ctx, APIURL+apiPath, method, headers, 60, send, "MediUX")
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return 0, *logAction.Error
+	}
+	// The daily limit is only for following, other requests don't wait for it
+	if resp.StatusCode == http.StatusTooManyRequests && isFollowLimit(body) {
+		logAction.SetError("You've reached MediUX's daily limit for following creators", "MediUX allows 50 follow changes a day. Try again tomorrow", nil)
+		return resp.StatusCode, *logAction.Error
 	}
 	// Not tried again, but every request waits as long as MediUX asks
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
@@ -414,11 +445,27 @@ func accountRequest(ctx context.Context, method, apiPath, token string, data any
 		logAction.SetErrorFromInfo(Err)
 		return resp.StatusCode, *logAction.Error
 	}
+	// Clearing a follow or hide has no response body
+	if resp.StatusCode == http.StatusNoContent {
+		return resp.StatusCode, logging.LogErrorInfo{}
+	}
 	if Err := decodeAPIResponse(apiPath, body, data, meta); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return resp.StatusCode, *logAction.Error
 	}
 	return resp.StatusCode, logging.LogErrorInfo{}
+}
+
+// isFollowLimit is whether MediUX refused a request because too many creators were followed today
+func isFollowLimit(body []byte) bool {
+	var envelope struct {
+		Error struct {
+			Details struct {
+				Scope string `json:"scope"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	return json.Unmarshal(body, &envelope) == nil && envelope.Error.Details.Scope == "follows"
 }
 
 // postAuth posts a form to MediUX's sign in routes and reads the reply into out. An OAuth error is read into out too.
