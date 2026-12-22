@@ -8,6 +8,7 @@
 ### Fixed
 
 - Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
+- The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
 
 ---
 

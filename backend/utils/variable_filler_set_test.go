@@ -110,6 +110,10 @@ func TestTemplateVarsSonarrSet(t *testing.T) {
 			"Sonarr upgraded Season 1 Episode 3's file, so aura applied its titlecard again.\n\nTitlecard was successfully applied again.", "Sonarr, Upgrade"},
 		{"Upgrade", []models.ImageFile{episode(1, 9), episode(2, 1)}, "2 Images Applied Again",
 			"Sonarr upgraded the files of Season 1 Episode 9 and Season 2 Episode 1, so aura applied their titlecards again.\n\n2 Titlecards were successfully applied again.", "Sonarr, Upgrade"},
+		{"Rename", []models.ImageFile{episode(1, 3)}, "1 Image Applied Again",
+			"Sonarr renamed Season 1 Episode 3's file, so aura applied its titlecard again.\n\nTitlecard was successfully applied again.", "Sonarr, Rename"},
+		{"Rename", []models.ImageFile{episode(1, 3), episode(1, 4)}, "2 Images Applied Again",
+			"Sonarr renamed the files of Season 1 Episodes 3 and 4, so aura applied their titlecards again.\n\n2 Titlecards were successfully applied again.", "Sonarr, Rename"},
 	} {
 		set := queued(tc.reasonTitle, tc.images...)
 		vars := TemplateVars_SonarrSet(item, set, DownloadOutcome{Applied: tc.images})

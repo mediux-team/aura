@@ -19,8 +19,12 @@ import (
 	"time"
 )
 
+// Set in tests
+var getShowDetails = mediaserver.GetMediaItemDetails
+
 type SonarrWebHookOnUpgradePayload struct {
 	DeletedFiles []SonarrFile    `json:"deletedFiles"`
+	RenamedFiles []SonarrFile    `json:"renamedEpisodeFiles"` // Only for renames, which don't have Episodes
 	EpisodeFile  SonarrFile      `json:"episodeFile"`
 	Episodes     []SonarrEpisode `json:"episodes"`
 	EventType    string          `json:"eventType"`
@@ -45,6 +49,17 @@ type SonarrSeries struct {
 	TmdbID int    `json:"tmdbId"`
 }
 
+// kind is what Sonarr did with the files: Download, Upgrade or Rename
+func (payload SonarrWebHookOnUpgradePayload) kind() string {
+	switch {
+	case payload.EventType == "Rename":
+		return "Rename"
+	case payload.IsUpgrade:
+		return "Upgrade"
+	}
+	return "Download"
+}
+
 type mediaItemFetchInfo struct {
 	FromCache bool
 	FetchErr  string
@@ -53,7 +68,7 @@ type mediaItemFetchInfo struct {
 
 // SonarrWebhookHandler godoc
 // @Summary      Sonarr/Radarr Webhook
-// @Description  Receives Sonarr/Radarr "On Import"/"On Upgrade" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings > Auth).
+// @Description  Receives Sonarr's "On File Import", "On File Upgrade" and "On Rename" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings > Auth).
 // @Tags         Sonarr/Radarr
 // @Accept       json
 // @Security     BasicAuth
@@ -81,8 +96,8 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Run Validation on Payload to determine if we could/should proceed
-	// We only want to run this when EventType is Download
-	if payload.EventType != "Download" {
+	// We only want to run this when EventType is Download or Rename
+	if payload.EventType != "Download" && payload.EventType != "Rename" {
 		logAction.AppendResult("event_type", payload.EventType)
 		w.WriteHeader(http.StatusOK)
 		return
@@ -90,7 +105,11 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		logAction.AppendResult("series_info", "missing or invalid")
 		w.WriteHeader(http.StatusOK)
 		return
-	} else if len(payload.Episodes) == 0 {
+	} else if payload.EventType == "Rename" && len(payload.RenamedFiles) == 0 {
+		logAction.AppendResult("renamed_files", "no renamed files in payload")
+		w.WriteHeader(http.StatusOK)
+		return
+	} else if payload.EventType == "Download" && len(payload.Episodes) == 0 {
 		logAction.AppendResult("episodes_info", "no episodes in payload")
 		w.WriteHeader(http.StatusOK)
 		return
@@ -207,65 +226,26 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 	}
 	actionGetFromCache.Complete()
 
-	_, actionGetFromMediaServer := logging.AddSubActionToContext(
-		ctx,
-		fmt.Sprintf("Getting %s Item details from MediaServer", utils.MediaItemInfo(dbItem.MediaItem)),
-		logging.LevelTrace,
-	)
-
-	retrySleep := 10 * time.Second
-	maxRetries := 6
-	var Err logging.LogErrorInfo
-
-	for attempt := 1; attempt <= maxRetries; attempt++ {
-		found, Err = mediaserver.GetMediaItemDetails(ctx, mediaItem)
-		if Err.Message == "" && found {
-			actionGetFromMediaServer.AppendResult("attempt", attempt)
-			actionGetFromMediaServer.Complete()
-			break
-		}
-
-		if Err.Message != "" {
-			actionGetFromMediaServer.AppendWarning(
-				fmt.Sprintf("attempt_%d_error", attempt),
-				Err.Message,
-			)
-		} else {
-			actionGetFromMediaServer.AppendWarning(
-				fmt.Sprintf("attempt_%d_not_found", attempt),
-				"Media item not found yet",
-			)
-		}
-
-		// No more retries left
-		if attempt == maxRetries {
-			actionGetFromMediaServer.SetError(
-				"Media item not found after retries",
-				"The media server did not return the item within retry window",
-				map[string]any{
-					"max_retries": maxRetries,
-					"retry_sleep": retrySleep.String(),
-					"item":        utils.MediaItemInfo(*mediaItem),
-				},
-			)
-			actionGetFromMediaServer.Complete()
+	missing, ok := getSonarrShow(ctx, mediaItem, payload.RenamedFiles)
+	if !ok {
+		return
+	}
+	if payload.kind() == "Rename" {
+		payload.Episodes = renamedEpisodes(ctx, *mediaItem, payload.RenamedFiles, missing)
+		if len(payload.Episodes) == 0 {
 			return
 		}
-
-		_, retrySleepAction := logging.AddSubActionToContext(
-			ctx,
-			fmt.Sprintf("Media item not ready; sleeping %v before retry %d/%d", retrySleep, attempt, maxRetries),
-			logging.LevelTrace,
-		)
-		time.Sleep(retrySleep)
-		retrySleepAction.Complete()
 	}
 
 	reasonTitle := "New Download"
 	reason := "Sonarr downloaded the episode, so aura applied its titlecard."
-	if payload.IsUpgrade {
+	switch payload.kind() {
+	case "Upgrade":
 		reasonTitle = "Upgrade"
 		reason = "Sonarr upgraded the episode file, so aura applied its titlecard again."
+	case "Rename":
+		reasonTitle = "Rename"
+		reason = "Sonarr renamed the episode file, so aura applied its titlecard again."
 	}
 
 	updates := []models.DBPosterSetDetail{}
@@ -316,6 +296,73 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 	if Err := downloadqueue.AddToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Assets: assets, Source: models.SourceSonarrWebhook}); Err.Message != "" {
 		logging.Event(ctx, logging.LevelError, "Failed to add the Sonarr images to the Download Queue", map[string]any{"item": utils.MediaItemInfo(*mediaItem), "error": Err.Message})
 	}
+}
+
+// getSonarrShow gets the show's details from the media server, trying again until it has the show and its renamed files.
+// missing is the renamed files it still doesn't have after the last try.
+func getSonarrShow(ctx context.Context, mediaItem *models.MediaItem, renamed []SonarrFile) (missing []SonarrFile, ok bool) {
+	_, actionGetFromMediaServer := logging.AddSubActionToContext(
+		ctx,
+		fmt.Sprintf("Getting %s Item details from MediaServer", utils.MediaItemInfo(*mediaItem)),
+		logging.LevelTrace,
+	)
+
+	retrySleep := 10 * time.Second
+	maxRetries := 6
+
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		found, Err := getShowDetails(ctx, mediaItem)
+		loaded := Err.Message == "" && found
+		if loaded {
+			_, missing = matchRenamedFiles(*mediaItem, renamed)
+		}
+		if loaded && (len(missing) == 0 || attempt == maxRetries) {
+			actionGetFromMediaServer.AppendResult("attempt", attempt)
+			actionGetFromMediaServer.Complete()
+			return missing, true
+		}
+
+		if Err.Message != "" {
+			actionGetFromMediaServer.AppendWarning(
+				fmt.Sprintf("attempt_%d_error", attempt),
+				Err.Message,
+			)
+		} else if loaded {
+			actionGetFromMediaServer.AppendWarning(
+				fmt.Sprintf("attempt_%d_renamed_files", attempt),
+				fmt.Sprintf("%d renamed files not found yet", len(missing)),
+			)
+		} else {
+			actionGetFromMediaServer.AppendWarning(
+				fmt.Sprintf("attempt_%d_not_found", attempt),
+				"Media item not found yet",
+			)
+		}
+
+		// No more retries left
+		if attempt == maxRetries {
+			actionGetFromMediaServer.SetError(
+				"Media item not found after retries",
+				"The media server did not return the item within retry window",
+				map[string]any{
+					"max_retries": maxRetries,
+					"retry_sleep": retrySleep.String(),
+					"item":        utils.MediaItemInfo(*mediaItem),
+				},
+			)
+			actionGetFromMediaServer.Complete()
+			return nil, false
+		}
+
+		_, retrySleepAction := logging.AddSubActionToContext(
+			ctx,
+			fmt.Sprintf("Media item not ready; sleeping %v before retry %d/%d", retrySleep, attempt, maxRetries),
+			logging.LevelTrace,
+		)
+		time.Sleep(retrySleep)
+		retrySleepAction.Complete()
+	}
+	return missing, false
 }
 
 // sonarrAssets are the saved standalone images for the episodes in the Sonarr payload, picked like a set's images

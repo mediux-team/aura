@@ -653,17 +653,17 @@ func episodeName(image models.ImageFile) string {
 	return fmt.Sprintf("Season %d Episode %d", *image.SeasonNumber, *image.EpisodeNumber)
 }
 
-// TemplateVars_SonarrSet is the variables of the images applied after Sonarr downloaded or upgraded episodes
+// TemplateVars_SonarrSet is the variables of the images applied after Sonarr downloaded, upgraded or renamed episodes
 func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
 	images := slices.Concat(o.Applied, o.Failed)
-	upgrade := sonarrUpgrade(setItem)
+	fileChange := sonarrFileChange(setItem)
 	words := downloadedWords
-	if upgrade && o.SavedOnly {
+	if fileChange != "" && o.SavedOnly {
 		words = savedAgainWords
-	} else if upgrade {
+	} else if fileChange != "" {
 		words = appliedAgainWords
 	}
-	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade, o.appliedWord()), words)
+	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, fileChange, o.appliedWord()), words)
 	vars["ImageName"] = strings.Join(imageNames(mediaItem, images), ", ")
 	types := []string{}
 	for _, image := range images {
@@ -679,30 +679,41 @@ func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 	return vars
 }
 
-// appliedAgainWords are the words for images Sonarr's upgrade applied again
+// appliedAgainWords are the words for images applied again after Sonarr upgraded or renamed a file
 var appliedAgainWords = downloadWords{"Applied Again", "applied again", "apply again", "Apply Again"}
 
 // savedAgainWords are appliedAgainWords when the images were only saved
 var savedAgainWords = downloadWords{"Saved Again", "saved again", "save again", "Save Again"}
 
-// sonarrUpgrade is whether Sonarr upgraded the episodes' files, otherwise it downloaded new episodes
-func sonarrUpgrade(setItem models.DBPosterSetDetail) bool {
-	return slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "Upgrade" })
+// sonarrFileChange is "upgraded" or "renamed" when Sonarr did that to the episodes' files, empty when it downloaded new episodes
+func sonarrFileChange(setItem models.DBPosterSetDetail) string {
+	for _, image := range setItem.OnlyImages {
+		switch image.ReasonTitle {
+		case "Upgrade":
+			return "upgraded"
+		case "Rename":
+			return "renamed"
+		}
+	}
+	return ""
 }
 
-// SonarrSourceLabel is the From line of a Sonarr download, which says whether it was a new download or an upgrade
+// SonarrSourceLabel is the From line of a Sonarr download, which says whether it was a new download, an upgrade or a rename
 func SonarrSourceLabel(setItem models.DBPosterSetDetail) string {
 	switch {
-	case sonarrUpgrade(setItem):
+	case sonarrFileChange(setItem) == "upgraded":
 		return "Sonarr, Upgrade"
+	case sonarrFileChange(setItem) == "renamed":
+		return "Sonarr, Rename"
 	case slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "New Download" }):
 		return "Sonarr, New Download"
 	}
 	return models.SourceLabel(models.SourceSonarrWebhook)
 }
 
-// sonarrWhy is a line for the episodes Sonarr downloaded or upgraded, and one for each new season. applied is "applied" or "saved".
-func sonarrWhy(images []models.ImageFile, upgrade bool, applied string) []string {
+// sonarrWhy is a line for the episodes Sonarr downloaded, upgraded or renamed, and one for each new season.
+// fileChange is from sonarrFileChange, applied is "applied" or "saved".
+func sonarrWhy(images []models.ImageFile, fileChange, applied string) []string {
 	episodes := []models.ImageFile{}
 	seasons := []int{}
 	seasonTypes := map[int][]string{}
@@ -729,12 +740,12 @@ func sonarrWhy(images []models.ImageFile, upgrade bool, applied string) []string
 		if len(episodes) > 1 {
 			its, titlecards = "their", "titlecards"
 		}
-		if upgrade {
+		if fileChange != "" {
 			files := names + "'s file"
 			if len(episodes) > 1 {
 				files = "the files of " + names
 			}
-			lines = append(lines, fmt.Sprintf("Sonarr upgraded %s, so %s %s %s %s again.", files, config.AppName, applied, its, titlecards))
+			lines = append(lines, fmt.Sprintf("Sonarr %s %s, so %s %s %s %s again.", fileChange, files, config.AppName, applied, its, titlecards))
 		} else {
 			lines = append(lines, fmt.Sprintf("Sonarr downloaded %s, so %s %s %s %s.", names, config.AppName, applied, its, titlecards))
 		}

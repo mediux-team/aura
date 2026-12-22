@@ -9051,10 +9051,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Receives Sonarr/Radarr "On Import"/"On Upgrade" webhook events.
-        Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection
-        type has no custom-header support - set the Username field to anything, and
-        the Password field to your aura API key (Settings > Auth).
+      description: Receives Sonarr's "On File Import", "On File Upgrade" and "On Rename"
+        webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook
+        connection type has no custom-header support - set the Username field to anything,
+        and the Password field to your aura API key (Settings > Auth).
       responses:
         "200":
           description: OK

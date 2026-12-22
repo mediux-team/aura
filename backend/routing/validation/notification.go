@@ -502,7 +502,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		autodownload(models.SourceUpdatedSets, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}})
 		autodownload(models.SourceAutoRecheck, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}})
 	case config.TemplateTypeSonarrNotification:
-		// sonarr renders one example, the images queued for a new download or an upgrade
+		// sonarr renders one example, the images queued for a new download, an upgrade or a rename
 		sonarr := func(reasonTitle string, o utils.DownloadOutcome) {
 			queued := set
 			queued.OnlyImages = nil
@@ -526,6 +526,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		sonarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{specials}})
 		sonarr("Upgrade", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}})
 		sonarr("Upgrade", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}, Warnings: saveWarning})
+		sonarr("Rename", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3), episode(1, 4)}})
 		sonarr("New Download", failed([]models.ImageFile{episode(2, 1)}, true, season(2), badGateway))
 		sonarr("Upgrade", failed(nil, false, episode(1, 3), slowDown))
 		sonarr("Upgrade", utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})

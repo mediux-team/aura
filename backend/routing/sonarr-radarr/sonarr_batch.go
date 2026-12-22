@@ -6,7 +6,6 @@ import (
 	"aura/utils"
 	"context"
 	"fmt"
-	"strconv"
 	"sync"
 	"time"
 )
@@ -30,26 +29,27 @@ type sonarrBatch struct {
 
 var sonarrBatches = struct {
 	sync.Mutex
-	byShow map[string]*sonarrBatch // Key: show TMDB ID|library|is upgrade
+	byShow map[string]*sonarrBatch // Key: show TMDB ID|library|kind
 }{byShow: map[string]*sonarrBatch{}}
 
 // Replaced in tests
 var processSonarrBatch = processSonarrDownloadEvent
 
-// batchSonarrWebhook adds the webhook's episodes to the show's batch. New downloads and upgrades have their own batches.
+// batchSonarrWebhook adds the webhook's episodes to the show's batch. New downloads, upgrades and renames have their own batches.
 func batchSonarrWebhook(ctx context.Context, payload SonarrWebHookOnUpgradePayload, dbItem models.DBSavedItem, assets []models.SavedAsset) {
-	key := dbItem.MediaItem.TMDB_ID + "|" + dbItem.MediaItem.LibraryTitle + "|" + strconv.FormatBool(payload.IsUpgrade)
+	key := dbItem.MediaItem.TMDB_ID + "|" + dbItem.MediaItem.LibraryTitle + "|" + payload.kind()
 	sonarrBatches.Lock()
 	defer sonarrBatches.Unlock()
 
 	batch, ok := sonarrBatches.byShow[key]
 	if !ok {
 		batch = &sonarrBatch{ctx: ctx, payload: payload, dbItem: dbItem, assets: assets, started: time.Now()}
-		batch.payload.Episodes = nil
+		batch.payload.Episodes, batch.payload.RenamedFiles = nil, nil
 		sonarrBatches.byShow[key] = batch
 	}
 	batch.webhooks++
 	batch.payload.Episodes = append(batch.payload.Episodes, payload.Episodes...)
+	batch.payload.RenamedFiles = append(batch.payload.RenamedFiles, payload.RenamedFiles...)
 
 	wait := min(sonarrBatchDelay, sonarrBatchMaxWait-time.Since(batch.started))
 	if batch.timer == nil {
@@ -71,15 +71,15 @@ func runSonarrBatch(key string, batch *sonarrBatch) {
 	delete(sonarrBatches.byShow, key)
 	sonarrBatches.Unlock()
 
-	eventType := "Download"
-	if batch.payload.IsUpgrade {
-		eventType = "Upgrade"
-	}
 	ctx, ld := logging.CreateLoggingContext(batch.ctx, "Handle Sonarr Webhook Background Task")
 	defer ld.Recover()
-	action := ld.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", eventType, utils.MediaItemInfo(batch.dbItem.MediaItem)), logging.LevelInfo)
+	action := ld.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", batch.payload.kind(), utils.MediaItemInfo(batch.dbItem.MediaItem)), logging.LevelInfo)
 	action.AppendResult("webhooks", batch.webhooks)
-	action.AppendResult("episodes", len(batch.payload.Episodes))
+	if batch.payload.kind() == "Rename" {
+		action.AppendResult("renamed_files", len(batch.payload.RenamedFiles))
+	} else {
+		action.AppendResult("episodes", len(batch.payload.Episodes))
+	}
 
 	processSonarrBatch(logging.WithCurrentAction(ctx, action), batch.payload, batch.dbItem, batch.assets)
 	action.Complete()

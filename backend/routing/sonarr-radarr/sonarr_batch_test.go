@@ -131,8 +131,8 @@ func TestSonarrBatch(t *testing.T) {
 	})
 }
 
-// A webhook for each episode of a new season is handled as one download
-func TestSonarrWebhookHandlerNewSeason(t *testing.T) {
+// A webhook for each episode of a new season is handled as one download, and a rename on its own
+func TestSonarrWebhookHandler(t *testing.T) {
 	t.Setenv(config.DatabasePathEnv, "")
 	previousPath, previousClient, previousDelay := config.ConfigPath, database.Client, sonarrBatchDelay
 	config.ConfigPath = t.TempDir()
@@ -176,5 +176,21 @@ func TestSonarrWebhookHandlerNewSeason(t *testing.T) {
 	time.Sleep(2 * sonarrBatchDelay)
 	if len(runs) != 0 {
 		t.Errorf("%d more runs, want one for the season", len(runs))
+	}
+
+	// A rename is handled too, and one without files or another event isn't
+	for _, body := range []string{sonarrRename, `{"eventType":"Rename","series":{"title":"Show","tmdbId":80350}}`, `{"eventType":"Test","series":{"title":"Show","tmdbId":80350}}`} {
+		w := httptest.NewRecorder()
+		SonarrWebhookHandler(w, httptest.NewRequest(http.MethodPost, "/api/sonarr/webhook?library=Series", strings.NewReader(body)))
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, %s", w.Code, w.Body)
+		}
+	}
+	time.Sleep(3 * sonarrBatchDelay)
+	if len(runs) != 1 {
+		t.Fatalf("runs = %d, want only the rename", len(runs))
+	}
+	if run := <-runs; run.payload.kind() != "Rename" || len(run.payload.RenamedFiles) != 2 {
+		t.Errorf("run = %+v, want the rename of 2 files", run.payload)
 	}
 }
