@@ -11,6 +11,7 @@
 ### Updated
 
 - Collections and standalone images now use the same download window as sets. For standalone images, you can also pick which image types to download.
+- Standalone images now say when they replace an image from one of your saved sets, on the Media Item page and in the download window.
 
 ### Fixed
 

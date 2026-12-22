@@ -6904,7 +6904,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The images MediUX has for a movie or show that aren't in a set, with the ones saved for the item. Each standalone image is saved for its own spot, like season 2's poster, and sets don't replace it during Auto Download. When some of a show's seasons can't be loaded, incomplete is true and the other images are still returned.",
+                "description": "The images MediUX has for a movie or show that aren't in a set, with the ones saved for the item. Each standalone image is saved for its own spot, like season 2's poster, and sets don't replace it during Auto Download. set_images is the spots the item's saved sets have an image for. When some of a show's seasons can't be loaded, incomplete is true and the other images are still returned.",
                 "produces": [
                     "application/json"
                 ],
@@ -11819,6 +11819,30 @@
                 }
             }
         },
+        "models.SavedSetImage": {
+            "type": "object",
+            "properties": {
+                "creator": {
+                    "type": "string"
+                },
+                "episode_number": {
+                    "type": "integer"
+                },
+                "season_number": {
+                    "type": "integer"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_type": {
+                    "description": "show, movie or collection",
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
         "models.SelectedTypes": {
             "type": "object",
             "properties": {
@@ -13269,6 +13293,13 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.SavedAsset"
+                    }
+                },
+                "set_images": {
+                    "description": "The spots the item's saved sets have an image for",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SavedSetImage"
                     }
                 }
             }

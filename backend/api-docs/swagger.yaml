@@ -2702,6 +2702,22 @@ definitions:
         description: Size of the original in pixels, 0 when unknown
         type: integer
     type: object
+  models.SavedSetImage:
+    properties:
+      creator:
+        type: string
+      episode_number:
+        type: integer
+      season_number:
+        type: integer
+      set_id:
+        type: string
+      set_type:
+        description: show, movie or collection
+        type: string
+      type:
+        type: string
+    type: object
   models.SelectedTypes:
     properties:
       backdrop:
@@ -3681,6 +3697,11 @@ definitions:
         description: The item's saved standalone images
         items:
           $ref: '#/definitions/models.SavedAsset'
+        type: array
+      set_images:
+        description: The spots the item's saved sets have an image for
+        items:
+          $ref: '#/definitions/models.SavedSetImage'
         type: array
     type: object
   routes_ms.AddToCollection_Request:
@@ -8811,8 +8832,9 @@ paths:
       description: The images MediUX has for a movie or show that aren't in a set,
         with the ones saved for the item. Each standalone image is saved for its own
         spot, like season 2's poster, and sets don't replace it during Auto Download.
-        When some of a show's seasons can't be loaded, incomplete is true and the
-        other images are still returned.
+        set_images is the spots the item's saved sets have an image for. When some
+        of a show's seasons can't be loaded, incomplete is true and the other images
+        are still returned.
       parameters:
       - description: TMDB ID of the media item
         in: query

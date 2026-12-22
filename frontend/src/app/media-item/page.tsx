@@ -1057,6 +1057,7 @@ const MediaItemPage = () => {
               mediaItem={mediaItem}
               onLoaded={handleStandaloneLoaded}
               hiddenCreators={hiddenStandaloneCreators}
+              version={imageVersion}
             />
           )}
         </div>

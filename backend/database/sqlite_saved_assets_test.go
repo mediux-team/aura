@@ -2,6 +2,7 @@ package database
 
 import (
 	"aura/models"
+	"slices"
 	"testing"
 	"time"
 )
@@ -90,5 +91,56 @@ func TestSavedAssets(t *testing.T) {
 	}
 	if left, _ := ListSavedAssets(ctx, SavedAssetsFilter{}); len(left) != 0 {
 		t.Errorf("left = %+v, want none", left)
+	}
+}
+
+func TestListSavedSetImages(t *testing.T) {
+	db := openTestMediaDB(t)
+	previousClient := Client
+	Client = db
+	t.Cleanup(func() { Client = previousClient })
+	ctx := testContext()
+
+	show := models.MediaItem{TMDB_ID: "1", LibraryTitle: "TV", RatingKey: "show", Type: "show", Title: "Show",
+		Series: &models.MediaItemSeries{Seasons: []models.MediaItemSeason{
+			{SeasonNumber: 1, Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1}}},
+		}}}
+	set := models.DBPosterSetDetail{
+		SelectedTypes: models.SelectedTypes{Poster: true, SeasonPoster: true, Titlecard: true},
+		PosterSet: models.PosterSet{
+			BaseSetInfo: models.BaseSetInfo{ID: "41488", Type: "show", Title: "Show Set", Creator: "sharivari"},
+			Images: []models.ImageFile{
+				{ID: "poster", Type: "poster"},
+				{ID: "backdrop", Type: "backdrop"},
+				{ID: "season-1", Type: "season_poster", SeasonNumber: new(1)},
+				{ID: "season-2", Type: "season_poster", SeasonNumber: new(2)},
+				{ID: "card", Type: "titlecard", SeasonNumber: new(1), EpisodeNumber: new(1)},
+			},
+		},
+	}
+	if Err := db.UpsertSavedItem(ctx, models.DBSavedItem{MediaItem: show, PosterSets: []models.DBPosterSetDetail{set}}); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	images, Err := ListSavedSetImages(ctx, "1", "TV", "")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	// The backdrop isn't selected and season 2 isn't in the library
+	spots := []string{}
+	for _, image := range images {
+		if image.SetID != "41488" || image.SetType != "show" || image.Creator != "sharivari" {
+			t.Errorf("image = %+v, want it from sharivari's set 41488", image)
+		}
+		spots = append(spots, models.ImageSpot(models.ImageFile{Type: image.Type, SeasonNumber: image.SeasonNumber, EpisodeNumber: image.EpisodeNumber}))
+	}
+	if want := []string{"poster|-|-", "season_poster|1|-", "titlecard|1|1"}; !slices.Equal(spots, want) {
+		t.Errorf("spots = %v, want %v", spots, want)
+	}
+
+	// Another library and edition have none
+	for _, other := range [][2]string{{"4K TV", ""}, {"TV", "Extended"}} {
+		if images, _ := ListSavedSetImages(ctx, "1", other[0], other[1]); len(images) != 0 {
+			t.Errorf("library %q edition %q = %+v, want none", other[0], other[1], images)
+		}
 	}
 }

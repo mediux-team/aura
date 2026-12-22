@@ -1,11 +1,12 @@
 import { formatImageTypeLabel, joinNames } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
 import { GetItemStandaloneAssets } from "@/services/mediux/get-item-standalone";
 import { Check, Clock, Download, Loader, Replace, RotateCw, TriangleAlert, User } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
@@ -38,7 +39,12 @@ import { cn } from "@/lib/cn";
 import type { AspectRatio } from "@/lib/image-sizes";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
-import { type SavedAsset, type StandaloneAsset, imageSpot } from "@/types/media-and-posters/standalone";
+import {
+  type SavedAsset,
+  type SavedSetImage,
+  type StandaloneAsset,
+  imageSpot,
+} from "@/types/media-and-posters/standalone";
 import { DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 // Title images first, then seasons with the Specials last, then titlecards
@@ -68,6 +74,12 @@ const imageLabel = (image: StandaloneAsset) =>
     episode_number: image.episode_number,
   });
 
+// How many replaced images are named before only their number is shown
+const MAX_NAMED_IMAGES = 4;
+
+const replacedNames = (images: StandaloneAsset[]) =>
+  images.length > MAX_NAMED_IMAGES ? `${images.length} images` : joinNames(images.map(imageLabel));
+
 // How many failed seasons are named before only their number is shown
 const MAX_NAMED_SEASONS = 3;
 
@@ -84,19 +96,23 @@ export function StandaloneImages({
   mediaItem,
   onLoaded,
   hiddenCreators,
+  version,
 }: {
   mediaItem: MediaItem;
   onLoaded?: (count: number, creators: string[]) => void; // How many standalone images the item has, and by whom
   hiddenCreators?: string[]; // Creators whose images aren't shown
+  version?: number; // Loads the images again when it changes, like after a download
 }) {
   const [assets, setAssets] = useState<StandaloneAsset[]>([]);
   const [saved, setSaved] = useState<SavedAsset[]>([]);
+  const [setImages, setSetImages] = useState<SavedSetImage[]>([]);
   const [queued, setQueued] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<StandaloneAsset[] | null>(null);
   // What couldn't be loaded, empty when everything was
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
+  const hasLoaded = useRef(false);
 
   useEffect(() => {
     if (!mediaItem.tmdb_id) return;
@@ -107,13 +123,15 @@ export function StandaloneImages({
         setRetrying(false);
         if (resp.status === "error" || !resp.data) {
           setProblem(`Couldn't load the standalone images. ${resp.error?.message ?? ""}`.trim());
-          // A failed retry keeps the images already shown
-          if (attempt === 0) onLoaded?.(0, []);
+          // A failed reload keeps the images already shown
+          if (!hasLoaded.current) onLoaded?.(0, []);
           return;
         }
         setProblem(resp.data.incomplete ? missingSeasonsText(resp.data.failed_seasons ?? []) : "");
         setAssets(resp.data.assets ?? []);
         setSaved(resp.data.saved ?? []);
+        setSetImages(resp.data.set_images ?? []);
+        hasLoaded.current = true;
         const loaded = resp.data.assets ?? [];
         onLoaded?.(loaded.length, [...new Set(loaded.map((asset) => asset.creator))]);
       }
@@ -121,7 +139,7 @@ export function StandaloneImages({
     return () => {
       cancelled = true;
     };
-  }, [mediaItem.tmdb_id, mediaItem.type, mediaItem.library_title, mediaItem.edition, onLoaded, attempt]);
+  }, [mediaItem.tmdb_id, mediaItem.type, mediaItem.library_title, mediaItem.edition, onLoaded, attempt, version]);
 
   // The seasons and episodes the item has, others are dimmed
   const onServer = useMemo(() => {
@@ -152,6 +170,7 @@ export function StandaloneImages({
   }, [assets, hiddenCreators]);
 
   const savedBySpot = useMemo(() => new Map(saved.map((asset) => [imageSpot(asset), asset])), [saved]);
+  const setImageBySpot = useMemo(() => new Map(setImages.map((image) => [imageSpot(image), image])), [setImages]);
 
   if (groups.length === 0 && !problem) return null;
 
@@ -229,6 +248,8 @@ export function StandaloneImages({
                 const savedHere = savedBySpot.get(imageSpot(image));
                 const isSaved = savedHere?.id === image.id;
                 const found = inLibrary(image);
+                // Who made the saved image this one would replace
+                const replaces = isSaved ? undefined : (savedHere ?? setImageBySpot.get(imageSpot(image)))?.creator;
                 return (
                   <div key={image.id} className={cn("flex flex-col gap-1.5", tileWidth(aspect))}>
                     <AssetImage
@@ -274,6 +295,15 @@ export function StandaloneImages({
                         </Button>
                       )}
                     </div>
+                    {replaces && (
+                      <span
+                        className="-mt-1 flex items-center gap-1 text-[11px] text-amber-300"
+                        title={`You have ${replaces}'s ${imageLabel(image)} saved`}
+                      >
+                        <Replace className="h-3 w-3 shrink-0" />
+                        <span className="truncate">Replaces {replaces}&apos;s</span>
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -287,6 +317,7 @@ export function StandaloneImages({
         mediaItem={mediaItem}
         images={picked}
         savedBySpot={savedBySpot}
+        setImageBySpot={setImageBySpot}
         onClose={() => setPicked(null)}
         onQueued={(ids) => setQueued((prev) => new Set([...prev, ...ids]))}
       />
@@ -299,18 +330,21 @@ function StandaloneDownloadDialog({
   mediaItem,
   images,
   savedBySpot,
+  setImageBySpot,
   onClose,
   onQueued,
 }: {
   mediaItem: MediaItem;
   images: StandaloneAsset[] | null;
   savedBySpot: Map<string, SavedAsset>;
+  setImageBySpot: Map<string, SavedSetImage>;
   onClose: () => void;
   onQueued: (ids: string[]) => void;
 }) {
   const [autoDownload, setAutoDownload] = useState(true);
   const [queuing, setQueuing] = useState(false);
   const { phone } = useWindowSize();
+  const mediuxSiteLink = useMediuxSiteLink();
   // Below a wide screen, the options and what downloads are two views
   const [view, setView] = useState<WindowView>("options");
   // The image types turned off, all of them download to start with
@@ -333,6 +367,13 @@ function StandaloneDownloadDialog({
     const saved = savedBySpot.get(imageSpot(image));
     return saved && saved.id !== image.id;
   });
+  // The saved sets whose image is replaced, with the images. A saved standalone image already replaced its set's.
+  const replacingSets = new Map<string, { set: SavedSetImage; images: StandaloneAsset[] }>();
+  for (const image of picked) {
+    const set = setImageBySpot.get(imageSpot(image));
+    if (!set || savedBySpot.has(imageSpot(image))) continue;
+    replacingSets.set(set.set_id, { set, images: [...(replacingSets.get(set.set_id)?.images ?? []), image] });
+  }
 
   const handleDownload = async () => {
     setQueuing(true);
@@ -466,6 +507,24 @@ function StandaloneDownloadDialog({
                   })}
                 </div>
               </div>
+            ))}
+
+            {[...replacingSets.values()].map(({ set, images: replaced }) => (
+              <p key={set.set_id} className="flex items-start gap-1.5 text-xs text-amber-300">
+                <Replace className="mt-px h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Replaces the {replacedNames(replaced)} from your saved set by {set.creator} (
+                  <a
+                    href={mediuxSetURL(mediuxSiteLink, set.set_type, set.set_id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    Set {set.set_id}
+                  </a>
+                  ).
+                </span>
+              </p>
             ))}
 
             {replacing.length > 0 && (

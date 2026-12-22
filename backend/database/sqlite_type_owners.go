@@ -29,6 +29,19 @@ const savedImageAvailable = `(
 const savedImageTypes = `(SELECT GROUP_CONCAT(DISTINCT im.image_type) FROM ImageFiles im
     WHERE im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id AND ` + savedImageAvailable + `)`
 
+// Whether the saved item has the image's type selected
+const savedImageSelected = `CASE im.image_type
+    WHEN 'poster' THEN si.poster_selected
+    WHEN 'backdrop' THEN si.backdrop_selected
+    WHEN 'logo' THEN si.logo_selected
+    WHEN 'square_art' THEN si.square_art_selected
+    WHEN 'thumb' THEN si.thumb_selected
+    WHEN 'season_poster' THEN si.season_poster_selected
+    WHEN 'season_backdrop' THEN si.season_backdrop_selected
+    WHEN 'titlecard' THEN si.titlecard_selected
+    ELSE 0
+END = 1`
+
 // The SavedItems column for each selected image type
 var selectedTypeColumns = map[string]string{
 	"poster":          "poster_selected",

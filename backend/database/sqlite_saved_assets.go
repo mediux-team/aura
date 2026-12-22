@@ -162,6 +162,39 @@ ORDER BY item_title, library_title, edition, image_type, season_number, episode_
 	return saved, logging.LogErrorInfo{}
 }
 
+// ListSavedSetImages is the spots an item's saved sets have an image for, of the types selected, the last downloaded set last
+func ListSavedSetImages(ctx context.Context, tmdbID, libraryTitle, edition string) ([]models.SavedSetImage, logging.LogErrorInfo) {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	rows, err := conn.QueryContext(ctx, `
+SELECT ps.set_id, ps.type, ps.creator, im.image_type, im.image_season_number, im.image_episode_number
+FROM SavedItems si
+JOIN PosterSets ps ON ps.id = si.poster_set_id
+JOIN ImageFiles im ON im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id
+WHERE si.tmdb_id = ? AND si.library_title = ? AND si.edition = ?
+  AND `+savedImageSelected+`
+  AND `+savedImageAvailable+`
+ORDER BY julianday(si.last_downloaded), im.image_type, im.image_season_number, im.image_episode_number;`, tmdbID, libraryTitle, edition)
+	if err != nil {
+		return nil, logging.LogErrorInfo{Message: "Failed to get the images of the saved sets", Detail: map[string]any{"error": err.Error()}}
+	}
+	defer rows.Close()
+	images := []models.SavedSetImage{}
+	for rows.Next() {
+		var image models.SavedSetImage
+		if err := rows.Scan(&image.SetID, &image.SetType, &image.Creator, &image.Type, &image.SeasonNumber, &image.EpisodeNumber); err != nil {
+			return nil, logging.LogErrorInfo{Message: "Failed to read an image of a saved set", Detail: map[string]any{"error": err.Error()}}
+		}
+		images = append(images, image)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, logging.LogErrorInfo{Message: "Failed to read the images of the saved sets", Detail: map[string]any{"error": err.Error()}}
+	}
+	return images, logging.LogErrorInfo{}
+}
+
 // execSavedAssets runs a change to the saved standalone images on the rows
 func execSavedAssets(ctx context.Context, message, query string, rowIDs []int64, args ...any) logging.LogErrorInfo {
 	if len(rowIDs) == 0 {

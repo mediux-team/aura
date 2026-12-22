@@ -22,6 +22,16 @@ export interface SavedAsset extends StandaloneAsset {
   media_item?: MediaItem; // The item on the media server, when it's found
 }
 
+// The spot of an item that an image of one of its saved sets is for
+export interface SavedSetImage {
+  set_id: string;
+  set_type: string;
+  creator: string;
+  type: ImageFile["type"];
+  season_number?: number;
+  episode_number?: number;
+}
+
 // A standalone image for a Download Queue job
 export interface QueuedAsset extends StandaloneAsset {
   auto_download: boolean;

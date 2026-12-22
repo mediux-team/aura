@@ -28,6 +28,16 @@ type SavedAsset struct {
 	MediaItem      *MediaItem `json:"media_item,omitempty"` // The item on the media server, when it's found
 }
 
+// SavedSetImage is the spot of an item that an image of one of its saved sets is for
+type SavedSetImage struct {
+	SetID         string `json:"set_id"`
+	SetType       string `json:"set_type"` // show, movie or collection
+	Creator       string `json:"creator"`
+	Type          string `json:"type"`
+	SeasonNumber  *int   `json:"season_number,omitempty"`
+	EpisodeNumber *int   `json:"episode_number,omitempty"`
+}
+
 // QueuedAsset is a standalone image for a Download Queue job to download, and why
 type QueuedAsset struct {
 	StandaloneAsset
