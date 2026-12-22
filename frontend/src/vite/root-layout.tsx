@@ -10,6 +10,7 @@ import { Navbar } from "@/components/layout/app-navbar";
 import { BackgroundTasks } from "@/components/layout/background-tasks";
 import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { KeyboardShortcuts } from "@/components/layout/keyboard-shortcuts";
+import { PageBackdrop } from "@/components/layout/page-backdrop";
 import { JumpToTop } from "@/components/shared/jump-to-top";
 import { ViewDensityProvider } from "@/components/shared/view-density-context";
 
@@ -22,6 +23,9 @@ const loadMotionFeatures = () => import("@/vite/motion-features").then((m) => m.
 export function RootLayout() {
   return (
     <LazyMotion features={loadMotionFeatures}>
+      {/* Behind the page */}
+      <PageBackdrop />
+
       <ViewDensityProvider>
         {/* Navbar */}
         <Navbar version={APP_VERSION} />

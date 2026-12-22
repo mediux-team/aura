@@ -14,8 +14,8 @@ export function CollectionMediaItemsCarousel({ mediaItems }: { mediaItems: Media
       }}
       className="w-full"
     >
-      {/* Room above the cards, they lift on hover */}
-      <CarouselContent className="pt-2">
+      {/* Room above the cards for their focus ring. They stay flat, only the main pages' cards tilt. */}
+      <CarouselContent className="pt-2" data-flat>
         {mediaItems.map((mediaItem) => (
           <CarouselItem key={mediaItem.rating_key}>
             <HomeMediaItemCard item={mediaItem} />

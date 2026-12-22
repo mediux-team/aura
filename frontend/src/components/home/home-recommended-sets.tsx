@@ -137,7 +137,10 @@ export function RecommendedSetCard({ set }: { set: HomeRecommendedSet }) {
         title={set.set_title}
         className={cardClass}
       >
-        <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
+        <div
+          data-tilt
+          className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5"
+        >
           <NewSetImage set={{ image: set.image, item: set.item, in_library: true }} />
           {(set.set_type === "collection" || set.dismissed) && (
             <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1 pr-8">

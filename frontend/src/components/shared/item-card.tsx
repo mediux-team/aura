@@ -318,8 +318,11 @@ export function ItemCard({
         </div>
       )}
 
-      {/* Poster, lifting on hover like the other cards */}
-      <div className="w-[112px] shrink-0 self-start overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 sm:w-full sm:group-hover/card:-translate-y-1 sm:group-hover/card:ring-[var(--primary-dynamic)]/60">
+      {/* Poster, tilting on hover like the other cards */}
+      <div
+        data-tilt
+        className="relative w-[112px] shrink-0 self-start overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 sm:w-full"
+      >
         {poster}
       </div>
 

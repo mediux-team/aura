@@ -23,11 +23,12 @@ const syncThemeColor = () => {
   document.head.appendChild(tag);
 };
 
-// watchThemeColor keeps the theme color in step with the page background, which changes with the theme colors
+// watchThemeColor keeps the theme color in step with the page background, which changes with the theme colors.
+// The background fades, so it's read again when data-theme-fade goes.
 export function watchThemeColor() {
   syncThemeColor();
   new MutationObserver(syncThemeColor).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["style"],
+    attributeFilter: ["style", "data-theme-fade"],
   });
 }

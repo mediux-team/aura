@@ -111,7 +111,10 @@ const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({
         : {})}
     >
       {/* Poster */}
-      <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/40 group-hover:ring-[var(--primary-dynamic)]/60">
+      <div
+        data-tilt
+        className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5"
+      >
         <AssetImage
           image={item}
           imageType={mediaItem ? "item" : "collection"}

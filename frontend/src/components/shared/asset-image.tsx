@@ -16,6 +16,7 @@ import { copyText } from "@/lib/copy-text";
 import { type AspectRatio, getAspectRatioClass, getImageSizes, resizedImage, resizedSrcSet } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
 import { mediuxImageURL } from "@/lib/mediux-image-url";
+import { posterKey } from "@/lib/poster-key";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -275,6 +276,10 @@ export function AssetImage({
   const cardImageRef = useRef<HTMLImageElement>(null);
   const [viewerThumb, setViewerThumb] = useState("");
 
+  // An image that's ready straight away, like after going back, shows without fading in
+  const [mountedAt] = useState(() => performance.now());
+  const [fadeIn, setFadeIn] = useState(true);
+
   // Decode blurhash string to data URL client-side
   const blurDataURL = useMemo(() => {
     const blurhash = typeof image === "object" && "blurhash" in image ? image.blurhash : undefined;
@@ -297,6 +302,12 @@ export function AssetImage({
   } else if (imageType === "collection") {
     imageSrc = `/api/images/media/collection?rating_key=${(image as CollectionItem).rating_key}&image_type=${aspect}&index=${(image as CollectionItem).index}`;
   }
+
+  // Lets the poster glide to and from the item's page
+  const cardPosterKey =
+    (imageType === "item" || imageType === "collection") && aspect === "poster"
+      ? posterKey(imageType, (image as MediaItem | CollectionItem).rating_key)
+      : undefined;
 
   const handleDoubleClick = () => {
     if (imageType !== "mediux") return;
@@ -324,9 +335,26 @@ export function AssetImage({
 
   const imageContent = (
     <>
+      {/* The blurred preview, under the image until it has faded in. A logo is see-through, so they fade together. */}
+      {blurDataURL && !imageError && (
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-0 rounded-sm bg-cover bg-center motion-reduce:transition-none",
+            imageLoaded && "invisible",
+            imageLoaded && aspect === "logo" && "opacity-0",
+            fadeIn &&
+              (aspect === "logo"
+                ? "transition-[opacity,visibility] duration-300"
+                : "transition-[visibility] delay-300 duration-0")
+          )}
+          style={{ backgroundImage: `url(${blurDataURL})` }}
+        />
+      )}
       {!imageError ? (
         <img
           ref={cardImageRef}
+          data-artwork
           src={resizedImage(imageSrc, 640)}
           srcSet={resizedSrcSet(imageSrc)}
           alt={typeof image === "string" ? `${image} ${aspect}` : "id" in image ? image.id : ""}
@@ -335,23 +363,20 @@ export function AssetImage({
             // Logos show whole, on a dark background for their see-through parts
             "absolute inset-0 size-full",
             aspect === "logo" ? "object-contain p-[6%]" : "object-cover",
-            "border border-transparent hover:border-primary-dynamic/30",
             "rounded-sm",
-            "transition-all duration-300",
+            fadeIn && "transition-opacity duration-300 ease-out motion-reduce:transition-none",
+            !imageLoaded && "opacity-0",
             imageClassName
           )}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
           decoding="async"
           draggable={false}
-          style={{
-            userSelect: "none",
-            // The blurred preview shows until the image loads
-            ...(blurDataURL && !imageLoaded
-              ? { backgroundImage: `url(${blurDataURL})`, backgroundSize: "cover", backgroundPosition: "center" }
-              : undefined),
+          style={{ userSelect: "none" }}
+          onLoad={() => {
+            if (performance.now() - mountedAt < 100) setFadeIn(false);
+            setImageLoaded(true);
           }}
-          onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
         />
       ) : missing !== undefined ? (
@@ -377,10 +402,6 @@ export function AssetImage({
 
           <Skeleton className={cn("absolute inset-0 rounded-md animate-pulse", getAspectRatioClass(aspect))} />
         </div>
-      )}
-      {/* Overlay that fades out when image loads, revealing the sharp image underneath */}
-      {blurDataURL && !imageLoaded && !imageError && (
-        <Skeleton className={cn("absolute inset-0 rounded-md animate-pulse", getAspectRatioClass(aspect))} />
       )}
     </>
   );
@@ -418,13 +439,14 @@ export function AssetImage({
     <div className={className}>
       <div
         className={cn(
-          "relative overflow-hidden transition-all duration-300 group",
-          frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
+          "relative overflow-hidden group",
+          frame && "rounded-md border border-primary-dynamic/40",
           aspect === "logo" && "bg-neutral-900",
           getAspectRatioClass(aspect),
           frameClassName
         )}
         ref={frameRef}
+        data-poster={cardPosterKey}
         onDoubleClick={opensViewer ? handleDoubleClick : undefined}
       >
         {imageContent}

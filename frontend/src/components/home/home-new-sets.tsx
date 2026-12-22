@@ -122,7 +122,10 @@ export function NewSetCard({ set }: { set: HomeNewSet }) {
   const title = newSetTitle(set);
 
   const image = (
-    <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
+    <div
+      data-tilt
+      className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5"
+    >
       <NewSetImage set={set} />
       <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1">
         {set.set_type === "collection" && <span className={cn(badgeClass, "text-violet-300")}>Collection Set</span>}

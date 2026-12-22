@@ -81,11 +81,6 @@
 	--primary-foreground: oklch(0.12 0.01 270);
 	--primary-dynamic: oklch(0.65 0.22 290);
 
-	/* Dynamic color variables from image palette - initialized with defaults */
-	--dynamic-left: oklch(0.16 0.02 270);
-	--dynamic-bottom: oklch(0.16 0.02 270);
-	--dynamic-dark-muted: oklch(0.25 0.02 270);
-
 	/* Lighter surfaces and borders, tinted with the primary color like the background */
 	--secondary: color-mix(in oklab, var(--primary-dynamic) 10%, oklch(0.172 0 0));
 	--secondary-foreground: oklch(0.98 0.005 270);
@@ -264,6 +259,27 @@ html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] :is([data-but
 html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
 	background: var(--primary);
 	color: var(--primary-foreground);
+}
+
+/* Components with their own transitions take precedence over the theme fade. */
+@layer base {
+	@media (prefers-reduced-motion: no-preference) {
+		[data-theme-fade] :is(body, [class*="primary"], [class*="bg-"], [class*="border"]):not([data-poster], [data-sliding], [data-tilting]) {
+			transition-property: color, background-color, border-color, outline-color, fill, stroke, box-shadow;
+			transition-duration: 600ms;
+			transition-timing-function: ease-out;
+		}
+	}
+}
+
+/* The card under the pointer tilts with it. tilt-cards.ts moves it on every frame. */
+[data-tilting] {
+	transition: none;
+	will-change: transform;
+}
+/* Blurring behind a badge again on every frame is slow */
+[data-tilting] [class*="backdrop-blur"] {
+	backdrop-filter: none;
 }
 
 /* The cards in a grid or carousel appear one after another, each 35ms after the one before */

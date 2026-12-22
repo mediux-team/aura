@@ -1,40 +1,22 @@
 import {
-  extractAccessibleAccent,
-  fromHex,
-  normaliseAccent,
-  selectAccentCandidate,
-  vibrantAccent,
-} from "@/lib/beam/accent/index.ts";
+  type ImageColorChoices,
+  type ImageColors,
+  NO_COLORS,
+  type RGB,
+  SURFACES,
+  TARGET,
+  imagePalette,
+  isGrey,
+  rgbToHsl,
+} from "@/helper/image-palette";
 
-// The colours to theme a page with: a source colour, from an image or MediUX, and a dark shade
-export interface ImageColors {
-  accent: string; // The source colour as #rrggbb, made readable before it's used
-  darkMuted: [number, number, number]; // A dark, less colourful shade, as RGB
-}
+import { fromHex, normaliseAccent, vibrantAccent } from "@/lib/beam/accent/index.ts";
+import { usePageBackdropStore } from "@/lib/stores/global-store-page-backdrop";
 
-type RGB = [number, number, number];
-
-// MediUX's page surfaces, the primary is made readable on the lightest
-const SURFACES = ["#000000", "#0e0e0e", "#1e1e1e"];
-const TARGET = 4.5;
+export type { ImageColors } from "@/helper/image-palette";
 
 // Images are read at most this many pixels across, like MediUX does
 const SAMPLE_SIZE = 96;
-
-const rgbToHsl = ([r, g, b]: RGB): [number, number, number] => {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h /= 6;
-  return [h, s, l];
-};
 
 const hslToRgb = ([h, s, l]: [number, number, number]): RGB => {
   if (s === 0) return [l * 255, l * 255, l * 255];
@@ -51,24 +33,6 @@ const hslToRgb = ([h, s, l]: [number, number, number]): RGB => {
   return [hue(p, q, h + 1 / 3) * 255, hue(p, q, h) * 255, hue(p, q, h - 1 / 3) * 255];
 };
 
-// OKLCH chroma, how colourful a colour looks
-const toLinear = (c: number) => {
-  c /= 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const oklchChroma = (rgb: RGB) => {
-  const [r, g, b] = rgb.map(toLinear);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return Math.hypot(a, bb);
-};
-
-// A grey says nothing about the image, so the next colour is used instead. Muted colours like taupe still count.
-const isGrey = (hex: string) => oklchChroma(fromHex(hex) as RGB) < 0.03;
-
 const loadImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -78,26 +42,42 @@ const loadImage = (url: string) =>
     img.src = url;
   });
 
-// A small colour has to cover this share of the image, so a speck of colour isn't used
-const SMALL_COLOR_COVERAGE = 0.05;
+// Hover and page loads share a worker. A blocked worker falls back to the same calculation here.
+let worker: Worker | null | undefined;
+let nextID = 0;
+const pending = new Map<number, (colors: ImageColorChoices | null) => void>();
 
-// An image's colours: BEAM's pick, and a smaller colourful part for when BEAM's pick is grey. Each is null without one.
-export interface ImageColorChoices {
-  main: ImageColors | null;
-  small: ImageColors | null;
+function stopWorker() {
+  worker?.terminate();
+  worker = null;
+  for (const finish of pending.values()) finish(null);
+  pending.clear();
 }
 
-const NO_COLORS: ImageColorChoices = { main: null, small: null };
-
-// extractImageColors picks an image's colour with MediUX's BEAM, the same way MediUX colours a page from a backdrop.
-// small is the biggest of the image's colourful parts, for when BEAM's pick is grey, like a mostly black poster.
-export const extractImageColors = async (url: string): Promise<ImageColorChoices> => {
-  let img: HTMLImageElement;
+async function analyze(sample: ImageData): Promise<ImageColorChoices> {
+  if (worker === null) return imagePalette(sample);
   try {
-    img = await loadImage(url);
+    if (!worker) {
+      worker = new Worker(new URL("./image-colors.worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = ({ data }: MessageEvent<{ id: number; colors: ImageColorChoices }>) => {
+        pending.get(data.id)?.(data.colors);
+        pending.delete(data.id);
+      };
+      worker.onerror = stopWorker;
+      worker.onmessageerror = stopWorker;
+    }
+    const id = nextID++;
+    const result = new Promise<ImageColorChoices | null>((resolve) => pending.set(id, resolve));
+    worker.postMessage({ id, sample });
+    const colors = await result;
+    if (colors) return colors;
   } catch {
-    return NO_COLORS;
+    stopWorker();
   }
+  return imagePalette(sample);
+}
+
+const imageColors = async (img: HTMLImageElement): Promise<ImageColorChoices> => {
   const scale = Math.min(1, SAMPLE_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
   const width = Math.max(1, Math.round(img.naturalWidth * scale));
   const height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -106,43 +86,45 @@ export const extractImageColors = async (url: string): Promise<ImageColorChoices
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return NO_COLORS;
-  ctx.drawImage(img, 0, 0, width, height);
-  const { data } = ctx.getImageData(0, 0, width, height);
-
-  const analysis = extractAccessibleAccent(data, width, height, {
-    count: 5,
-    selection: "dominant",
-    mutedRescue: true,
-    target: TARGET,
-  });
-  if (analysis.status !== "image-derived" || !analysis.verified || analysis.palette.length === 0) return NO_COLORS;
-  const { candidate } = selectAccentCandidate(analysis.palette, analysis.options.selection, true, {
-    target: TARGET,
-    surfaces: SURFACES,
-  });
-  const main = candidate && !isGrey(candidate.color) ? candidate.color : null;
-  // BEAM's palette is sorted biggest first
-  const small =
-    analysis.palette.find((entry) => entry.coverage >= SMALL_COLOR_COVERAGE && !isGrey(entry.color))?.color ?? null;
-  if (!main && !small) return NO_COLORS;
-
-  // The image's dark colours, for the page's dark tint
-  const dark = { weight: 0, r: 0, g: 0, b: 0 };
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue;
-    const rgb: RGB = [data[i], data[i + 1], data[i + 2]];
-    const [, , l] = rgbToHsl(rgb);
-    if (l < 0.35 && l > 0.04) {
-      dark.weight++;
-      dark.r += rgb[0];
-      dark.g += rgb[1];
-      dark.b += rgb[2];
-    }
+  try {
+    ctx.drawImage(img, 0, 0, width, height);
+    return await analyze(ctx.getImageData(0, 0, width, height));
+  } catch {
+    return NO_COLORS;
   }
-  const darkMuted: RGB =
-    dark.weight > 0 ? [dark.r / dark.weight, dark.g / dark.weight, dark.b / dark.weight] : [20, 20, 30];
-  const colors = (accent: string | null) => (accent ? { accent: accent.toLowerCase(), darkMuted } : null);
-  return { main: colors(main), small: colors(small) };
+};
+
+// Dev builds only: localStorage "themeSource" set to "small" skips BEAM's picks, "mediux" skips the images too,
+// "default" skips MediUX's colour too
+export const devThemeSource = () => (import.meta.env.DEV ? localStorage.getItem("themeSource") : null);
+
+interface PickOptions {
+  poster?: HTMLImageElement; // The first image, when it has loaded already
+  waitFor?: <T>(loading: Promise<T>) => Promise<T>; // Holds the pick back, like until the poster has landed
+  onPicked?: (colors: ImageColors | null) => void; // Called at once when the poster has a colour
+}
+
+// pickImageColors is the first image BEAM finds a colour in, else the first image's smaller colourful part.
+// It's null when none of them has colour.
+export const pickImageColors = async (
+  urls: string[],
+  { poster, waitFor = (loading) => loading, onPicked }: PickOptions = {}
+): Promise<ImageColors | null> => {
+  const picked = (colors: ImageColors | null) => {
+    onPicked?.(colors);
+    return colors;
+  };
+  const source = devThemeSource();
+  if (source === "mediux" || source === "default") return picked(null);
+  let small: ImageColors | null = null;
+  for (const [index, url] of urls.entries()) {
+    const image = index === 0 && poster ? poster : await waitFor(loadImage(url)).catch(() => null);
+    if (!image) continue;
+    const choices = await imageColors(image);
+    if (choices.main && source !== "small") return picked(choices.main);
+    small ??= choices.small;
+  }
+  return picked(small);
 };
 
 // colorsFromHex themes with one colour, like MediUX's accent for an item. It's null for a grey, like an image with no colour.
@@ -161,15 +143,18 @@ const mediuxPrimary = (source: string) => {
 const css = ([r, g, b]: RGB) => `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 
 // The theme variables the colours change, put back to the defaults when they're cleared
-const THEME_VARIABLES = [
-  "--primary",
-  "--primary-dynamic",
-  "--ring",
-  "--dynamic-left",
-  "--dynamic-bottom",
-  "--dynamic-dark-muted",
-  "--logo-accent",
-] as const;
+const THEME_VARIABLES = ["--primary", "--primary-dynamic", "--ring", "--logo-accent"] as const;
+
+// The primary colour fades to the new one, in step with the backdrop. The elements using it each fade themselves, as
+// changing the theme on every frame is slow. See data-theme-fade in globals.css.
+const THEME_FADE = 600;
+let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+const fadeTheme = () => {
+  const root = document.documentElement;
+  root.dataset.themeFade = "";
+  clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(() => delete root.dataset.themeFade, THEME_FADE + 50);
+};
 
 // applyImageColors themes the app with the colours, the glow and dark tint following the main colour's hue
 export const applyImageColors = (colors: ImageColors) => {
@@ -180,16 +165,26 @@ export const applyImageColors = (colors: ImageColors) => {
   const [mh, ms] = rgbToHsl(colors.darkMuted);
   const muted = hslToRgb([mh, Math.min(ms, 0.35), 0.16]);
 
+  if (root.style.getPropertyValue("--primary") !== primary) fadeTheme();
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--primary-dynamic", primary);
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--dynamic-left", css(glow));
-  root.style.setProperty("--dynamic-bottom", css(muted));
-  root.style.setProperty("--dynamic-dark-muted", css(muted));
   root.style.setProperty("--logo-accent", primary);
+
+  // The glow keeps its own copy of the colours, so it can fade from the last ones
+  usePageBackdropStore.setState({
+    glow: {
+      background: `color-mix(in oklab, ${primary} 18%, black)`,
+      left: css(glow),
+      bottom: css(muted),
+      darkMuted: css(muted),
+    },
+  });
 };
 
 // clearImageColors puts the theme back to its own colours
 export const clearImageColors = () => {
+  if (document.documentElement.style.getPropertyValue("--primary")) fadeTheme();
   for (const variable of THEME_VARIABLES) document.documentElement.style.removeProperty(variable);
+  usePageBackdropStore.setState({ glow: null });
 };

@@ -133,7 +133,7 @@ function CurrentImage({ type, src }: { type: string; src: string }) {
       imageType="url"
       aspect={aspect}
       className="w-full"
-      frameClassName="border-border hover:border-border"
+      frameClassName="border-border"
       missing={missing}
     />
   );

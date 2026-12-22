@@ -1,8 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router";
 
+import { glidePosters, pickColorsOnHover } from "@/vite/poster-glide";
 import { routes } from "@/vite/routes";
 import { rememberScroll } from "@/vite/scroll-memory";
+import { tiltCards } from "@/vite/tilt-cards";
 
 import { watchThemeColor } from "@/lib/theme-color";
 
@@ -12,6 +14,9 @@ import "./fonts.css";
 // The web UI, served by aura with the API
 const router = createBrowserRouter(routes);
 rememberScroll(router);
+glidePosters(router);
+pickColorsOnHover();
+tiltCards();
 watchThemeColor();
 
 const root = document.getElementById("root");

@@ -1,6 +1,8 @@
 import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
+import { useEffect } from "react";
+
 import { MediuxLogo } from "@/components/shared/mediux-logo";
 
 import { cn } from "@/lib/cn";
@@ -49,12 +51,20 @@ const mediaServerLogoMap: { [mediaServerType: string]: string } = {
   Tofa: "/tofa-logo.svg",
 };
 
+// The logos the last movie and show had. The next one most likely has the same, so space is held for them while it loads.
+const lastLogos: { [mediaItemType: string]: { servers: ItemPageLink[]; providers: string[]; rated: string[] } } = {
+  movie: { servers: [], providers: ["tmdb", "imdb"], rated: ["tmdb"] },
+  show: { servers: [], providers: ["tmdb", "imdb", "tvdb"], rated: ["tmdb"] },
+};
+
 type MediaItemRatingsProps = {
   guids: Guid[];
   mediaItemType: string;
   title: string;
   serverType?: string;
   itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
+  loading?: boolean; // The item's logos and scores are still loading
+  tmdbID?: string; // Known before the item has loaded
 };
 
 // On a phone each logo has its score under it, so they all fit on one row
@@ -111,7 +121,31 @@ const PROVIDER_NAMES: { [provider: string]: string } = {
   rottentomatoes: "Rotten Tomatoes",
 };
 
-export function MediaItemRatings({ guids, mediaItemType, title, serverType, itemPageLinks }: MediaItemRatingsProps) {
+export function MediaItemRatings({
+  guids: itemGuids,
+  mediaItemType,
+  title,
+  serverType,
+  itemPageLinks: itemLinks,
+  loading = false,
+  tmdbID: itemTMDBID,
+}: MediaItemRatingsProps) {
+  // While it loads, the logos that are only expected hold their space
+  const expected = loading && itemTMDBID ? lastLogos[mediaItemType] : undefined;
+  const guids: Guid[] = expected
+    ? expected.providers.map((provider) => ({ provider, id: provider === "tmdb" ? itemTMDBID : "" }))
+    : itemGuids;
+  const itemPageLinks = expected ? expected.servers : itemLinks;
+  useEffect(() => {
+    if (loading || !lastLogos[mediaItemType] || itemGuids.length === 0) return;
+    const logos = itemGuids.filter((guid) => guid.provider && guid.provider !== "user");
+    lastLogos[mediaItemType] = {
+      servers: (itemLinks ?? []).map((link) => ({ ...link, url: "" })),
+      providers: logos.map((guid) => guid.provider!),
+      rated: logos.filter((guid) => guid.rating).map((guid) => guid.provider!),
+    };
+  }, [loading, mediaItemType, itemGuids, itemLinks]);
+
   const { status } = useOnboardingStore();
   // Every media server that has the item, the main one first with your rating. Without links, the main one's logo alone.
   const mainType =
@@ -166,6 +200,7 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
   return (
     // A collection's few logos sit together on a phone, an item's spread across it
     <div
+      data-smooth-row
       className={cn(
         "flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:flex-nowrap max-sm:items-start",
         mediaItemType === "collection" ? "max-sm:gap-x-5" : "max-sm:justify-between max-sm:gap-x-2"
@@ -184,8 +219,16 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
                 {showName && <span className="text-xs font-medium text-muted-foreground">{name}</span>}
               </>
             );
+            // Not every item is on every server
+            const waiting = !!expected && !server.main;
             return (
-              <div key={`${server.server_type}-${name}-${server.url}`} className={RATING}>
+              <div
+                key={server.main ? "main" : `${server.server_type}-${name}`}
+                data-smooth
+                data-waiting={waiting || undefined}
+                aria-hidden={waiting || undefined}
+                className={cn(RATING, waiting && "invisible")}
+              >
                 {server.url ? (
                   <a
                     href={server.url}
@@ -208,7 +251,12 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
         </div>
       )}
       {Object.entries(guidMap).map(([provider, info]) => (
-        <div key={provider} className={RATING}>
+        <div
+          key={provider}
+          data-waiting={(expected && !info.id) || undefined}
+          aria-hidden={(expected && !info.id) || undefined}
+          className={cn(RATING, expected && !info.id && "invisible")}
+        >
           {provider === "community" ? (
             <>
               {/* Display a star icon with the rating */}
@@ -225,7 +273,16 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
                 <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               </a>
               {/* Only display rating if it exists */}
-              {info.rating && <span className="text-sm font-semibold max-sm:text-xs">{info.rating}</span>}
+              {info.rating && (
+                <span key="rating" data-smooth className="text-sm font-semibold max-sm:text-xs">
+                  {info.rating}
+                </span>
+              )}
+              {expected?.rated.includes(provider) && (
+                <span data-waiting aria-hidden="true" className="invisible text-sm font-semibold max-sm:text-xs">
+                  0.0
+                </span>
+              )}
             </>
           )}
         </div>

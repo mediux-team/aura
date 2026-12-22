@@ -26,10 +26,20 @@
 - The Sort & Filter button is now on the left on Media Items, Collections and creator pages, like on the other pages.
 - Messages, notifications and logs now show titles in single quotes, like 'Dune (2021)', so they stand out in a sentence.
 - Recent Activity on the Dashboard now shows up to three stacked posters for a group of downloads. A collection that isn't on your main server shows its saved poster.
+- Moving around aura looks smoother. Posters fade in as they load, backdrops and page colors fade from one page to the next, and the highlight slides between pages and tabs. It follows your device's reduced motion setting.
+- Opening a movie, show or collection from its poster now glides the poster to its place on the page, and back again when you leave. Collection pages also show their title and poster straight away, while the sets load.
+- Collection pages now take their colors from the collection's poster or backdrop, like Media Item pages. The colors fade in as the page opens instead of switching at once, and the details and sets appear smoothly.
+- The top of a Media Item page keeps its place while it loads.
+- Posters on the Dashboard, Media Items, Collections and Saved Items pages now tilt with your mouse, instead of lifting up with a colored border.
+- Swiping the poster at the top of a show's page now slides to the next season's poster as you move, instead of switching when you let go.
+- When a download changes the poster on a Media Item or Collection page, the new one now wipes in over the old one. If the download window is open, it waits until you close it.
+- Scrolling down a Media Item or Collection page no longer blurs the backdrop live, which is less work for phones and slower computers.
 - Pages now load less data, up to 90% less on the Dashboard. You'll notice it most on a phone or away from home.
 
 ### Fixed
 
+- When you switch items, the previous backdrop stays in place until the next one loads.
+- A Collection page now shows its new poster and backdrop after a download, and a Media Item page its new logo. You had to leave the page and come back before.
 - Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
 - A group of downloads in Recent Activity now counts each movie, show or collection once. Four downloads for one show said "4 shows" before, and now say the show's title.
 - The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.

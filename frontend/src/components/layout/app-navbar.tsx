@@ -1,3 +1,4 @@
+import { pickEarly } from "@/helper/early-colors";
 import { Logout } from "@/services/auth/logout";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import {
@@ -26,6 +27,7 @@ import { DynamicSearch } from "@/components/layout/app-search-bar";
 import { AuraLogo } from "@/components/layout/aura-logo";
 import { QueueProgressRing, useQueueProgress } from "@/components/layout/queue-progress-ring";
 import { MediuxSignedOutBadge } from "@/components/shared/mediux-signed-out-badge";
+import { SlidingHighlight } from "@/components/shared/sliding-highlight";
 import { ViewDensitySlider } from "@/components/shared/view-density-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -321,6 +323,18 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   // The previous and next item on a media or collection item page
   const previousItem = isMediaPage ? previousMediaItem : isCollectionItemPage ? previousCollectionItem : null;
   const nextItem = isMediaPage ? nextMediaItem : isCollectionItemPage ? nextCollectionItem : null;
+  // The arrows' items get their page colours early too, once this page has settled
+  const previousKey = previousItem?.rating_key;
+  const nextKey = nextItem?.rating_key;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const type = isMediaPage ? "item" : "collection";
+      pickEarly(type, nextKey);
+      pickEarly(type, previousKey);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [isMediaPage, nextKey, previousKey]);
+
   const goToPrevious = () => {
     if (isMediaPage && previousMediaItem) {
       useMediaStore.setState({ mediaItem: previousMediaItem });
@@ -457,7 +471,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {/* The main pages, with labels when there's room */}
         {appReady && isAuthed && !isLoginPage && !isOnboardingPage && (
-          <div className="mr-1 hidden items-center gap-0.5 lg:flex">
+          <div className="relative mr-1 hidden items-center gap-0.5 lg:flex">
+            <SlidingHighlight className="rounded-lg bg-primary/15" />
             {barLinks.map(({ href, label, icon: Icon, active, badge, waiting }) => (
               <Link
                 key={href}
@@ -468,9 +483,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                 title={href === "/settings" && needsReconnect ? "Settings, MediUX signed out" : label}
                 className={cn(
                   "relative inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  active ? "text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 )}
               >
                 <span className="relative inline-flex">

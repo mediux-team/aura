@@ -1,6 +1,7 @@
 import { CollectionSetCard } from "@/app/collection-item/collection-set-card";
 import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
+import { themeImageURLs } from "@/helper/early-colors";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
@@ -17,6 +18,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { afterGlide } from "@/vite/poster-glide";
+
 import { CollectionItemDetails } from "@/components/shared/collection-item-details";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -30,11 +33,14 @@ import { Button } from "@/components/ui/button";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
+import { posterKey } from "@/lib/poster-key";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCollectionItemPageStore } from "@/lib/stores/page-store-collection-item";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 
+import { useImageTheme } from "@/hooks/use-image-theme";
+import { useImageVersion } from "@/hooks/use-image-version";
 import { usePinned } from "@/hooks/use-pinned";
 
 import type { APIResponse } from "@/types/api/api-response";
@@ -71,8 +77,12 @@ export default function CollectionItemPage() {
   const [collectionTMDBID, setCollectionTMDBID] = useState("");
   const [itemPageLinks, setItemPageLinks] = useState<ItemPageLink[]>([]);
 
-  // Image Version State (for forcing image reloads)
-  const imageVersion = useState(Date.now());
+  // Loads the collection's images again after a download
+  const [imageVersion, loadNewImages] = useImageVersion();
+
+  // The page takes its colours from the poster, else the backdrop, like the Media Item page
+  const themeKey = (collectionItem ?? partialCollectionItem)?.rating_key;
+  useImageTheme(themeImageURLs("collection", themeKey, imageVersion), undefined, posterKey("collection", themeKey));
 
   // Double clicking the set count shows or hides each set's download count
   const [showDownloadCounts, setShowDownloadCounts] = useState(false);
@@ -136,7 +146,7 @@ export default function CollectionItemPage() {
           `Fetching full collection item for: '${partialCollectionItem.title}' (${partialCollectionItem.rating_key})`
         );
 
-        const resp = await GetAllCollectionChildrenItems(partialCollectionItem);
+        const resp = await afterGlide(GetAllCollectionChildrenItems(partialCollectionItem));
         if (resp.status === "error") {
           setError(resp);
           setHasError(true);
@@ -321,7 +331,9 @@ export default function CollectionItemPage() {
     );
   }
 
-  if (responseLoading) {
+  // The header shows while the sets load, like on the Media Item page
+  const shownCollection = collectionItem || partialCollectionItem;
+  if (!shownCollection) {
     return (
       <div className={cn("mt-4 p-4 lg:p-6", hasError ? "hidden" : "block")}>
         <SetCardSkeletons message={loadingMessage} />
@@ -349,14 +361,15 @@ export default function CollectionItemPage() {
   return (
     <>
       <DimmedBackground
-        backdropURL={`/api/images/media/collection?rating_key=${collectionItem?.rating_key}&image_type=backdrop&cb=${imageVersion}`}
+        backdropURL={`/api/images/media/collection?rating_key=${shownCollection.rating_key}&image_type=backdrop&cb=${imageVersion}`}
       />
 
       <div className="p-4 lg:p-6">
         <div className="pb-6">
           {/* Header */}
           <CollectionItemDetails
-            collectionItem={collectionItem || partialCollectionItem!}
+            collectionItem={shownCollection}
+            imageVersion={imageVersion}
             collectionTMDBID={collectionTMDBID}
             itemPageLinks={itemPageLinks}
           />
@@ -379,7 +392,7 @@ export default function CollectionItemPage() {
               <div
                 ref={toolbarRef}
                 className={cn(
-                  "sticky top-(--navbar-height) z-30 -mx-4 mt-6 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
+                  "sticky top-(--navbar-height) z-30 animate-in fade-in-0 -mx-4 mt-6 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
                   toolbarPinned ? "border-border/60 bg-background/75 backdrop-blur-xl" : "border-transparent"
                 )}
               >
@@ -477,6 +490,7 @@ export default function CollectionItemPage() {
                     collectionItem={collectionItem}
                     set={set}
                     showDownloadCount={showDownloadCounts}
+                    onDownloaded={loadNewImages}
                   />
                 ))}
               </ResponsiveGrid>

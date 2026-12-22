@@ -1,47 +1,48 @@
-import { applyImageColors, clearImageColors, colorsFromHex, extractImageColors } from "@/helper/image-colors";
+import { earlyColors, rememberColors } from "@/helper/early-colors";
+import {
+  applyImageColors,
+  clearImageColors,
+  colorsFromHex,
+  devThemeSource,
+  pickImageColors,
+} from "@/helper/image-colors";
 
 import { useEffect } from "react";
 
-// Dev builds only: localStorage "themeSource" set to "small" skips BEAM's picks, "mediux" skips the images too,
-// "default" skips MediUX's colour too
-const devThemeSource = () => (import.meta.env.DEV ? localStorage.getItem("themeSource") : null);
+import { afterGlide } from "@/vite/poster-glide";
 
 // useImageTheme colours the app with the first image BEAM finds a colour in, else the first image's smaller colourful
 // part, else fallbackColor, while the page using it is open. The theme goes back to its own colours when the page closes.
-export function useImageTheme(imageURLs: string[], fallbackColor?: string) {
+// With earlyKey, the colours picked before the page opened are used until its images have loaded.
+export function useImageTheme(imageURLs: string[], fallbackColor?: string, earlyKey?: string) {
   const key = imageURLs.join("|");
 
   useEffect(() => {
     if (!key && !fallbackColor) return;
     let cancelled = false;
+    let done = false;
+
+    const early = earlyColors(earlyKey);
+    if (early?.colors) applyImageColors(early.colors);
+    else
+      void early?.picked.then((colors) => {
+        if (colors && !cancelled && !done) applyImageColors(colors);
+      });
+
     (async () => {
-      const source = devThemeSource();
-      const skipImages = source === "mediux" || source === "default";
-      const smalls = [];
-      for (const url of key && !skipImages ? key.split("|") : []) {
-        const colors = await extractImageColors(url);
-        if (cancelled) return;
-        if (colors.main && source !== "small") {
-          applyImageColors(colors.main);
-          return;
-        }
-        smalls.push(colors.small);
-      }
-      // BEAM found no colour, so the first image's smaller colourful part
-      const small = smalls.find((colors) => colors !== null);
-      if (small) {
-        applyImageColors(small);
-        return;
-      }
+      const colors = await pickImageColors(key ? key.split("|") : [], { waitFor: afterGlide });
+      if (cancelled) return;
+      done = true;
+      if (earlyKey) rememberColors(earlyKey, colors);
       // None of the images has colour, so the fallback colour, else the theme's own colours are used
-      const fallback = source === "default" ? null : colorsFromHex(fallbackColor);
-      if (fallback) applyImageColors(fallback);
+      const used = colors ?? (devThemeSource() === "default" ? null : colorsFromHex(fallbackColor));
+      if (used) applyImageColors(used);
       else clearImageColors();
     })();
     return () => {
       cancelled = true;
     };
-  }, [key, fallbackColor]);
+  }, [key, fallbackColor, earlyKey]);
 
   // Only when the page closes, so changing images doesn't flash the default colours
   useEffect(() => () => clearImageColors(), []);

@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
+import { themeImageURLs } from "@/helper/early-colors";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
@@ -23,6 +24,8 @@ import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { afterGlide } from "@/vite/poster-glide";
+
 import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -41,6 +44,7 @@ import { Button } from "@/components/ui/button";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
+import { posterKey } from "@/lib/poster-key";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -48,6 +52,7 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 
 import { useImageTheme } from "@/hooks/use-image-theme";
+import { useImageVersion } from "@/hooks/use-image-version";
 import { usePinned } from "@/hooks/use-pinned";
 
 import type { APIResponse } from "@/types/api/api-response";
@@ -75,7 +80,7 @@ const MediaItemPage = () => {
   const fetchedItemKey = useRef<string | null>(null);
 
   // Main Media Item States
-  const [mediaItem, setMediaItem] = useState<MediaItem | null>(null);
+  const [mediaItem, setMediaItem] = useState<MediaItem | null>(partialMediaItem);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [standaloneCount, setStandaloneCount] = useState(0);
   const [standaloneCreators, setStandaloneCreators] = useState<string[]>([]);
@@ -151,17 +156,14 @@ const MediaItemPage = () => {
   // Leaving the page hides the download counts again
   useEffect(() => () => setShowDownloadCounts(false), [setShowDownloadCounts]);
 
-  // Image Version State (for forcing image reloads)
-  const [imageVersion, setImageVersion] = useState(Date.now());
+  // Loads the item's images again, like after a download
+  const [imageVersion, loadNewImages] = useImageVersion();
 
   // The page takes its colours from the poster, else the backdrop, else MediUX's accent for the item
   useImageTheme(
-    mediaItem?.rating_key
-      ? ["poster", "backdrop"].map(
-          (type) => `/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=${type}&cb=${imageVersion}`
-        )
-      : [],
-    posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.accent_color
+    themeImageURLs("item", mediaItem?.rating_key, imageVersion),
+    posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.accent_color,
+    posterKey("item", mediaItem?.rating_key)
   );
 
   // A download from anywhere, like Silo using an image through the aura plugin, marks its set as saved here.
@@ -190,7 +192,7 @@ const MediaItemPage = () => {
         // A download changes what's saved, so preloaded sets are read again
         ClearPreloadedItemSets();
         if (!isThisItem(job.tmdb_id, job.library_title)) return;
-        setImageVersion(Date.now());
+        loadNewImages();
         reloadItem();
       },
     });
@@ -200,7 +202,7 @@ const MediaItemPage = () => {
         if (task.kind !== "silo_plugin_refresh" || task.running || task.error) return;
         const result = task.result as { tmdb_id?: string; library_title?: string } | undefined;
         if (!isThisItem(result?.tmdb_id, result?.library_title)) return;
-        setImageVersion(Date.now());
+        loadNewImages();
         reloadItem();
       }
     );
@@ -209,7 +211,7 @@ const MediaItemPage = () => {
       stopQueue();
       stopTasks();
     };
-  }, [itemTMDBID, itemLibraryTitle, itemRatingKey, itemTitle]);
+  }, [itemTMDBID, itemLibraryTitle, itemRatingKey, itemTitle, loadNewImages]);
 
   // The items before and after this one on the Media Items page, for the arrows in the navbar
   const { setNextMediaItem, setPreviousMediaItem } = useHomePageStore();
@@ -300,7 +302,7 @@ const MediaItemPage = () => {
     const fetchPosterSets = async (item: MediaItem) => {
       try {
         log("INFO", "Media Item Page", "Fetch", `Getting poster sets for ${item.title} (${item.tmdb_id})`);
-        const setsResp = await GetItemSets(item.tmdb_id, item.type, item.library_title, item.edition);
+        const setsResp = await afterGlide(GetItemSets(item.tmdb_id, item.type, item.library_title, item.edition));
         if (!isCurrentItem()) return;
 
         log("INFO", "Media Item Page", "Fetch", `Poster Sets Response`, { setsResp });
@@ -326,9 +328,11 @@ const MediaItemPage = () => {
 
     // The same item in other libraries, and the items before and after it on the Media Items page
     const fetchRelatedItems = async (item: MediaItem) => {
-      const resp = await GetRelatedLibraryItems(
-        item,
-        homeLibraryQuery(useHomePageStore.getState(), useSearchQueryStore.getState().searchQuery)
+      const resp = await afterGlide(
+        GetRelatedLibraryItems(
+          item,
+          homeLibraryQuery(useHomePageStore.getState(), useSearchQueryStore.getState().searchQuery)
+        )
       );
       if (!isCurrentItem() || resp.status === "error" || !resp.data) return;
       log("INFO", "Media Item Page", "Fetch", `Media Item - Exists in other libraries?`, resp.data.other_libraries);
@@ -340,7 +344,7 @@ const MediaItemPage = () => {
     // The followed and hidden creators are optional, so an error here does not stop the page
     const fetchFollowedHiddenCreators = async () => {
       try {
-        const followHideResp = await GetFollowedAndHiddenCreators();
+        const followHideResp = await afterGlide(GetFollowedAndHiddenCreators());
         if (!isCurrentItem()) return;
 
         log("INFO", "Media Item Page", "Fetch", `Followed and Hidden Creators Response`, { followHideResp });
@@ -362,11 +366,8 @@ const MediaItemPage = () => {
           "Fetch",
           `Getting full media item for '${currentItem.title}' (${currentItem.rating_key})`
         );
-        const resp = await GetMediaItemDetails(
-          currentItem.title,
-          currentItem.rating_key,
-          currentItem.library_title,
-          "item"
+        const resp = await afterGlide(
+          GetMediaItemDetails(currentItem.title, currentItem.rating_key, currentItem.library_title, "item")
         );
         if (!isCurrentItem()) return;
 
@@ -643,7 +644,7 @@ const MediaItemPage = () => {
     // Some media servers (e.g. Silo) use the same rating_key for an item in every library it is in.
     if (item.rating_key !== mediaItem?.rating_key || item.library_title !== mediaItem?.library_title) return;
 
-    setImageVersion(Date.now());
+    loadNewImages();
     if (item.db_saved_sets && item.db_saved_sets.length > 0) {
       setExistsInDB(true);
     } else if (item.ignored_in_db) {
@@ -763,9 +764,12 @@ const MediaItemPage = () => {
             mediaItem={mediaItem || undefined}
             status={posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.status || ""}
             otherMediaItem={existsInOtherSections}
+            detailsLoading={detailsLoading}
+            statusLoading={setsLoading && !!mediaItem?.has_mediux_sets}
             serverType={serverType}
             itemPageLinks={itemPageLinks}
             collections={collections}
+            imageVersion={imageVersion}
             posterImageKeys={
               [mediaItem?.rating_key, ...(mediaItem?.series?.seasons?.map((season) => season.rating_key) || [])].filter(
                 Boolean
@@ -828,7 +832,7 @@ const MediaItemPage = () => {
               <div
                 ref={toolbarRef}
                 className={cn(
-                  "sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
+                  "sticky top-(--navbar-height) z-30 animate-in fade-in-0 -mx-4 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
                   toolbarPinned ? "border-border/60 bg-background/75 backdrop-blur-xl" : "border-transparent"
                 )}
               >
@@ -1029,7 +1033,7 @@ const MediaItemPage = () => {
                   ))}
                 </ResponsiveGrid>
               ) : (
-                <div className="flex flex-col gap-4">
+                <div className="appear-in-turn flex flex-col gap-4">
                   {(filteredPosterSets ?? []).map((set) => (
                     <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
                       <MediaCarousel

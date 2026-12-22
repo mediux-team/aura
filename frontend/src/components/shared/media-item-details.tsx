@@ -22,16 +22,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { AddToCollectionDialog, type CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
-import { AssetImage } from "@/components/shared/asset-image";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import { ViewCurrentImagesModal } from "@/components/shared/media-item-images-modal";
 import { MediaItemRatingModal } from "@/components/shared/media-item-rating-modal";
 import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { RefreshMetadataModal } from "@/components/shared/media-item-refresh-modal";
+import { PosterSwipe } from "@/components/shared/poster-swipe";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -44,9 +44,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { H1 } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
+import { posterKey } from "@/lib/poster-key";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+
+import { useSmoothLayout } from "@/hooks/use-smooth-layout";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { NewCollection } from "@/types/media-and-posters/sets";
@@ -125,6 +128,9 @@ type MediaItemDetailsProps = {
 
   status: string;
   otherMediaItem: MediaItem | null;
+  detailsLoading?: boolean; // Only what the item's card knows is here, so space is held for the rest
+  statusLoading?: boolean; // The show's status from MediUX is still loading
+  imageVersion: number; // The images are loaded again when it changes
   posterImageKeys?: string[];
   serverType: string;
   itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
@@ -147,6 +153,9 @@ export function MediaItemDetails({
   mediaItem,
   status,
   otherMediaItem,
+  detailsLoading = false,
+  statusLoading = false,
+  imageVersion,
   posterImageKeys,
   serverType,
   itemPageLinks,
@@ -174,10 +183,11 @@ export function MediaItemDetails({
   const { setMediaItem } = useMediaStore();
   const { setSearchQuery } = useSearchQueryStore();
 
-  const [currentPosterIndex, setCurrentPosterIndex] = useState(0);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // Whether the summary is cut off at three lines, so More shows
   const summaryRef = useRef<HTMLParagraphElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  useSmoothLayout(headerRef);
   const [isSummaryClamped, setIsSummaryClamped] = useState(false);
 
   // Action Modals
@@ -187,12 +197,10 @@ export function MediaItemDetails({
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [isAddToCollectionOpen, setIsAddToCollectionOpen] = useState(false);
 
-  // The item whose logo loaded, and whose logo the media server doesn't have
+  // The item whose logo loaded, and whose logo the media server doesn't have, checked again for new images
+  const logoKey = `${mediaItem?.rating_key}|${imageVersion}`;
   const [logoLoadedKey, setLogoLoadedKey] = useState("");
   const [logoFailedKey, setLogoFailedKey] = useState("");
-
-  const touchStartXRef = useRef<number | undefined>(undefined);
-  const mouseStartXRef = useRef<number | undefined>(undefined);
 
   const title = mediaItem?.title || "";
   const year = mediaItem?.year || 0;
@@ -224,7 +232,7 @@ export function MediaItemDetails({
   const ratingItem = useMemo(() => (mediaItem ? { ...mediaItem, guids } : null), [mediaItem, guids]);
 
   // More shows when the summary is cut off
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = summaryRef.current;
     if (!element || isSummaryOpen) return;
     const check = () => setIsSummaryClamped(element.scrollHeight > element.clientHeight + 1);
@@ -329,16 +337,6 @@ export function MediaItemDetails({
     toast.success(`No longer ignoring '${title}'`);
   };
 
-  // Swiping the poster shows the item's other posters, a double click goes back to the first
-  const showPoster = (step: number) => {
-    if (!posterImageKeys?.length) return;
-    setCurrentPosterIndex((prev) => (prev + step + posterImageKeys.length) % posterImageKeys.length);
-  };
-  const swipe = (startX: number | undefined, endX: number) => {
-    if (startX === undefined) return;
-    if (endX - startX > 50) showPoster(-1);
-    else if (startX - endX > 50) showPoster(1);
-  };
   const hasPoster = !!posterImageKeys && posterImageKeys.length > 0;
 
   const statusLower = status.toLowerCase();
@@ -348,24 +346,32 @@ export function MediaItemDetails({
       ? "text-red-400"
       : "";
 
-  // The details in three rows on a phone: year, library and rating, then the status, runtime and edition, then the seasons and episodes
+  // The details in three rows on a phone: year, library, rating and runtime, then the status and edition, then the seasons and episodes
   const detailRows: React.ReactNode[][] = [[], [], []];
   if (year) detailRows[0].push(<span key="year">{year}</span>);
-  if (libraryTitle) detailRows[0].push(<span key="library">{libraryTitle}</span>);
+  if (libraryTitle)
+    detailRows[0].push(
+      <span key="library" className="max-sm:min-w-0 max-sm:shrink! max-sm:truncate">
+        {libraryTitle}
+      </span>
+    );
   if (contentRating)
     detailRows[0].push(
-      <span key="content-rating" className="rounded border border-muted-foreground/50 px-1.5 text-xs leading-5">
+      <span
+        key="content-rating"
+        className="rounded border border-muted-foreground/50 px-1.5 text-xs leading-5 max-sm:px-1"
+      >
         {contentRating}
       </span>
     );
+  if (mediaItemType === "movie" && movieDuration > 0)
+    detailRows[0].push(<span key="runtime">{formatRuntime(movieDuration)}</span>);
   if (status && !(mediaItemType === "movie" && statusLower === "released"))
     detailRows[1].push(
       <span key="status" className={statusClass}>
         {statusLower.startsWith("returning") ? "Continuing" : status}
       </span>
     );
-  if (mediaItemType === "movie" && movieDuration > 0)
-    detailRows[1].push(<span key="runtime">{formatRuntime(movieDuration)}</span>);
   if (mediaItem?.edition) detailRows[1].push(<span key="edition">{mediaItem.edition}</span>);
   if (seasonCount > 0)
     detailRows[2].push(
@@ -379,7 +385,10 @@ export function MediaItemDetails({
         {episodeCount} {episodeCount === 1 ? "episode" : "episodes"}
       </span>
     );
-  const shownDetailRows = detailRows.filter((row) => row.length > 0);
+  // The rows a show gets once they load, on a phone they're under each other
+  const waitingRows = [false, mediaItemType === "show" && statusLoading, mediaItemType === "show" && detailsLoading];
+  const shownDetailRows = detailRows.map((row, index) => ({ row, index })).filter(({ row }) => row.length > 0);
+  const firstDetailRow = shownDetailRows[0]?.index;
   const withDots = (items: React.ReactNode[], key: string) =>
     items.flatMap((item, index) =>
       index === 0
@@ -395,82 +404,91 @@ export function MediaItemDetails({
   return (
     <div className="pt-24 lg:pt-36">
       <div
+        ref={headerRef}
         className={cn(
-          "grid gap-x-4 gap-y-5 lg:gap-x-9",
+          "relative grid gap-x-4 gap-y-5 lg:gap-x-9",
           hasPoster
-            ? "grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]"
+            ? "grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]"
             : "grid-cols-1"
         )}
       >
         {/* Poster */}
         {hasPoster && (
-          <div
-            className="self-end lg:row-span-2"
-            onDoubleClick={() => setCurrentPosterIndex(0)}
-            onTouchStart={(e) => {
-              touchStartXRef.current = e.touches[0].clientX;
-            }}
-            onTouchEnd={(e) => {
-              swipe(touchStartXRef.current, e.changedTouches[0].clientX);
-              touchStartXRef.current = undefined;
-            }}
-            onMouseDown={(e) => {
-              mouseStartXRef.current = e.clientX;
-            }}
-            onMouseUp={(e) => {
-              swipe(mouseStartXRef.current, e.clientX);
-              mouseStartXRef.current = undefined;
-            }}
-          >
-            <AssetImage
-              image={`/api/images/media/item?rating_key=${mediaItem?.rating_key}&image_rating_key=${posterImageKeys[currentPosterIndex]}&image_type=poster&cb=${Date.now()}`}
-              imageType="url"
-              className="w-full h-auto rounded-xl shadow-2xl shadow-black/50 select-none"
+          <div data-smooth="move" className="self-end lg:row-span-2">
+            <PosterSwipe
+              key={mediaItem?.rating_key}
+              urls={posterImageKeys.map(
+                (key) =>
+                  `/api/images/media/item?rating_key=${mediaItem?.rating_key}&image_rating_key=${key}&image_type=poster`
+              )}
+              version={imageVersion}
+              posterKey={posterKey("item", mediaItem?.rating_key)}
+              className="rounded-xl shadow-2xl shadow-black/50"
             />
           </div>
         )}
 
         {/* Title and details */}
         <div className="flex min-w-0 flex-col gap-2 self-end lg:gap-3">
-          {/* The logo replaces the title once it loads */}
-          {mediaItem?.rating_key && logoFailedKey !== mediaItem.rating_key && (
-            <img
-              key={mediaItem.rating_key}
-              src={`/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=logo`}
-              alt={title}
-              width={800}
-              height={400}
-              loading="eager"
-              className={cn(
-                "h-auto max-h-24 w-auto max-w-full object-contain object-left drop-shadow-lg sm:max-h-28 lg:max-h-24 lg:max-w-sm",
-                logoLoadedKey !== mediaItem.rating_key && "hidden"
-              )}
-              onLoad={() => setLogoLoadedKey(mediaItem.rating_key)}
-              onError={() => setLogoFailedKey(mediaItem.rating_key)}
-            />
-          )}
-          <H1
-            className={cn(
-              "mb-0 leading-tight",
-              title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl",
-              logoLoadedKey === mediaItem?.rating_key && "sr-only"
+          {/* The logo replaces the title once it loads. Both end at the bottom of a logo's height, so nothing else moves. */}
+          <div className="flex min-h-24 flex-col justify-end sm:min-h-28 lg:min-h-[92px]">
+            {mediaItem?.rating_key && logoFailedKey !== logoKey && (
+              <img
+                key={mediaItem.rating_key}
+                data-smooth
+                src={`/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=logo&cb=${imageVersion}`}
+                alt={title}
+                width={800}
+                height={400}
+                loading="eager"
+                className={cn(
+                  "h-auto max-h-24 w-auto max-w-full object-contain object-left drop-shadow-lg sm:max-h-28 lg:max-h-[92px] lg:max-w-sm",
+                  logoLoadedKey !== mediaItem.rating_key && "hidden"
+                )}
+                onLoad={() => setLogoLoadedKey(mediaItem.rating_key)}
+                onError={() => {
+                  setLogoLoadedKey("");
+                  setLogoFailedKey(logoKey);
+                }}
+              />
             )}
-          >
-            {title}
-          </H1>
+            <H1
+              data-smooth
+              className={cn(
+                "mb-0 leading-tight",
+                title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl",
+                logoLoadedKey === mediaItem?.rating_key && "sr-only"
+              )}
+            >
+              {title}
+            </H1>
+          </div>
           {/* One row each on a phone, one line on bigger screens */}
-          {shownDetailRows.length > 0 && (
+          {(shownDetailRows.length > 0 || waitingRows.includes(true)) && (
             <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 lg:text-base">
-              {shownDetailRows.map((row, rowIndex) => (
-                <p key={rowIndex} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {rowIndex > 0 && (
-                    <span className="hidden sm:inline" aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                  {withDots(row, `row-${rowIndex}`)}
-                </p>
-              ))}
+              {detailRows.map((row, rowIndex) =>
+                row.length > 0 ? (
+                  <p
+                    key={rowIndex}
+                    data-smooth-row
+                    className={cn(
+                      "flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:min-h-[22px]",
+                      // Always one line on a phone, a long library name is cut off
+                      rowIndex === 0 &&
+                        "max-sm:flex-nowrap max-sm:gap-x-1 max-sm:text-[13px] max-sm:whitespace-nowrap max-sm:*:shrink-0"
+                    )}
+                  >
+                    {rowIndex !== firstDetailRow && (
+                      <span className="hidden sm:inline" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {withDots(row, `row-${rowIndex}`)}
+                  </p>
+                ) : waitingRows[rowIndex] ? (
+                  <p key={rowIndex} data-waiting aria-hidden="true" className="min-h-[22px] sm:hidden" />
+                ) : null
+              )}
             </div>
           )}
         </div>
@@ -483,10 +501,14 @@ export function MediaItemDetails({
             title={title}
             serverType={serverType}
             itemPageLinks={itemPageLinks}
+            loading={detailsLoading}
+            tmdbID={tmdbID}
           />
 
+          {/* Most summaries are three lines, with More under them on a phone */}
+          {!summary && detailsLoading && <div data-waiting aria-hidden="true" className="h-[102px] sm:h-[78px]" />}
           {summary && (
-            <div className="flex max-w-[60ch] flex-col items-start gap-1">
+            <div data-smooth className="flex max-w-[60ch] flex-col items-start gap-1">
               <p
                 ref={summaryRef}
                 className={cn("text-base leading-relaxed text-foreground/90", !isSummaryOpen && "line-clamp-3")}
@@ -505,10 +527,10 @@ export function MediaItemDetails({
             </div>
           )}
 
-          {/* Status, library and actions */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {/* Status, library and actions, at the bottom of the poster so a short summary doesn't move them */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-auto">
             {/* The file, the status badges and the collection, on their own line on a phone */}
-            <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
+            <div data-smooth-row className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
               {mediaItemType === "movie" && mediaItem?.movie?.file?.path && (
                 <Popover>
                   <PopoverTrigger asChild>
@@ -532,6 +554,12 @@ export function MediaItemDetails({
                     </p>
                   </PopoverContent>
                 </Popover>
+              )}
+              {mediaItemType === "movie" && detailsLoading && !mediaItem?.movie?.file?.path && (
+                <span data-waiting aria-hidden="true" className={cn(headerPillClass, "invisible")}>
+                  <FileIcon size={14} />
+                  File
+                </span>
               )}
               {!withoutTMDB && mediaItem && isIgnoredLocal ? (
                 <span
@@ -576,7 +604,7 @@ export function MediaItemDetails({
             </div>
 
             {otherMediaItem && (
-              <span className="text-sm text-muted-foreground">
+              <span data-smooth className="text-sm text-muted-foreground">
                 {"Also in "}
                 <Link
                   to={"/media-item/"}
@@ -605,7 +633,11 @@ export function MediaItemDetails({
                     actionsPointer.current = "";
                   }}
                 >
-                  <Button variant="outline" className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto">
+                  <Button
+                    data-smooth
+                    variant="outline"
+                    className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto"
+                  >
                     Actions
                     <ChevronDown className="h-4 w-4 opacity-80" />
                   </Button>

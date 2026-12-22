@@ -50,13 +50,14 @@ export interface CollectionsDownloadModalProps {
   item: CollectionItem;
   set: CollectionItemSetRef;
   trigger?: React.ReactNode; // Opens the modal, a download icon when not given
+  onDownloaded?: () => void; // An image was downloaded
 }
 
 const downloadSchema = z.object({
   types: z.array(z.enum(DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.map((opt) => opt.value) as [string, ...string[]])),
 });
 
-const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set, trigger }) => {
+const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set, trigger, onDownloaded }) => {
   const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
 
@@ -192,6 +193,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       if (response.status === "error") {
         throw new Error(response.error?.message || `Unknown error downloading ${imageLabel}`);
       }
+      onDownloaded?.();
 
       // Mark as done and set progress to target
       isDone = true;

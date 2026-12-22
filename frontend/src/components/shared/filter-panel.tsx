@@ -3,6 +3,7 @@ import { Check, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { SlidingHighlight } from "@/components/shared/sliding-highlight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -341,8 +342,9 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn("flex rounded-lg bg-muted/40 p-1 ring-1 ring-inset ring-border/60", className)}
+      className={cn("relative flex rounded-lg bg-muted/40 p-1 ring-1 ring-inset ring-border/60", className)}
     >
+      <SlidingHighlight className="rounded-md bg-primary/15 ring-1 ring-inset ring-primary/40" />
       {options.map((option) => {
         const active = value === option.value;
         return (
@@ -353,10 +355,8 @@ export function SegmentedControl<T extends string | number>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-7 min-w-0 flex-1 cursor-pointer truncate rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-              active
-                ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40"
-                : "text-muted-foreground hover:text-foreground"
+              "relative h-7 min-w-0 flex-1 cursor-pointer truncate rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+              active ? "text-primary" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {option.label}

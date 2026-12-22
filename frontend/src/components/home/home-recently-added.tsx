@@ -37,7 +37,10 @@ function RecentItemCard({ recent }: { recent: HomeRecentItem }) {
       className="group flex w-full flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-dynamic)]"
     >
       {/* Poster */}
-      <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
+      <div
+        data-tilt
+        className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5"
+      >
         <AssetImage image={item as MediaItem} imageType="item" className="w-full" frame={false} />
       </div>
 

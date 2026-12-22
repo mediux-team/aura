@@ -21,10 +21,16 @@ type CollectionSetCardProps = {
   collectionItem: CollectionItem;
   set: CollectionItemSetRef;
   showDownloadCount?: boolean; // Shows how many times the set was downloaded on MediUX
+  onDownloaded?: () => void; // The collection got new images
 };
 
 // CollectionSetCard is a collection set as a tile, like the Media Item page's movie sets: its images, then its details
-export function CollectionSetCard({ collectionItem, set, showDownloadCount = false }: CollectionSetCardProps) {
+export function CollectionSetCard({
+  collectionItem,
+  set,
+  showDownloadCount = false,
+  onDownloaded,
+}: CollectionSetCardProps) {
   const poster = set.images.find((image) => image.type === "collection_poster");
   const backdrop = set.images.find((image) => image.type === "collection_backdrop");
   const logo = set.images.find((image) => image.type === "collection_logo");
@@ -114,6 +120,7 @@ export function CollectionSetCard({ collectionItem, set, showDownloadCount = fal
         <CollectionsDownloadModal
           item={collectionItem}
           set={set}
+          onDownloaded={onDownloaded}
           trigger={
             <Button className="h-9 w-full gap-2 bg-[var(--primary-dynamic)] font-semibold text-primary-foreground hover:bg-[var(--primary-dynamic)]/90 cursor-pointer">
               <Download className="h-4 w-4" />
