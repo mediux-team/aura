@@ -46,6 +46,7 @@
 - Loading a large Plex show library with "Sort by Episode Added Date" turned on now uses much less memory, and is faster with more than 1,000 shows. aura could stop while loading before.
 - Auto Download now still checks a saved collection's other images when one of its sets is no longer on MediUX.
 - View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
+- Plex labels are now also added and removed for downloads that run right after aura starts. They were skipped before, so the `Overlay` label could stay on an item with a new poster and Kometa didn't add its overlays again.
 
 ---
 

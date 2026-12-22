@@ -22,6 +22,24 @@ func removedLabels(remove []string, onlyOnPoster, posterApplied bool) []string {
 	return slices.DeleteFunc(slices.Clone(remove), func(label string) bool { return label == "Overlay" })
 }
 
+// libraryID is the ID of one of aura's libraries. Right after a start the library cache doesn't have it yet, so Plex is asked.
+func (p *Plex) libraryID(ctx context.Context, libraryTitle string) (string, logging.LogErrorInfo) {
+	store := cache.MediaServerLibraryStore(p.Config.ID, p.Config.IsMain())
+	if cached, found := store.GetSectionByTitle(libraryTitle); found && cached.ID != "" {
+		return cached.ID, logging.LogErrorInfo{}
+	}
+
+	section := models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{Title: libraryTitle}}
+	found, Err := p.GetLibrarySectionDetails(ctx, &section)
+	if Err.Message != "" {
+		return "", Err
+	}
+	if !found || section.ID == "" {
+		return "", logging.LogErrorInfo{Message: fmt.Sprintf("Library '%s' was not found on the Plex server", libraryTitle)}
+	}
+	return section.ID, logging.LogErrorInfo{}
+}
+
 func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx,
 		fmt.Sprintf("Plex: Adding Labels to %s", utils.MediaItemInText(item)),
@@ -76,16 +94,10 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 			continue
 		}
 
-		// Get the library section from the cache
-		librarySection, found := cache.MediaServerLibraryStore(p.Config.ID, p.Config.IsMain()).GetSectionByTitle(item.LibraryTitle)
-		if !found {
+		sectionID, Err := p.libraryID(ctx, item.LibraryTitle)
+		if Err.Message != "" {
 			subAppAction.AppendWarning("outcome", "skipped")
-			subAppAction.AppendWarning("reason", "library section not found in cache")
-			subAppAction.AppendWarning("library_title", item.LibraryTitle)
-			continue
-		} else if librarySection.ID == "" {
-			subAppAction.AppendWarning("outcome", "skipped")
-			subAppAction.AppendWarning("reason", "library section missing id in cache")
+			subAppAction.AppendWarning("reason", Err.Message)
 			subAppAction.AppendWarning("library_title", item.LibraryTitle)
 			continue
 		}
@@ -178,7 +190,7 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 				})
 			continue
 		}
-		u.Path = path.Join(u.Path, "library", "sections", librarySection.ID, "all")
+		u.Path = path.Join(u.Path, "library", "sections", sectionID, "all")
 		query := u.Query()
 		query.Set("type", fmt.Sprintf("%d", typeNumber))
 		query.Set("id", item.RatingKey)
@@ -187,7 +199,7 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 		URL += "&" + combinedParams
 
 		// Make the API request to add/remove labels
-		_, _, Err := makeRequest(ctx, p.Config, URL, "PUT", nil)
+		_, _, Err = makeRequest(ctx, p.Config, URL, "PUT", nil)
 		if Err.Message != "" {
 			continue
 		}

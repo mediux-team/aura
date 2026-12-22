@@ -762,7 +762,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         <PreferenceSwitch
           label="Enable Plex Websocket Listener"
           description="Apply saved images again when Plex refreshes an item."
-          help="Listen for Plex library refreshes, and apply the saved images again to refreshed items. It keeps a connection open to Plex."
+          help="Listen for Plex library refreshes, and apply the saved images again to refreshed items. It keeps a connection open to Plex. Leave it off if you use Kometa overlays, as a Kometa run also refreshes items and aura would replace its posters."
           checked={!!value.enable_plex_event_listener}
           onCheckedChange={(c) => onChange("enable_plex_event_listener", c)}
           disabled={!editing}

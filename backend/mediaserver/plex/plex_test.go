@@ -1,6 +1,7 @@
 package plex
 
 import (
+	"aura/cache"
 	"aura/config"
 	"aura/logging"
 	"aura/mediaserver/artwork"
@@ -53,6 +54,9 @@ func newFakePlex(t *testing.T) (*fakePlex, *Plex) {
 			{"ratingKey":"100","type":"movie","title":"Movie","year":2020,"guid":"plex://movie/1",
 			 "Guid":[{"id":"imdb://tt1"},{"id":"tmdb://603"}],"Media":[{"Part":[{"file":"/data/movies/Movie.mkv","size":10}]}]},
 			{"ratingKey":"101","type":"movie","title":"No TMDB","Media":[{"Part":[{"file":"/data/movies/Other.mkv"}]}]}]}}`))
+	})
+	mux.HandleFunc("PUT /library/sections/{id}/all", func(w http.ResponseWriter, r *http.Request) {
+		f.record(r, true)
 	})
 	mux.HandleFunc("POST /library/metadata/{key}/{type}", func(w http.ResponseWriter, r *http.Request) {
 		f.record(r, true)
@@ -345,6 +349,34 @@ func TestPlexTwoTMDBIDs(t *testing.T) {
 	item := models.MediaItem{RatingKey: "72804"}
 	if found, Err := p.GetMediaItemDetails(testContext(), &item); !found || Err.Message != "" || item.TMDB_ID != items[0].TMDB_ID {
 		t.Fatalf("GetMediaItemDetails = %v, TMDB ID %q, %s, want the same as the library listing", found, item.TMDB_ID, Err.Message)
+	}
+}
+
+// The library cache loaded from the database has no library IDs, the Download Queue can start before Plex's are loaded
+func TestLabelsBeforeLibraryIDsAreLoaded(t *testing.T) {
+	fake, p := newFakePlex(t)
+	config.Current.LabelsAndTags = config.Config_LabelsAndTags{
+		Applications:                           []config.Config_LabelsAndTagsProvider{{Application: "Plex", Enabled: true, Remove: []string{"Overlay"}}},
+		RemoveOverlayLabelOnlyOnPosterDownload: true,
+	}
+	store := cache.ServerLibraryStore("other")
+	store.ClearAllSections()
+	t.Cleanup(store.ClearAllSections)
+	store.UpdateSection(&models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{Title: "Movies"}})
+
+	item := models.MediaItem{RatingKey: "100", Type: "movie", Title: "Movie", LibraryTitle: "Movies", TMDB_ID: "603"}
+	if Err := p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, true); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if len(fake.changes) != 1 || !strings.HasPrefix(fake.changes[0], "PUT /library/sections/1/all?") || !strings.Contains(fake.changes[0], "Overlay") {
+		t.Fatalf("changes = %q, want the Overlay label removed in library 1", fake.changes)
+	}
+
+	// A library that isn't on the server is skipped
+	item.LibraryTitle = "Gone"
+	_ = p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, true)
+	if len(fake.changes) != 1 {
+		t.Errorf("changes = %q, want none for a missing library", fake.changes[1:])
 	}
 }
 
