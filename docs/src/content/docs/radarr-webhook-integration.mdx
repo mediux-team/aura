@@ -1,0 +1,68 @@
+---
+title: Radarr Webhook Integration
+description: Have Radarr tell aura when a movie's file changes, so aura applies its images again.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+When Radarr upgrades or renames a movie's file, your media server can see it as a new movie, and it loses the images aura applied. With this webhook, Radarr tells aura straight away, and aura applies the movie's images again from your saved sets, with their latest images on MediUX. Saved standalone images with **Auto Download** on are applied again too.
+
+Without the webhook, aura finds the change the next time one of its [jobs](/aura/how-to-use/jobs/) checks the movie.
+
+<Aside>
+  The movie must have a saved set or standalone image in aura. Otherwise there's nothing to apply, and aura ignores the
+  webhook. aura never adds or changes movies in Radarr.
+</Aside>
+
+## Setting Up the Webhook in Radarr
+
+<Steps>
+
+1. **Generate an API key** in aura, under **Settings > Authentication > API Key**, if you haven't already. Copy it straight away, it's only shown once.
+
+2. **Open Radarr** and go to **Settings > Connect**.
+
+3. Click **+** to add a connection, and choose **Webhook**.
+
+4. Fill in the connection:
+
+   - **Name**: `aura`, or any name you like.
+   - **Notification Triggers**: check **On File Import**, **On File Upgrade** and **On Rename**.
+   - **Webhook URL**:
+
+     ```txt
+     http://<AURA_HOST>:<AURA_PORT>/api/radarr/webhook?library=4K%20Movies
+     ```
+
+     - Replace `<AURA_HOST>` with the address of the server aura runs on.
+     - Replace `<AURA_PORT>` with the port you open aura on, `3000` by default.
+     - Replace `4K%20Movies` with the name of the library on your main media server, with spaces written as `%20`.
+
+   - **Method**: `POST`
+   - **Username**: anything. aura doesn't check it, but Radarr needs one when a password is set.
+   - **Password**: your aura API key.
+   - **Tags** (optional): only send the webhook for movies with these tags.
+
+5. Click **Test** to check that it works, then **Save**.
+
+</Steps>
+
+<Aside>
+  Radarr's Webhook connection can't send custom headers, so it sends the API key as the password instead of in the
+  `X-Api-Key` header. When authentication is on in aura, the webhook needs the API key.
+</Aside>
+
+## Checking It Works
+
+<Steps>
+
+1. Upgrade or rename a saved movie's file in Radarr.
+2. Open the [Logs](/aura/how-to-use/logs/) page in aura. You should see a request from Radarr.
+3. After about 10 seconds, aura checks whether your main media server has the new file, for up to a minute. Then it adds the movie's images to the [Download Queue](/aura/how-to-use/download-queue/).
+4. If you've turned on the **Sonarr & Radarr Webhooks** template in [Notifications](/aura/settings/notifications/), you'll get a notification too.
+
+</Steps>
+
+If the movie is saved in more than one edition, only the edition with the new file gets its images again. When the new file is an edition aura hasn't seen, the **Check for New Media Items** job moves the saved sets to it instead.
+
+aura only waits for your main media server. If another media server finds the new file later than that, it can miss the images.

@@ -33,6 +33,7 @@ export default defineConfig({
           items: [
             { label: "Config File & Environment Variables", link: "/config/" },
             { label: "Sonarr Webhook Integration", link: "/sonarr-webhook-integration/" },
+            { label: "Radarr Webhook Integration", link: "/radarr-webhook-integration/" },
           ],
         },
       ],

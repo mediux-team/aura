@@ -136,6 +136,32 @@ func TestTemplateVarsSonarrSet(t *testing.T) {
 	}
 }
 
+func TestTemplateVarsRadarrSet(t *testing.T) {
+	item := models.MediaItem{Title: "Dune"}
+	poster, backdrop := models.ImageFile{ID: "p", Type: "poster"}, models.ImageFile{ID: "b", Type: "backdrop"}
+	for _, tc := range []struct {
+		reasonTitle          string
+		images               []models.ImageFile
+		title, reason, label string
+	}{
+		{"New Download", []models.ImageFile{poster}, "1 Image Downloaded",
+			"Radarr downloaded Dune, so aura applied its image.\n\nPoster was successfully downloaded.", "Radarr, New Download"},
+		{"Upgrade", []models.ImageFile{poster, backdrop}, "2 Images Applied Again",
+			"Radarr upgraded Dune's file, so aura applied its images again.\n\nPoster and Backdrop were successfully applied again.", "Radarr, Upgrade"},
+		{"Rename", []models.ImageFile{backdrop}, "1 Image Applied Again",
+			"Radarr renamed Dune's file, so aura applied its image again.\n\nBackdrop was successfully applied again.", "Radarr, Rename"},
+	} {
+		set := models.DBPosterSetDetail{}
+		for _, image := range tc.images {
+			set.OnlyImages = append(set.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: tc.reasonTitle})
+		}
+		vars := TemplateVars_RadarrSet(item, set, DownloadOutcome{Applied: tc.images})
+		if vars["ReasonTitle"] != tc.title || vars["Reason"] != tc.reason || RadarrSourceLabel(set) != tc.label {
+			t.Errorf("title %q, reason %q, label %q", vars["ReasonTitle"], vars["Reason"], RadarrSourceLabel(set))
+		}
+	}
+}
+
 func TestTemplateVarsDownloadQueue(t *testing.T) {
 	item := models.MediaItem{Title: "Game of Thrones"}
 	images := []models.ImageFile{{ID: "1", Type: "poster"}, {ID: "2", Type: "backdrop"}, {ID: "3", Type: "poster"}}

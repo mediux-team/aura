@@ -7154,6 +7154,46 @@
                 }
             }
         },
+        "/api/radarr/webhook": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Receives Radarr's \"On File Import\", \"On File Upgrade\" and \"On Rename\" webhook events, and applies the movie's saved images again. Requires HTTP Basic Auth since Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings \u003e Auth).",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Sonarr/Radarr"
+                ],
+                "summary": "Radarr Webhook",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Title of the movie library on the main media server",
+                        "name": "library",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid Basic Auth",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/search": {
             "get": {
                 "description": "Perform a search across media items, collection items, MediUX creators, and saved sets based on the provided query and filters. The search supports filtering by year, library section, and unique identifiers (TMDB ID or RatingKey) using specific query syntax. The response includes matching media items, collection items, MediUX creators, and saved sets, along with metadata about the last full update for each category to help clients determine if they need to refresh their cached data.",
@@ -7287,14 +7327,14 @@
                         "BasicAuth": []
                     }
                 ],
-                "description": "Receives Sonarr's \"On File Import\", \"On File Upgrade\" and \"On Rename\" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings \u003e Auth).",
+                "description": "Receives Sonarr's \"On File Import\", \"On File Upgrade\" and \"On Rename\" webhook events. Requires HTTP Basic Auth since Sonarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings \u003e Auth).",
                 "consumes": [
                     "application/json"
                 ],
                 "tags": [
                     "Sonarr/Radarr"
                 ],
-                "summary": "Sonarr/Radarr Webhook",
+                "summary": "Sonarr Webhook",
                 "responses": {
                     "200": {
                         "description": "OK",

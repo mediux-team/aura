@@ -711,7 +711,7 @@ func downloadKind(source string) string {
 	switch source {
 	case models.SourceAutoDownload, models.SourceUpdatedSets, models.SourceAutoRecheck:
 		return models.DownloadKindUpdate
-	case models.SourceSonarrWebhook, models.SourcePlexRefresh:
+	case models.SourceSonarrWebhook, models.SourceRadarrWebhook, models.SourcePlexRefresh:
 		return models.DownloadKindReapply
 	}
 	return models.DownloadKindDownload

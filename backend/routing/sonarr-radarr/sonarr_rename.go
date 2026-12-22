@@ -4,7 +4,6 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -22,19 +21,20 @@ func slashPath(filePath string) string {
 	return strings.ReplaceAll(filePath, `\`, "/")
 }
 
+// fileName is the last part of the path, empty for an empty path
+func fileName(filePath string) string {
+	filePath = slashPath(filePath)
+	return filePath[strings.LastIndex(filePath, "/")+1:]
+}
+
 // matchRenamedFiles finds the renamed files' episodes on the media server. missing is the files it doesn't have.
-// Sonarr and the media server can have different folders, so only the path inside the show's folder is compared.
 func matchRenamedFiles(item models.MediaItem, files []SonarrFile) (episodes []SonarrEpisode, missing []SonarrFile) {
 	for _, file := range files {
-		name := slashPath(file.RelativePath)
-		if name == "" {
-			name = path.Base(slashPath(file.Path))
-		}
 		found := false
 		if item.Series != nil {
 			for _, season := range item.Series.Seasons {
 				for _, episode := range season.Episodes {
-					if strings.HasSuffix("/"+slashPath(episode.File.Path), "/"+name) {
+					if isSameFile(episode.File.Path, file) {
 						episodes = append(episodes, SonarrEpisode{SeasonNumber: episode.SeasonNumber, EpisodeNumber: episode.EpisodeNumber})
 						found = true
 					}
@@ -54,7 +54,7 @@ func fileNameEpisodes(file SonarrFile) (episodes []SonarrEpisode) {
 	if name == "" {
 		name = file.Path
 	}
-	for _, match := range fileEpisodesRegex.FindAllStringSubmatch(path.Base(slashPath(name)), -1) {
+	for _, match := range fileEpisodesRegex.FindAllStringSubmatch(fileName(name), -1) {
 		season, _ := strconv.Atoi(match[1])
 		for _, number := range episodeRegex.FindAllStringSubmatch(match[2], -1) {
 			episode, _ := strconv.Atoi(number[1])

@@ -8962,6 +8962,35 @@ paths:
       summary: Silo Plugin Status
       tags:
       - Silo Plugin
+  /api/radarr/webhook:
+    post:
+      consumes:
+      - application/json
+      description: Receives Radarr's "On File Import", "On File Upgrade" and "On Rename"
+        webhook events, and applies the movie's saved images again. Requires HTTP
+        Basic Auth since Radarr's built-in Webhook connection type has no custom-header
+        support - set the Username field to anything, and the Password field to your
+        aura API key (Settings > Auth).
+      parameters:
+      - description: Title of the movie library on the main media server
+        in: query
+        name: library
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+        "401":
+          description: Unauthorized - missing or invalid Basic Auth
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+      security:
+      - BasicAuth: []
+      summary: Radarr Webhook
+      tags:
+      - Sonarr/Radarr
   /api/search:
     get:
       consumes:
@@ -9052,9 +9081,9 @@ paths:
       consumes:
       - application/json
       description: Receives Sonarr's "On File Import", "On File Upgrade" and "On Rename"
-        webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook
-        connection type has no custom-header support - set the Username field to anything,
-        and the Password field to your aura API key (Settings > Auth).
+        webhook events. Requires HTTP Basic Auth since Sonarr's built-in Webhook connection
+        type has no custom-header support - set the Username field to anything, and
+        the Password field to your aura API key (Settings > Auth).
       responses:
         "200":
           description: OK
@@ -9066,7 +9095,7 @@ paths:
             $ref: '#/definitions/httpx.UnauthorizedResponse'
       security:
       - BasicAuth: []
-      summary: Sonarr/Radarr Webhook
+      summary: Sonarr Webhook
       tags:
       - Sonarr/Radarr
   /api/statistics:

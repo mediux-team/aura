@@ -49,7 +49,7 @@ func SendNotification(
 		template = config.Current.Notifications.NotificationTemplate.SiloPlugin
 	case models.IsAutoDownload(source):
 		template = config.Current.Notifications.NotificationTemplate.Autodownload
-	case source == models.SourceSonarrWebhook:
+	case source == models.SourceSonarrWebhook || source == models.SourceRadarrWebhook:
 		template = config.Current.Notifications.NotificationTemplate.SonarrNotification
 	case source == models.SourcePlexRefresh:
 		// Images applied again after Plex refreshed an item don't send a notification
@@ -98,6 +98,9 @@ func SendNotification(
 	case source == models.SourceSonarrWebhook:
 		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
+	case source == models.SourceRadarrWebhook:
+		vars = utils.TemplateVars_RadarrSet(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	case source == models.SourceDownloadWindow:
 		vars = utils.TemplateVars_DownloadWindow(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
@@ -117,6 +120,9 @@ func SendNotification(
 	}
 	if source == models.SourceSonarrWebhook {
 		vars["Source"] = utils.SonarrSourceLabel(posterSet)
+	}
+	if source == models.SourceRadarrWebhook {
+		vars["Source"] = utils.RadarrSourceLabel(posterSet)
 	}
 	if retry != nil {
 		vars["Source"] += " (" + retry.Label(len(database.DownloadRetryDelays)) + ")"

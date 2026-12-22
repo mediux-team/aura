@@ -6,7 +6,7 @@ import "time"
 const (
 	DownloadKindDownload = "download" // A set was downloaded
 	DownloadKindUpdate   = "update"   // Auto Download downloaded the new or changed images of a saved set
-	DownloadKindReapply  = "reapply"  // Saved images were applied again, after a Plex refresh or a Sonarr upgrade
+	DownloadKindReapply  = "reapply"  // Saved images were applied again, after a Plex refresh, or Sonarr or Radarr changed a file
 	DownloadKindSaved    = "saved"    // A set was saved without downloading, with Add to Database Only
 )
 
@@ -18,6 +18,7 @@ const (
 	SourceUpdatedSets    = "updated_sets"          // The Check MediUX for Updated Sets job
 	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Items page
 	SourceSonarrWebhook  = "sonarr_webhook"        // Titlecards applied again after Sonarr upgraded or renamed an episode
+	SourceRadarrWebhook  = "radarr_webhook"        // A movie's images applied again after Radarr imported, upgraded or renamed its file
 	SourcePlexRefresh    = "plex_refresh"          // Saved images applied again after Plex refreshed an item
 	SourceRetry          = "retry"                 // A failed download tried again, automatically or with Retry
 	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Items page
@@ -62,6 +63,7 @@ var sourceLabels = map[string]string{
 	SourceUpdatedSets:                   "Updated Sets Job",
 	SourceAutoRecheck:                   "Auto Download Recheck",
 	SourceSonarrWebhook:                 "Sonarr Webhook",
+	SourceRadarrWebhook:                 "Radarr Webhook",
 	SourcePlexRefresh:                   "Plex refresh",
 	SourceRetry:                         "Retry",
 	SourceRedownload:                    "Redownload",

@@ -51,13 +51,7 @@ type SonarrSeries struct {
 
 // kind is what Sonarr did with the files: Download, Upgrade or Rename
 func (payload SonarrWebHookOnUpgradePayload) kind() string {
-	switch {
-	case payload.EventType == "Rename":
-		return "Rename"
-	case payload.IsUpgrade:
-		return "Upgrade"
-	}
-	return "Download"
+	return fileEventKind(payload.EventType, payload.IsUpgrade)
 }
 
 type mediaItemFetchInfo struct {
@@ -67,8 +61,8 @@ type mediaItemFetchInfo struct {
 }
 
 // SonarrWebhookHandler godoc
-// @Summary      Sonarr/Radarr Webhook
-// @Description  Receives Sonarr's "On File Import", "On File Upgrade" and "On Rename" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings > Auth).
+// @Summary      Sonarr Webhook
+// @Description  Receives Sonarr's "On File Import", "On File Upgrade" and "On Rename" webhook events. Requires HTTP Basic Auth since Sonarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings > Auth).
 // @Tags         Sonarr/Radarr
 // @Accept       json
 // @Security     BasicAuth

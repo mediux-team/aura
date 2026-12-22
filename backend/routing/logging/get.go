@@ -83,6 +83,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Handle Sonarr Webhook",
 		Section: "SONARR/RADARR",
 	},
+	"POST:/api/radarr/webhook": {
+		Label:   "Handle Radarr Webhook",
+		Section: "SONARR/RADARR",
+	},
 
 	// Config Routes
 	"GET:/api/config": {

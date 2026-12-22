@@ -655,15 +655,33 @@ func episodeName(image models.ImageFile) string {
 
 // TemplateVars_SonarrSet is the variables of the images applied after Sonarr downloaded, upgraded or renamed episodes
 func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	return webhookVars(mediaItem, setItem, o, sonarrWhy(slices.Concat(o.Applied, o.Failed), fileChange(setItem), o.appliedWord()))
+}
+
+// TemplateVars_RadarrSet is the variables of a movie's images applied after Radarr downloaded, upgraded or renamed its file
+func TemplateVars_RadarrSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	images := "image"
+	if len(o.Applied)+len(o.Failed) != 1 {
+		images = "images"
+	}
+	why := fmt.Sprintf("Radarr downloaded %s, so %s %s its %s.", mediaItem.Title, config.AppName, o.appliedWord(), images)
+	if change := fileChange(setItem); change != "" {
+		why = fmt.Sprintf("Radarr %s %s's file, so %s %s its %s again.", change, mediaItem.Title, config.AppName, o.appliedWord(), images)
+	}
+	return webhookVars(mediaItem, setItem, o, []string{why})
+}
+
+// webhookVars is the variables of the images applied after Sonarr or Radarr changed a file, why is what happened
+func webhookVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, why []string) map[string]string {
 	images := slices.Concat(o.Applied, o.Failed)
-	fileChange := sonarrFileChange(setItem)
+	change := fileChange(setItem)
 	words := downloadedWords
-	if fileChange != "" && o.SavedOnly {
+	if change != "" && o.SavedOnly {
 		words = savedAgainWords
-	} else if fileChange != "" {
+	} else if change != "" {
 		words = appliedAgainWords
 	}
-	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, fileChange, o.appliedWord()), words)
+	vars := imagesVars(mediaItem, setItem, o, why, words)
 	vars["ImageName"] = strings.Join(imageNames(mediaItem, images), ", ")
 	types := []string{}
 	for _, image := range images {
@@ -679,14 +697,14 @@ func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterS
 	return vars
 }
 
-// appliedAgainWords are the words for images applied again after Sonarr upgraded or renamed a file
+// appliedAgainWords are the words for images applied again after Sonarr or Radarr upgraded or renamed a file
 var appliedAgainWords = downloadWords{"Applied Again", "applied again", "apply again", "Apply Again"}
 
 // savedAgainWords are appliedAgainWords when the images were only saved
 var savedAgainWords = downloadWords{"Saved Again", "saved again", "save again", "Save Again"}
 
-// sonarrFileChange is "upgraded" or "renamed" when Sonarr did that to the episodes' files, empty when it downloaded new episodes
-func sonarrFileChange(setItem models.DBPosterSetDetail) string {
+// fileChange is "upgraded" or "renamed" when Sonarr or Radarr did that to the files, empty for new downloads
+func fileChange(setItem models.DBPosterSetDetail) string {
 	for _, image := range setItem.OnlyImages {
 		switch image.ReasonTitle {
 		case "Upgrade":
@@ -700,20 +718,29 @@ func sonarrFileChange(setItem models.DBPosterSetDetail) string {
 
 // SonarrSourceLabel is the From line of a Sonarr download, which says whether it was a new download, an upgrade or a rename
 func SonarrSourceLabel(setItem models.DBPosterSetDetail) string {
+	return webhookSourceLabel("Sonarr", models.SourceSonarrWebhook, setItem)
+}
+
+// RadarrSourceLabel is SonarrSourceLabel for a Radarr download
+func RadarrSourceLabel(setItem models.DBPosterSetDetail) string {
+	return webhookSourceLabel("Radarr", models.SourceRadarrWebhook, setItem)
+}
+
+func webhookSourceLabel(app, source string, setItem models.DBPosterSetDetail) string {
 	switch {
-	case sonarrFileChange(setItem) == "upgraded":
-		return "Sonarr, Upgrade"
-	case sonarrFileChange(setItem) == "renamed":
-		return "Sonarr, Rename"
+	case fileChange(setItem) == "upgraded":
+		return app + ", Upgrade"
+	case fileChange(setItem) == "renamed":
+		return app + ", Rename"
 	case slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "New Download" }):
-		return "Sonarr, New Download"
+		return app + ", New Download"
 	}
-	return models.SourceLabel(models.SourceSonarrWebhook)
+	return models.SourceLabel(source)
 }
 
 // sonarrWhy is a line for the episodes Sonarr downloaded, upgraded or renamed, and one for each new season.
-// fileChange is from sonarrFileChange, applied is "applied" or "saved".
-func sonarrWhy(images []models.ImageFile, fileChange, applied string) []string {
+// change is from fileChange, applied is "applied" or "saved".
+func sonarrWhy(images []models.ImageFile, change, applied string) []string {
 	episodes := []models.ImageFile{}
 	seasons := []int{}
 	seasonTypes := map[int][]string{}
@@ -740,12 +767,12 @@ func sonarrWhy(images []models.ImageFile, fileChange, applied string) []string {
 		if len(episodes) > 1 {
 			its, titlecards = "their", "titlecards"
 		}
-		if fileChange != "" {
+		if change != "" {
 			files := names + "'s file"
 			if len(episodes) > 1 {
 				files = "the files of " + names
 			}
-			lines = append(lines, fmt.Sprintf("Sonarr %s %s, so %s %s %s %s again.", fileChange, files, config.AppName, applied, its, titlecards))
+			lines = append(lines, fmt.Sprintf("Sonarr %s %s, so %s %s %s %s again.", change, files, config.AppName, applied, its, titlecards))
 		} else {
 			lines = append(lines, fmt.Sprintf("Sonarr downloaded %s, so %s %s %s %s.", names, config.AppName, applied, its, titlecards))
 		}

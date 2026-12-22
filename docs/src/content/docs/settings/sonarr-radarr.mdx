@@ -12,8 +12,8 @@ import { Aside } from "@astrojs/starlight/components";
 Connecting Sonarr and Radarr is optional. aura uses them to add or remove **tags** on your Sonarr series and Radarr movies when it applies images. Set the tags up in [Labels & Tags](/aura/settings/labels-and-tags/).
 
 <Aside>
-  The [Sonarr webhook](/aura/sonarr-webhook-integration/), which applies titlecards again when Sonarr upgrades an
-  episode, works without adding Sonarr here.
+  The [Sonarr](/aura/sonarr-webhook-integration/) and [Radarr](/aura/radarr-webhook-integration/) webhooks, which apply
+  images again when a file is upgraded, work without adding Sonarr or Radarr here.
 </Aside>
 
 Add an instance from the box at the bottom: choose **Sonarr** or **Radarr**, click **Add**, fill in its details, and click **Test & Save**. Each instance shows whether it's connected next to its name, and **Test Connection** checks it again.

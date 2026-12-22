@@ -93,6 +93,8 @@ func findInLibraryStore(store *cache.MediaServerLibraryCache, libraries []string
 func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaServer, mainItem models.MediaItem) (item models.MediaItem, found bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Finding %s on Media Server: %s", utils.MediaItemInfo(mainItem), server.Name), logging.LevelDebug)
 	defer logAction.Complete()
+	// Problems on another media server are warnings
+	logAction.FailuresAsWarnings()
 
 	key := otherMediaItemKey{server.ID, mainItem.Type, mainItem.TMDB_ID, mainItem.LibraryTitle, mainItem.Edition}
 	otherMediaItemsMu.Lock()
@@ -103,7 +105,8 @@ func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaS
 	}
 
 	// Search the library cache of the media server
-	item, _, found = findInLibraryStore(cache.ServerLibraryStore(server.ID), mappedLibraries(server, mainItem.LibraryTitle), mainItem)
+	store := cache.ServerLibraryStore(server.ID)
+	item, library, found := findInLibraryStore(store, mappedLibraries(server, mainItem.LibraryTitle), mainItem)
 
 	// Get the full details, which include the seasons and episodes
 	if found {
@@ -111,7 +114,14 @@ func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaS
 		if Err.Message != "" {
 			return item, false, Err
 		}
+		cached := item
 		detailsFound, Err := msClient.GetMediaItemDetails(ctx, &item)
+		if isNotFound(Err) && mainItem.Type == "movie" {
+			// Replacing a movie's file can give it a new ID
+			if item, detailsFound = movieWithNewID(ctx, msClient, store, library, cached); detailsFound {
+				Err = logging.LogErrorInfo{}
+			}
+		}
 		if Err.Message != "" {
 			return item, false, Err
 		}

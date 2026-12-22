@@ -35,7 +35,7 @@ var publicPathPrefixes = []string{
 
 // Authenticator is a middleware that authenticates requests to protected routes using, in order:
 //  1. Nothing, if Auth is globally disabled or the path is public (see isPublicPath).
-//  2. HTTP Basic Auth (password checked as the API key) for the Sonarr/Radarr webhook route -
+//  2. HTTP Basic Auth (password checked as the API key) for the Sonarr and Radarr webhook routes -
 //     Sonarr/Radarr's built-in Webhook connection type only supports URL/Method/Username/Password,
 //     not custom headers, so this is the only auth mechanism they can actually send.
 //  3. An X-Api-Key header, verified against the configured API key hash. If present but invalid,
@@ -65,7 +65,7 @@ func Authenticator(next http.Handler) http.Handler {
 			return
 		}
 
-		if strings.HasPrefix(r.URL.Path, "/api/sonarr/webhook") {
+		if strings.HasPrefix(r.URL.Path, "/api/sonarr/webhook") || strings.HasPrefix(r.URL.Path, "/api/radarr/webhook") {
 			_, password, ok := r.BasicAuth()
 			if !ok || !routes_auth.VerifyAPIKey(password) {
 				sendNotAuthenticatedResponse(w, "Valid HTTP Basic Auth required (use the API key as the password)")

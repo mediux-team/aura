@@ -530,6 +530,26 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		sonarr("New Download", failed([]models.ImageFile{episode(2, 1)}, true, season(2), badGateway))
 		sonarr("Upgrade", failed(nil, false, episode(1, 3), slowDown))
 		sonarr("Upgrade", utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
+
+		// Radarr uses the same template, for a movie
+		movie := models.MediaItem{Title: "Dune", Year: 2021, TMDB_ID: "438631", LibraryTitle: "4K Movies", RatingKey: "5678", Type: "movie"}
+		movieMessage := notification.Message{
+			Item:    notification.ItemName(movie.Title, movie.Year),
+			ItemURL: mediux.TitlePageURL(movie.Type, movie.TMDB_ID),
+			Library: movie.LibraryTitle,
+		}
+		radarr := func(reasonTitle string, o utils.DownloadOutcome) {
+			queued := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune (2021) Set", Type: "movie", Creator: set.Creator}}}
+			for _, image := range slices.Concat(o.Applied, o.Failed) {
+				queued.OnlyImages = append(queued.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reasonTitle})
+			}
+			vars := utils.TemplateVars_RadarrSet(movie, queued, o)
+			vars["Source"] = utils.RadarrSourceLabel(queued)
+			add(movieMessage, vars, o.PartialResult(), "")
+		}
+		radarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{poster}})
+		radarr("Upgrade", utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}})
+		radarr("Rename", utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}})
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
 		// Ignored until a set is available, and until a new set is available, with 1 set and more than are listed
 		creators := []string{"willtong93", "r3draid3r04", "bobbyfmt", "Aerianslab", "jxblu", "RoboMx", "solea"}

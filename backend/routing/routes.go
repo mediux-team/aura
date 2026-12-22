@@ -83,8 +83,9 @@ func AddRoutes(r *chi.Mux) {
 		// Search - Media Items, Saved Sets and MediUX Creators
 		r.Get("/search", routes_search.HandleSearch)
 
-		// Sonarr/Radarr Webhook
+		// Sonarr and Radarr Webhooks
 		r.Post("/sonarr/webhook", routes_sonarr_radarr.SonarrWebhookHandler)
+		r.Post("/radarr/webhook", routes_sonarr_radarr.RadarrWebhookHandler)
 
 		// Config Routes
 		r.Route("/config", func(r chi.Router) {
