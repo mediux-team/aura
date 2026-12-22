@@ -341,7 +341,12 @@ export function SavedStandalone() {
                 <SelectSeparator />
                 <SelectGroup>
                   <SelectLabel>Danger Zone</SelectLabel>
-                  <SelectItem value="delete">Delete Selected Images</SelectItem>
+                  <SelectItem
+                    value="delete"
+                    className="text-destructive focus:bg-destructive/20 focus:text-destructive"
+                  >
+                    Delete Selected Images
+                  </SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>

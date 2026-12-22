@@ -884,7 +884,14 @@ const SavedSetsPage: React.FC = () => {
                         <SelectGroup>
                           <SelectLabel>{group.group}</SelectLabel>
                           {group.actions.map((action) => (
-                            <SelectItem key={action.value} value={action.value}>
+                            <SelectItem
+                              key={action.value}
+                              value={action.value}
+                              className={cn(
+                                action.value === "delete-selected" &&
+                                  "text-destructive focus:bg-destructive/20 focus:text-destructive"
+                              )}
+                            >
                               {action.label}
                             </SelectItem>
                           ))}
