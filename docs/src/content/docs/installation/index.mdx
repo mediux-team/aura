@@ -37,6 +37,8 @@ You'll need:
 
 The first time aura starts, it opens the **Onboarding** page to set it up. It opens again later if the configuration ever needs fixing, for example when the media server can't be reached.
 
+![First start with an empty setup code field](../../../assets/screenshots/onboarding_page.png)
+
 <Steps>
 
 1. **Enter the setup code.** So nobody else on your network can set up aura before you, the setup page asks for a code that aura prints in its logs. Get it with a command like `docker logs aura`:
@@ -47,9 +49,9 @@ The first time aura starts, it opens the **Onboarding** page to set it up. It op
 
    The code changes every time aura starts, and is only needed while setting up. If authentication is already set up, you log in instead.
 
-2. **Go through the steps.** Onboarding walks through the same sections as the [Settings](/aura/settings/) page: MediUX, your main media server, other media servers, authentication, images, Sonarr & Radarr, labels & tags, notifications and logging. Only MediUX and the main media server are required. Everything else can be set up later.
+2. **Connect your main media server.** Click **Get Started**, enter your server details and select at least one library. This is the only required section. You can sign in to MediUX and configure the other optional sections now or later in [Settings](/aura/settings/).
 
-3. **Review and finish.** aura checks the connections, saves the settings, and loads your libraries. Larger libraries take a few minutes the first time.
+3. **Review and finish.** Select **Apply & Save**. aura checks the connections, saves the settings, and loads your libraries. Larger libraries take a few minutes the first time.
 
 </Steps>
 

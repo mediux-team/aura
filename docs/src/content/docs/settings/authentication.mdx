@@ -11,6 +11,8 @@ import { Aside } from "@astrojs/starlight/components";
 
 aura has two ways to log in from a browser, a **password** and **Single Sign-On (OIDC)**, and an **API key** for scripts and integrations like the Sonarr and Radarr webhooks.
 
+![Sign In with both a password and Single Sign-On enabled](../../../assets/screenshots/login_page.png)
+
 ## Enabled
 
 Turn on to require a login before anyone can use aura. You need a way to log in first: a password (below), Single Sign-On, or both.
@@ -46,6 +48,8 @@ A key for scripts and other apps, such as the [Sonarr](/aura/sonarr-webhook-inte
 
 ## Single Sign-On (OIDC)
 
+![Single Sign-On connection fields and access restrictions](../../../assets/screenshots/settings_oidc.png)
+
 Log in through your own identity provider, such as Authelia, Authentik, Pocket ID or Keycloak. It works alongside the password, or on its own if you turn [Password Enabled](#password-enabled) off.
 
 aura uses PKCE for every login, so a login code that's intercepted can't be used. Identity providers that require PKCE, like Authelia or Pocket ID when set to, work without any changes.
@@ -62,6 +66,8 @@ aura uses PKCE for every login, so a login code that's intercepted can't be used
 </Aside>
 
 ## Advanced
+
+![Session cookie, proxy and allowed origin settings](../../../assets/screenshots/settings_auth_advanced.png)
 
 The last card in Authentication. These are only needed in unusual setups. Leave them at their defaults unless logging in doesn't work.
 

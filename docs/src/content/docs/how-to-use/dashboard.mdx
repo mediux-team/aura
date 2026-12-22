@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from "@astrojs/starlight/components";
 
-![The Dashboard](../../../assets/screenshots/home_page.png)
+![The Dashboard](../../../assets/screenshots/dashboard_page.png)
 
 The **Dashboard** shows what's new and what aura has been doing. aura opens on it, unless you choose another [Home Page](/aura/settings/user-preferences/#home-page). Click **Dashboard** in the navbar to open it. To browse your libraries, use [Media Items](/aura/how-to-use/media-items/).
 
@@ -15,26 +15,31 @@ The page opens with what it showed last time, then each section updates as its n
 
 ## Numbers
 
-Four numbers at the top, each opening the page with more. Opening Media Items from a number clears its search and other filters, so it shows the same count:
+Click a number at the top to open the matching page. Opening Media Items from a number clears its search and other filters, so it shows the same count:
 
 - **Items with sets**: how many of your movies and shows have a saved set. Opens [Media Items](/aura/how-to-use/media-items/) showing only those items.
 - **Items without sets**: how many of your movies and shows have no saved set yet. Opens [Media Items](/aura/how-to-use/media-items/) showing only those items.
 - **Saved sets**: your saved sets, and how many items they're on. Opens [Saved Items](/aura/how-to-use/saved-items/).
 - **Saved collections**: the collections with their own saved images. Opens the Collections tab of Saved Items. Only shown when your media server has collections.
 
-## New Sets for Your Items
+## New Sets
 
-Sets made or updated on MediUX in the last 7 days, for movies and shows on your main media server, each with its own poster. A set without a poster shows its backdrop, a season poster, a season backdrop, a titlecard, its square art, its logo or its thumb. Sets by your favorite creators come first, then the newest.
+Use the switch above the posters to choose which sets made or updated on MediUX in the last seven days appear here.
 
-Collection sets are shown too, with a **Collection Set** badge, for the first of their movies on your media server that doesn't have the set saved. A collection set with only the collection's own images isn't shown.
+- **Everything** shows sets across MediUX. For a title marked **Not in library**, the image opens the set on MediUX and the title opens all its sets there.
+- **Your Items** shows sets for movies and shows on your main media server. A saved set appears here if its creator has updated it since your last download. Items marked **Always Ignore** stay hidden.
 
-Under each set:
+Both views leave out creators you've hidden on MediUX. For a collection set, aura looks for a movie in your library that doesn't have the set saved yet, then for one with an update.
 
-- **New**: the set was made in the last 7 days.
-- **Updated**: an older set that its creator changed.
-- **Star**: the set is by one of your favorite creators.
+**New** marks a recently created set. **Updated** marks an older set that changed. Turn on **Favorites first** to put your favorite creators ahead of the newest sets.
 
-Click a set to open its item's [Media Item](/aura/how-to-use/media-item/) page, scrolled to that set. If the page's filters hide the set, a message says so. Sets you've already saved for the item, sets by creators you hide on MediUX, and items that are always ignored aren't shown. When there are no new sets for your items, the section isn't shown. On bigger screens, the arrows scroll the row.
+Click a set for an item in your library to open its [Media Item](/aura/how-to-use/media-item/) page at that set. If a filter hides the set, aura lets you know.
+
+**See all** opens the New Sets page. Use **Sort & Filter** to narrow the list by set type, saved status, library, creator or whether a set is new or updated. With **Everything** selected, choose **Not in your library** under **Library** to see only titles you don't have.
+
+New Sets and Recommended Sets show up to 48 sets per page. The examples below use one row to keep the page controls in view.
+
+![The New Sets page with Everything selected and page controls below the sets](../../../assets/screenshots/new_sets_page.png)
 
 <Aside>
   aura keeps MediUX's list of changed sets and reads it again in the background every 10 minutes, so a set made a moment
@@ -42,6 +47,8 @@ Click a set to open its item's [Media Item](/aura/how-to-use/media-item/) page, 
 </Aside>
 
 ## Creators New to You
+
+![Recent sets from creators you have yet to use](../../../assets/screenshots/dashboard_creators.png)
 
 Sets made or updated on MediUX in the last 7 days for your items, by creators you haven't used yet, newest first. It shows one set for each creator. It's a way to find creators you might like, whatever their download counts are.
 
@@ -51,9 +58,15 @@ A creator is new to you when you've never saved or downloaded anything of theirs
 
 ## Recommended Sets
 
-Sets on MediUX with image types your saved items are missing: types a saved set is waiting on, and Download Defaults no saved set has. Each set shows the types it has that the item is missing, and an image of one of them, like a titlecard for a set that has the titlecards. On the Dashboard, favorite creators come first, then the sets that fill the most types. **See all** opens the Recommended Sets page, with filters and pages. It's sorted by item title, so each item's sets are together. **Sort by: Favorites first** sorts it like the Dashboard.
+![Recommended Sets on the Dashboard, with the missing types under each item](../../../assets/screenshots/dashboard_recommended.png)
+
+Recommended Sets shows artwork that fills a gap in a saved item. This includes types a saved set is waiting for and types from your Download Defaults that none of its sets provide. Each card lists the missing types and previews one of them.
+
+On the Dashboard, favorite creators come first, followed by sets that fill the most gaps. Click **See all** to browse by item title. In **Sort & Filter**, choose **Favorites first** to use the Dashboard order.
 
 Sets by creators you hide on MediUX are left out.
+
+![The Recommended Sets page with the dismissal menu open](../../../assets/screenshots/recommended_sets_page.png)
 
 Each set's **⋯** menu has:
 
@@ -69,11 +82,15 @@ On the Recommended Sets page, **Show: Dismissed** lists the dismissed sets. Open
 
 ## Recently Added with No Saved Set
 
+![Recently added movies with sets to choose from](../../../assets/screenshots/dashboard_recent.png)
+
 The newest movies and shows on your main media server that have sets on MediUX but no saved set yet, newest first. Ignored items stay hidden until the ignore ends. A saved set in any library hides the title from this row. On Plex, Emby and Jellyfin, a show with a new episode moves to the front with a **New episode** label.
 
 Click the heading to open Media Items filtered to unignored items with sets available and none saved. Click an item to open its [Media Item](/aura/how-to-use/media-item/) page and pick a set. On bigger screens, the arrows scroll the row.
 
 ## Recent Activity
+
+![Recent Activity with the last Auto Download check and individual downloads](../../../assets/screenshots/dashboard_activity.png)
 
 ### Auto Download
 
@@ -94,6 +111,8 @@ The newest downloads from every source, newest first: the item, the set and its 
 Recent Activity updates on its own when a download finishes.
 
 ## Customize
+
+![Dashboard sections with drag handles, arrows and visibility switches](../../../assets/screenshots/dashboard_customize.png)
 
 **Customize** at the top lets you arrange the page:
 

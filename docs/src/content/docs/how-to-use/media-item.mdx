@@ -7,24 +7,29 @@ sidebar:
 
 import { Aside } from "@astrojs/starlight/components";
 
-![A Media Item page](../../../assets/screenshots/media_item_page.png)
+![Toy Story with a link to the collection and the collection set by willtong93](../../../assets/screenshots/media_item_page.png)
 
 A movie or show's page has its details at the top, and every MediUX set for it below.
 
 ## Details
 
 - The poster, backdrop, title, year, ratings and summary.
-- **Movie Details**: the file path, file size and duration. For a show, how many seasons and episodes your media server has.
+- Click **File** for a movie's file details. For a show, how many seasons and episodes your media server has.
+- For a movie in a collection, click the collection name to open its [collection page](/aura/how-to-use/collections/#a-collection).
 - Other libraries that have the same movie or show. Click a library to open the item there.
 - If the item has saved sets, a link to it in [Saved Items](/aura/how-to-use/saved-items/).
+
+![Game of Thrones with its season and episode counts and the saved set by willtong93](../../../assets/screenshots/show_page.png)
 
 ## Actions
 
 The **Actions** menu has:
 
 - **Refresh Metadata**: asks your media server to refresh the item's metadata. For a show, choose which seasons to refresh.
-- **View Current Images**: shows the images on your media server right now.
+- For a show, **View Current Images** opens the artwork on your media server.
+- **Notify on New Sets** turns on notifications for a saved item. Choose **Stop Notifying on New Sets** to turn them off.
 - **Create Collection**: for a movie in a collection your main media server doesn't have yet, creates it with the collection's movies you have in that library. It's only there when one of the movie's sets is a collection set with its own images. See [Creating a Collection](/aura/how-to-use/downloading-sets/#creating-a-collection).
+- **Add to Collection** adds a movie to an existing matching collection that doesn't include it yet.
 - **View in Saved Items**: opens the item in [Saved Items](/aura/how-to-use/saved-items/).
 - **Ignore** options, see [Ignoring Items](#ignoring-items).
 
@@ -39,7 +44,7 @@ Every MediUX set for the item is listed, with its images in a carousel. Sets by 
 - Dimmed images are for items that aren't in your library, including a collection's own images when the collection isn't on your media server.
 - Click the **download** button to [apply the set's images](/aura/how-to-use/downloading-sets/). You can mix and match: apply the poster from one set and the titlecards from another.
 
-![A set on the Media Item page](../../../assets/screenshots/poster_set.png)
+![Game of Thrones artwork by willtong93 with the Download button](../../../assets/screenshots/poster_set.png)
 
 Movies can also have **collection sets**, which cover every movie in a collection. They're listed with the movie's sets.
 

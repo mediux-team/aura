@@ -11,7 +11,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 Click the **download** button on any set to open the download window. You choose which images to apply, and aura saves the set so it can keep it up to date.
 
-![The download window for a movie set](../../../assets/screenshots/download_modal_movie.png)
+![The Toy Story collection set by willtong93 with options for the collection and all five movies](../../../assets/screenshots/download_modal_movie.png)
 
 ## Choosing Images
 
@@ -29,11 +29,13 @@ Your [download defaults](/aura/settings/user-preferences/#download-defaults) are
 - **Image counts**: the number next to Season Posters and Titlecards is how many can be downloaded now, for the seasons and episodes on your media server.
 - **Possible future types**: a type the set doesn't have yet, or only has for seasons or episodes your media server doesn't have yet, can still be selected. aura saves it, and [Auto Download](#auto-download) downloads it when the creator or your media server adds them.
 
-![The download window for a show set](../../../assets/screenshots/download_modal_show.png)
+![Game of Thrones by willtong93 with season posters and episode titlecards](../../../assets/screenshots/download_modal_show.png)
 
 ### Compare With Your Current Images
 
 The images that will download are shown beside the options, or under **Images** on a small screen. Switch from **New** to **Compare** to see each one next to the image on your main media server now. The button on the new image opens both larger. Collections and standalone images have the same window, and aura remembers your choice for all of them.
+
+![Compare showing matching current and new posters for the Toy Story collection and first movie](../../../assets/screenshots/download_compare.png)
 
 - **No image now** means your media server has no image there yet, or it couldn't be loaded.
 - **Not used by** and your media server's name means the server has no place for that image type, like square art on Jellyfin.
@@ -63,10 +65,12 @@ When a movie is added to the collection later, aura downloads its images from th
 
 ## Collection Images
 
+In the Toy Story example, **All 5 movies** changes the options for every movie. Expand an individual movie to change just that one. The separate **Toy Story Collection** row controls the artwork you see when browsing collections.
+
 A collection set on a movie's page can also have the collection's own poster, backdrop, logo and square art. If the collection is on your media server, the download window shows a row for it at the top, for example **Collection: Toy Story**, with **Collection Poster**, **Collection Backdrop**, **Collection Logo** and **Collection Square Art**. Collection square art is applied on Plex only, and Silo and Tofa skip the collection logo. They're checked to start with when they're in your [Download Defaults](/aura/settings/user-preferences/#download-defaults).
 
 - They're applied to the collection on your media server, after the movies, as their own entry in the [Download Queue](/aura/how-to-use/download-queue/), shown with the collection's name and poster.
-- They aren't saved, so Auto Download doesn't update them.
+- Find them in [Saved Collections](/aura/how-to-use/saved-items/#saved-collections). Turn on **Auto Download** there to keep the collection's images up to date.
 - On a movie's page, the collection's images come first in the set, then the movie the page is for, then the rest of the collection, newest first.
 
 ### Creating a Collection

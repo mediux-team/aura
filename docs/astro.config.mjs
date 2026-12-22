@@ -9,7 +9,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "aura",
-      description: "Browse, preview and apply MediUX image sets to your Plex, Emby, Jellyfin and Silo libraries.",
+      description: "Browse, preview and apply MediUX image sets to your Plex, Emby, Jellyfin, Silo and Tofa libraries.",
       logo: {
         light: "./src/assets/aura-logo-light.svg",
         dark: "./src/assets/aura-logo-dark.svg",

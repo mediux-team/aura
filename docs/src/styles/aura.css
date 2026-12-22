@@ -60,6 +60,12 @@
   border: 1px solid var(--sl-color-gray-5);
 }
 
+/* Keep the tall filter panel close to its width in aura. */
+.sl-markdown-content .filter-preview {
+  max-width: 26.25rem;
+  margin-inline: auto;
+}
+
 /* Badge rows stay on one line where they fit */
 .badges p {
   display: flex;

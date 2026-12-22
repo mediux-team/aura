@@ -70,18 +70,6 @@ There are also guides for [Docker Run](https://mediux-team.github.io/aura/instal
 
 ---
 
-## Demo
-
-A movie being processed, and the result in Plex:
-
-![aura Movie Demo](docs/public/demo/demo_movie.gif)
-
-A show being processed, and the result in Plex:
-
-![aura Show Demo](docs/public/demo/demo_show.gif)
-
----
-
 ## Community and Support
 
 - <img src="https://api.iconify.design/lucide/message-circle.svg?color=%238b5cf6" width="16" height="16" alt="" /> [Discord](https://discord.gg/YAKzwKPwyw): help, feedback and feature requests

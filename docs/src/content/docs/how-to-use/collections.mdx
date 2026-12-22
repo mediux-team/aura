@@ -11,13 +11,27 @@ import { Aside } from "@astrojs/starlight/components";
 
 The **Collections** page lists the movie collections on your main media server, such as the Harry Potter or Toy Story collections. Click one to open it.
 
-If your media server has no collections, the Collections page isn't in the menu or the search results.
+You can open Collections even before you have one. The **Collections** group in search results appears once your server has collections.
+
+## Collections to Create
+
+On Plex, Emby, Jellyfin and Silo, choose **Collections to Create**. If the library has no collections yet, you can also click **Find collections to create**.
+
+1. Click **Scan**. You can close the window while aura checks your movie libraries.
+2. Review the suggestions. Each one is a TMDB collection with a set on MediUX, at least two movies in the same library and no matching collection there yet. Box sets are excluded.
+3. Select the collections to create. If you have many suggestions, use the library and movie count filters to narrow the list. If a favorite creator has images for a selected collection, you can download them at the same time.
+4. Click the **Create** button to add the selected collections on your main server.
+
+![Scan results for Dune and Mission: Impossible with artwork from willtong93 selected](../../../assets/screenshots/collections_to_create.png)
+
+For Kometa libraries, check [Remove Collection Suffix](/aura/settings/user-preferences/#remove-collection-suffix) before creating collections.
 
 ## Sort & Filter
 
 **Sort & Filter** opens a panel on the side. Changes apply straight away.
 
 - **Sort by** **Title**, or by **Number of movies** in the collection.
+- **Saved** filters collections by whether you've saved artwork for the collection itself. Choose **Saved** or **Not saved**.
 - **Per page**: how many collections to show on each page.
 - **Libraries**: which libraries to show.
 - What you type in the search bar filters the collections by title or year.
@@ -26,9 +40,9 @@ Clicking **Collections** in the navbar while you're on the page clears the searc
 
 ## A Collection
 
-![A collection page](../../../assets/screenshots/collection_page.png)
+![Toy Story Collection with the first row of artwork sets and their download buttons](../../../assets/screenshots/collection_page.png)
 
-A collection's page shows its details and the movies in it, then the MediUX sets with images for the **collection itself**: a **Collection Poster** and a **Collection Backdrop**. These are the images your media server shows for the collection, not for the movies in it.
+A collection's page shows its details and the movies in it, then the MediUX sets with images for the **collection itself**: a **Collection Poster**, **Collection Backdrop**, **Collection Logo** or **Collection Square Art**. These are the images your media server shows for the collection, not for the movies in it.
 
 - **Sort** the sets by **Date Updated**, **Creator** or **Download Count**.
 - **Show Hidden Creators**: also show sets from creators you've hidden on MediUX.
