@@ -4,6 +4,10 @@
 
 - Added "Remove Collection Suffix" to User Preferences for Kometa compatibility. When enabled, aura creates a Collection without the word Collection of its title. aura will also use that name for the asset folder.
 
+### Fixed
+
+- Importing a whole season with the Sonarr webhook now applies the season's poster once and adds one download. It applied the poster again for every episode, with a notification each time.
+
 ---
 
 ## [1.2.0] - 2026-12-21

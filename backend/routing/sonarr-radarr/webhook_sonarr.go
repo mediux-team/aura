@@ -193,39 +193,10 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The background run is linked to the webhook's request
-	followUp := logging.FollowUp(ctx)
-	go func(
-		dbItem models.DBSavedItem,
-		payload SonarrWebHookOnUpgradePayload,
-	) {
-		defer logging.RecoverPanic("Sonarr Webhook")
-		eventTypeStr := ""
-		switch payload.IsUpgrade {
-		case true:
-			eventTypeStr = "Upgrade"
-		case false:
-			eventTypeStr = "Download"
-		}
-
-		bgCtx, bgLd := logging.CreateLoggingContext(followUp, "Handle Sonarr Webhook Background Task")
-		defer bgLd.Recover()
-		bgAction := bgLd.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", eventTypeStr, utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelInfo)
-		bgCtx = logging.WithCurrentAction(bgCtx, bgAction)
-
-		processSonarrDownloadEvent(bgCtx, payload, dbItem, assets)
-		bgAction.Complete()
-		bgLd.Log()
-	}(dbItem, payload)
-
+	batchSonarrWebhook(logging.FollowUp(ctx), payload, dbItem, assets)
 }
 
 func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgradePayload, dbItem models.DBSavedItem, savedAssets []models.SavedAsset) {
-	// Initial wait to give media server time to ingest new files.
-	initialSleep := 10 * time.Second
-	_, sleepAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Sleeping for %v to give time for media server to update", initialSleep), logging.LevelTrace)
-	time.Sleep(initialSleep)
-	sleepAction.Complete()
-
 	// Get the base Show Media Item from the cache
 	_, actionGetFromCache := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting %s Item from cache", utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelTrace)
 	mediaItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(dbItem.MediaItem.LibraryTitle, dbItem.MediaItem.TMDB_ID, dbItem.MediaItem.Edition)
