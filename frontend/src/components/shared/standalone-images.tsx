@@ -96,11 +96,13 @@ export function StandaloneImages({
   mediaItem,
   onLoaded,
   hiddenCreators,
+  imageType,
   version,
 }: {
   mediaItem: MediaItem;
-  onLoaded?: (count: number, creators: string[]) => void; // How many standalone images the item has, and by whom
+  onLoaded?: (assets: StandaloneAsset[], saved: SavedAsset[]) => void; // The item's standalone images, and the saved ones
   hiddenCreators?: string[]; // Creators whose images aren't shown
+  imageType?: string; // Only shows the images of this type
   version?: number; // Loads the images again when it changes, like after a download
 }) {
   const [assets, setAssets] = useState<StandaloneAsset[]>([]);
@@ -124,7 +126,7 @@ export function StandaloneImages({
         if (resp.status === "error" || !resp.data) {
           setProblem(`Couldn't load the standalone images. ${resp.error?.message ?? ""}`.trim());
           // A failed reload keeps the images already shown
-          if (!hasLoaded.current) onLoaded?.(0, []);
+          if (!hasLoaded.current) onLoaded?.([], []);
           return;
         }
         setProblem(resp.data.incomplete ? missingSeasonsText(resp.data.failed_seasons ?? []) : "");
@@ -132,8 +134,7 @@ export function StandaloneImages({
         setSaved(resp.data.saved ?? []);
         setSetImages(resp.data.set_images ?? []);
         hasLoaded.current = true;
-        const loaded = resp.data.assets ?? [];
-        onLoaded?.(loaded.length, [...new Set(loaded.map((asset) => asset.creator))]);
+        onLoaded?.(resp.data.assets ?? [], resp.data.saved ?? []);
       }
     );
     return () => {
@@ -162,12 +163,13 @@ export function StandaloneImages({
     const byCreator = new Map<string, StandaloneAsset[]>();
     for (const asset of assets) {
       if (hiddenCreators?.includes(asset.creator)) continue;
+      if (imageType && asset.type !== imageType) continue;
       const list = byCreator.get(asset.creator) ?? [];
       list.push(asset);
       byCreator.set(asset.creator, list);
     }
     return [...byCreator.entries()].map(([creator, images]) => ({ creator, images: images.sort(byImageOrder) }));
-  }, [assets, hiddenCreators]);
+  }, [assets, hiddenCreators, imageType]);
 
   const savedBySpot = useMemo(() => new Map(saved.map((asset) => [imageSpot(asset), asset])), [saved]);
   const setImageBySpot = useMemo(() => new Map(setImages.map((image) => [imageSpot(image), image])), [setImages]);

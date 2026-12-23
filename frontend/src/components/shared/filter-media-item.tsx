@@ -16,7 +16,11 @@ import { MediuxLink } from "@/components/shared/mediux-link";
 import { useHasCollections } from "@/lib/stores/global-store-onboarding";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
-import { DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
+import {
+  DOWNLOAD_DEFAULT_TYPE_OPTIONS,
+  DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
+} from "@/types/ui-options";
 
 type MediaItemFilterProps = {
   hiddenCount: number;
@@ -27,6 +31,8 @@ type MediaItemFilterProps = {
   handleShowSetsWithTitlecardsOnly: (val: boolean) => void;
   filterByLanguage: string[];
   setFilterByLanguage: (languages: string[]) => void;
+  imageType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | ""; // Only the sets with an image of this type
+  setImageType: (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => void;
   libraryTitle?: string; // The item's library, for its Download Defaults
   mediaItemType?: string; // "movie" or "show"
 };
@@ -43,6 +49,8 @@ const useMediaItemActiveFilters = ({
   handleShowSetsWithTitlecardsOnly,
   filterByLanguage,
   setFilterByLanguage,
+  imageType,
+  setImageType,
 }: MediaItemFilterProps): { filters: ActiveFilter[]; clearAll: () => void } => {
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
@@ -59,6 +67,15 @@ const useMediaItemActiveFilters = ({
               key: "hidden-creators",
               label: `Hiding ${plural(hiddenCount, "creator")}`,
               onRemove: () => handleShowHiddenCreators(true),
+            },
+          ]
+        : []),
+      ...(imageType
+        ? [
+            {
+              key: "image-type",
+              label: `With ${pluralImageType(DOWNLOAD_IMAGE_TYPE_OPTIONS.find((o) => o.value === imageType)?.label ?? imageType)}`,
+              onRemove: () => setImageType(""),
             },
           ]
         : []),
@@ -93,6 +110,7 @@ const useMediaItemActiveFilters = ({
     clearAll: () => {
       if (hidingCreators) handleShowHiddenCreators(true);
       if (titlecardsOnly) handleShowSetsWithTitlecardsOnly(false);
+      setImageType("");
       setShowOnlyDownloadDefaults(false);
       setFilterByLanguage([""]);
     },

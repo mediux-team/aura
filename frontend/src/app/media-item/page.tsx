@@ -1,6 +1,8 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
+import { isImageAvailable } from "@/helper/download-modal/image-availability";
 import { themeImageURLs } from "@/helper/early-colors";
+import { pluralImageType } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
@@ -27,9 +29,11 @@ import { Link, useNavigate } from "react-router";
 import { afterGlide } from "@/vite/poster-glide";
 
 import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
+import { serverTakesImage } from "@/components/shared/compare-images";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediaItemFilter } from "@/components/shared/filter-media-item";
+import { ImageTypeRow, type ImageTypeStatus } from "@/components/shared/image-type-row";
 import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
 import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
@@ -57,7 +61,12 @@ import { usePinned } from "@/hooks/use-pinned";
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
-import { TYPE_MEDIA_ITEM_TYPE_OPTIONS } from "@/types/ui-options";
+import type { SavedAsset, StandaloneAsset } from "@/types/media-and-posters/standalone";
+import {
+  DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  TYPE_MEDIA_ITEM_TYPE_OPTIONS,
+} from "@/types/ui-options";
 
 // Which item the page shows. A Silo item has the same key in every library, so the library is part of it.
 const pageItemKey = (item: Pick<MediaItem, "rating_key" | "library_title">) =>
@@ -81,11 +90,11 @@ const MediaItemPage = () => {
   // Main Media Item States
   const [mediaItem, setMediaItem] = useState<MediaItem | null>(partialMediaItem);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
-  const [standaloneCount, setStandaloneCount] = useState(0);
-  const [standaloneCreators, setStandaloneCreators] = useState<string[]>([]);
-  const handleStandaloneLoaded = useCallback((count: number, creators: string[]) => {
-    setStandaloneCount(count);
-    setStandaloneCreators(creators);
+  const [standaloneImages, setStandaloneImages] = useState<StandaloneAsset[]>([]);
+  const [savedStandalone, setSavedStandalone] = useState<SavedAsset[]>([]);
+  const handleStandaloneLoaded = useCallback((assets: StandaloneAsset[], saved: SavedAsset[]) => {
+    setStandaloneImages(assets);
+    setSavedStandalone(saved);
   }, []);
   const [otherLibraryMediaItems, setOtherLibraryMediaItems] = useState<MediaItem[]>([]);
   const existsInOtherSections = otherLibraryMediaItems[0] ?? null;
@@ -106,7 +115,15 @@ const MediaItemPage = () => {
 
   // Poster Sets States
   const [posterSets, setPosterSets] = useState<SetRef[] | null>(null);
-  const [filteredPosterSets, setFilteredPosterSets] = useState<SetRef[] | null>(null);
+  // The sets the other filters keep, in order, and the image type picked above them
+  const [sortedPosterSets, setSortedPosterSets] = useState<SetRef[] | null>(null);
+  const [imageTypeFilter, setImageTypeFilter] = useState<TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "">("");
+  const filteredPosterSets = useMemo(() => {
+    if (!sortedPosterSets || !imageTypeFilter || !mediaItem) return sortedPosterSets;
+    return sortedPosterSets.filter((set) =>
+      set.images?.some((image) => isImageAvailable(image, imageTypeFilter, mediaItem))
+    );
+  }, [sortedPosterSets, imageTypeFilter, mediaItem]);
   const [posterSetsIncludedItems, setPosterSetsIncludedItems] = useState<{
     [tmdb_id: string]: IncludedItem;
   } | null>(null);
@@ -280,7 +297,10 @@ const MediaItemPage = () => {
     setPreviousMediaItem(null);
     setNextMediaItem(null);
     setPosterSets(null);
-    setFilteredPosterSets(null);
+    setSortedPosterSets(null);
+    setImageTypeFilter("");
+    setStandaloneImages([]);
+    setSavedStandalone([]);
     setPosterSetsIncludedItems(null);
     setFollowedCreators([]);
     setHiddenCreators([]);
@@ -538,7 +558,7 @@ const MediaItemPage = () => {
     );
 
     log("INFO", "Media Item Page", "Filters Sets", "Filtered and sorted poster sets", filtered);
-    setFilteredPosterSets(filtered);
+    setSortedPosterSets(filtered);
   }, [
     posterSets,
     showHiddenCreators,
@@ -562,20 +582,44 @@ const MediaItemPage = () => {
     if (!hiddenCreators || hiddenCreators.length === 0) return 0;
     const uniqueHiddenCreators = new Set<string>();
     // The creators of sets and of standalone images
-    [...(posterSets ?? []).map((set) => set.creator), ...standaloneCreators].forEach((creator) => {
+    [...(posterSets ?? []), ...standaloneImages].forEach(({ creator }) => {
       if (hiddenCreators.some((hide) => hide.username === creator)) {
         uniqueHiddenCreators.add(creator);
       }
     });
 
     return uniqueHiddenCreators.size;
-  }, [posterSets, standaloneCreators, hiddenCreators]);
+  }, [posterSets, standaloneImages, hiddenCreators]);
 
   // The standalone images of these creators aren't shown
   const hiddenStandaloneCreators = useMemo(
     () => (showHiddenCreators ? [] : hiddenCreators.map((hide) => hide.username)),
     [showHiddenCreators, hiddenCreators]
   );
+
+  // Which image types are saved, and how many of the sets and standalone images have each
+  const imageTypes = useMemo<ImageTypeStatus[]>(() => {
+    if (!mediaItem) return [];
+    const shownStandalone = standaloneImages.filter((image) => !hiddenStandaloneCreators.includes(image.creator));
+    return DOWNLOAD_IMAGE_TYPE_OPTIONS.map(({ value, label }) => ({
+      type: value,
+      label,
+      saved:
+        (mediaItem.db_saved_sets ?? []).some(
+          (set) => set.selected_types?.[value] && set.image_types?.includes(value)
+        ) || savedStandalone.some((image) => image.type === value),
+      sets: (sortedPosterSets ?? []).filter((set) =>
+        set.images?.some((image) => isImageAvailable(image, value, mediaItem))
+      ).length,
+      standalone: shownStandalone.filter((image) => isImageAvailable(image, value, mediaItem)).length,
+    })).filter(
+      ({ type, saved }) =>
+        // Season images and titlecards are only for shows
+        (mediaItem.type === "show" || !["season_poster", "season_backdrop", "titlecard"].includes(type)) &&
+        (saved || serverTakesImage(serverType, type))
+    );
+  }, [mediaItem, standaloneImages, savedStandalone, hiddenStandaloneCreators, sortedPosterSets, serverType]);
+  const pickedImageType = imageTypes.find(({ type }) => type === imageTypeFilter);
 
   // 4b. Compute hidden by language count based on posterSets and filterByLanguage
   const hiddenByLanguageCount = useMemo(() => {
@@ -654,6 +698,7 @@ const MediaItemPage = () => {
   // Calculate number of active filters
   const numberOfActiveFilters = useMemo(() => {
     let count = 0;
+    if (imageTypeFilter) count++;
     if (!showHiddenCreators) count++;
     if (showOnlyTitlecardSets) count++;
     if (showOnlyDownloadDefaults) count++;
@@ -668,6 +713,7 @@ const MediaItemPage = () => {
     }
     return count;
   }, [
+    imageTypeFilter,
     showHiddenCreators,
     showOnlyTitlecardSets,
     showOnlyDownloadDefaults,
@@ -776,7 +822,7 @@ const MediaItemPage = () => {
               setIgnoredMode(mode);
             }}
             currentSetsAvailable={posterSets?.map((set) => set.id) || []}
-            hasStandaloneImages={standaloneCount > 0}
+            hasStandaloneImages={standaloneImages.length > 0}
             newCollection={posterSets?.find((set) => set.new_collection)?.new_collection}
             onCollectionCreated={handleCollectionCreated}
             collectionsToAddTo={collectionsToAddTo}
@@ -821,6 +867,14 @@ const MediaItemPage = () => {
           {/* The sets need the full media item to know which seasons and episodes exist */}
           {!isLoading && !hasError && posterSets && posterSets.length > 0 && mediaItem && (
             <>
+              {/* The saved and missing image types, clicking one filters the sets */}
+              <ImageTypeRow
+                types={imageTypes}
+                value={imageTypeFilter}
+                onChange={setImageTypeFilter}
+                className="mt-5 animate-in fade-in-0"
+              />
+
               {/* Toolbar, it stays under the navbar while the sets scroll */}
               <div
                 ref={toolbarRef}
@@ -853,6 +907,12 @@ const MediaItemPage = () => {
                           {hiddenCount > 0 && (
                             <li>
                               You have {hiddenCount} {makePlural(hiddenCount, "hidden creator")}.
+                            </li>
+                          )}
+                          {pickedImageType && (
+                            <li>
+                              You are filtering to show only sets with{" "}
+                              {pluralImageType(pickedImageType.label).toLowerCase()}.
                             </li>
                           )}
                           {mediaItem?.type === "show" &&
@@ -955,12 +1015,15 @@ const MediaItemPage = () => {
                       handleShowSetsWithTitlecardsOnly={handleShowSetsWithTitlecardsOnly}
                       filterByLanguage={filterByLanguage}
                       setFilterByLanguage={setFilterByLanguage}
+                      imageType={imageTypeFilter}
+                      setImageType={setImageTypeFilter}
                     />
                   </div>
                 </div>
               </div>
 
-              {filteredPosterSets && filteredPosterSets.length === 0 && posterSets.length > 0 && (
+              {/* A type only standalone images have shows those, under here */}
+              {filteredPosterSets?.length === 0 && posterSets.length > 0 && !pickedImageType?.standalone && (
                 <div className="flex flex-col items-center">
                   <ErrorMessage
                     error={ReturnErrorMessage<string>(`
@@ -979,13 +1042,15 @@ const MediaItemPage = () => {
                       Show Non-Titlecard Sets
                     </Button>
                   )}
-                  {showOnlyDownloadDefaults ||
+                  {imageTypeFilter ||
+                  showOnlyDownloadDefaults ||
                   (filterByLanguage && filterByLanguage.length > 0) ||
                   (filterByLanguage && filterByLanguage.some((lang) => lang !== "")) ? (
                     <Button
                       className="mt-4"
                       variant="secondary"
                       onClick={() => {
+                        setImageTypeFilter("");
                         setFilterByLanguage([]);
                         setShowOnlyTitlecardSets(false);
                         setShowHiddenCreators(false);
@@ -1054,6 +1119,7 @@ const MediaItemPage = () => {
               mediaItem={mediaItem}
               onLoaded={handleStandaloneLoaded}
               hiddenCreators={hiddenStandaloneCreators}
+              imageType={imageTypeFilter}
               version={imageVersion}
             />
           )}

@@ -1,5 +1,9 @@
 ## [1.3.1] - 2026-12-23
 
+### Added
+
+- A movie or show's page now has a row of image types above its sets, with a check on the ones you have saved and a dash on the ones you're missing. Click one to only show the sets and standalone images with it.
+
 ### Updated
 
 - Removed the "Remove Overlay label only on poster download" setting. aura now always works that way, and also for season posters and titlecards.

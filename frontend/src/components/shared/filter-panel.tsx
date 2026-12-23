@@ -241,7 +241,7 @@ export function SectionAction({ onClick, children }: { onClick: () => void; chil
 
 export type FilterOption<T extends string> = { value: T; label: string; count?: number };
 
-const chipClass = (active: boolean) =>
+export const chipClass = (active: boolean) =>
   cn(
     "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors active:scale-95",
     active
