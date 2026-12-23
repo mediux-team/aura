@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router";
 
+import { addLaunchImage } from "@/vite/launch-image";
 import { glidePosters, pickColorsOnHover } from "@/vite/poster-glide";
 import { preloadPages } from "@/vite/preload-pages";
 import { routes } from "@/vite/routes";
@@ -20,6 +21,7 @@ pickColorsOnHover();
 tiltCards();
 preloadPages(router);
 watchThemeColor();
+addLaunchImage();
 
 const root = document.getElementById("root");
 if (root) {
