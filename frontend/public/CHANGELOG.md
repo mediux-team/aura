@@ -6,7 +6,7 @@
 - Dashboard sections can now be moved as well as hidden. Open Customize to drag them into the order you like, or use the arrows. The order is the same on every device.
 - Added a Radarr webhook. When Radarr imports, upgrades or renames a movie's file, aura applies your saved images for that movie again straight away. See "Radarr Webhook Integration" in the docs to set it up. Its notifications use the same template as the Sonarr webhook.
 - Added Bulk Edit to Media Items. Select several items to ignore them, stop ignoring them, or turn Notify on New Sets on or off, all at once.
-- Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and you can open both larger.
+- Added Compare to the download window for sets, collections and standalone images. It shows each new image beside the one on your media server now, and on a computer or tablet you can open both larger.
 - You can now follow and hide MediUX creators from aura, on a creator's page and in User Preferences. If you're already signed in to MediUX, you have to sign in once more to allow it.
 - Added a Job Failed notification, so you know when a scheduled job like Backup Database stops working. It's on by default, and you can change or turn it off in Settings.
 - Added the "Recently updated" sort on Media Items for Silo. Shows with new episodes also show up in Recently Added with No Saved Set on the Dashboard, like they do for Emby and Jellyfin.

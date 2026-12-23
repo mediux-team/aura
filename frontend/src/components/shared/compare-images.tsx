@@ -204,11 +204,12 @@ export function CompareTile({
       ) : (
         content
       )}
+      {/* Not on a phone, where the images are already about as large as they get */}
       <button
         type="button"
         aria-label={`Compare ${title} larger`}
         title="Compare larger"
-        className="absolute top-1.5 right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/15 hover:bg-black/90"
+        className="absolute top-1.5 right-1.5 flex size-7 max-sm:hidden cursor-pointer items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/15 hover:bg-black/90"
         onClick={() => setLarger(true)}
       >
         <Maximize2 className="h-3.5 w-3.5" />
