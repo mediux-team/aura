@@ -30,7 +30,6 @@ import type { CollectionToAddTo } from "@/components/shared/add-to-collection-di
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediaItemFilter } from "@/components/shared/filter-media-item";
-import Loader from "@/components/shared/loader";
 import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
 import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
@@ -66,13 +65,13 @@ const pageItemKey = (item: Pick<MediaItem, "rating_key" | "library_title">) =>
 
 const MediaItemPage = () => {
   const navigate = useNavigate();
-  const isMounted = useRef(false);
   // The toolbar is clear until it's pinned under the navbar, then it's frosted like the navbar
   const toolbarRef = useRef<HTMLDivElement>(null);
   const toolbarPinned = usePinned(toolbarRef);
 
   // Partial Media Item States
   const partialMediaItem = useMediaStore((state) => state.mediaItem);
+  const itemRead = useMediaStore((state) => state.hasHydrated); // The browser's saved item was read, if it has one
 
   // Response Loading States
   const [detailsLoading, setDetailsLoading] = useState<boolean>(true);
@@ -255,20 +254,14 @@ const MediaItemPage = () => {
     }
   }, [mediaItem]);
 
-  // 1. If no partial media item, show error and stop further effects
+  // 1. If no partial media item, like in a browser that hasn't opened one, show error and stop further effects
   useEffect(() => {
-    if (!isMounted.current) {
-      isMounted.current = true;
-      return;
-    }
-    if (!partialMediaItem) {
-      setHasError(true);
-      setError(ReturnErrorMessage("No media item selected. Please go back and select a media item."));
-      setDetailsLoading(false);
-      setSetsLoading(false);
-      return;
-    }
-  }, [partialMediaItem]);
+    if (!itemRead || partialMediaItem) return;
+    setHasError(true);
+    setError(ReturnErrorMessage("No item selected. Pick a movie or show in Media Items."));
+    setDetailsLoading(false);
+    setSetsLoading(false);
+  }, [itemRead, partialMediaItem]);
 
   // 2. Show the partial media item right away, then fetch the full media item and the poster sets at the same time
   useEffect(() => {
@@ -719,8 +712,8 @@ const MediaItemPage = () => {
   // Wait for the partial media item to be loaded from the store
   if (!mediaItem) {
     return (
-      <div className="mt-4 flex flex-col items-center">
-        <Loader message="Loading..." />
+      <div className="mt-4 p-4 lg:p-6">
+        <SetCardSkeletons message="Loading..." />
       </div>
     );
   }

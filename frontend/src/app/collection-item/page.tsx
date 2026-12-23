@@ -49,10 +49,10 @@ import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hid
 
 export default function CollectionItemPage() {
   const navigate = useNavigate();
-  const isMounted = useRef(false);
 
   // Partial Collection Item from Store
   const partialCollectionItem = useCollectionStore((state) => state.collectionItem);
+  const collectionRead = useCollectionStore((state) => state.hasHydrated); // The browser's saved collection was read, if it has one
 
   // Main Collection Item State
   const [collectionItem, setCollectionItem] = useState<CollectionItem | null>(null);
@@ -108,18 +108,15 @@ export default function CollectionItemPage() {
     }
   }, [setSortOption, setSortOrder, sortOption]);
 
-  // 1. If no partial collection item, show error and stop further effects
+  // 1. If no partial collection item, like in a browser that hasn't opened one, show error and stop further effects
   useEffect(() => {
-    if (!isMounted.current) {
-      isMounted.current = true;
-      return;
-    }
-    if (!partialCollectionItem) {
-      setHasError(true);
-      setError(ReturnErrorMessage("No media item selected. Please go back and select a media item."));
-      setResponseLoading(false);
-      return;
-    }
+    if (!collectionRead || partialCollectionItem) return;
+    setHasError(true);
+    setError(ReturnErrorMessage("No collection selected. Pick one in Collections."));
+    setResponseLoading(false);
+  }, [collectionRead, partialCollectionItem]);
+  useEffect(() => {
+    if (!partialCollectionItem) return;
     // If we have a partialCollectionItem, reset state for new load
     setCollectionItem(null);
     setResponseLoading(true);

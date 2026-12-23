@@ -48,6 +48,7 @@
 - Auto Download now still checks a saved collection's other images when one of its sets is no longer on MediUX.
 - View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
 - Plex labels are now also added and removed for downloads that run right after aura starts. They were skipped before, so the `Overlay` label could stay on an item with a new poster and Kometa didn't add its overlays again.
+- Opening a Media Item or Collection page directly, in a browser that hasn't opened one before, no longer loads forever. It now has a button to go and pick one.
 
 ---
 
