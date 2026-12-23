@@ -1,3 +1,9 @@
+## [1.3.2] - 2026-12-23
+
+### Updated
+
+- Opening a set from the Dashboard or New Sets now sends a light around it twice, so it's easier to spot among the other sets.
+
 ## [1.3.1] - 2026-12-23
 
 ### Added

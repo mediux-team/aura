@@ -29,6 +29,7 @@ import { Link, useNavigate } from "react-router";
 import { afterGlide } from "@/vite/poster-glide";
 
 import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
+import { CircledOutline } from "@/components/shared/circled-outline";
 import { serverTakesImage } from "@/components/shared/compare-images";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -657,17 +658,23 @@ const MediaItemPage = () => {
       );
       return;
     }
+    // Circle the set once it has scrolled into view
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        setHighlightedSetID(setID);
+      },
+      { rootMargin: "0px 0px -25% 0px" }
+    );
+    observer.observe(element);
     element.scrollIntoView({ behavior: "smooth", block: "start" });
-    setHighlightedSetID(setID);
-    setTimeout(() => setHighlightedSetID(null), 3000);
   }, [isLoading, filteredPosterSets, posterSets]);
 
-  // The set scrolled to is outlined for a moment
-  const setAnchorClass = (setID: string) =>
-    cn(
-      "min-w-0 scroll-mt-32 rounded-xl transition-shadow duration-500",
-      highlightedSetID === setID && "ring-2 ring-[var(--primary-dynamic)] ring-offset-4 ring-offset-background"
-    );
+  // The set scrolled to is circled for a moment
+  const setAnchorClass = "relative min-w-0 scroll-mt-37";
+  const circledOutline = (setID: string) =>
+    highlightedSetID === setID && <CircledOutline onDone={() => setHighlightedSetID(null)} />;
 
   const handleShowSetsWithTitlecardsOnly = () => {
     setShowOnlyTitlecardSets(!showOnlyTitlecardSets);
@@ -1073,10 +1080,11 @@ const MediaItemPage = () => {
                       id={`set-${set.id}`}
                       // A set with a logo or square art takes two columns
                       className={cn(
-                        setAnchorClass(set.id),
+                        setAnchorClass,
                         isMovieSet(set) ? "sm:has-[[data-wide]]:col-span-2" : "col-span-full"
                       )}
                     >
+                      {circledOutline(set.id)}
                       <MediaCarousel
                         showDownloadCount={showDownloadCounts}
                         set={set}
@@ -1095,7 +1103,8 @@ const MediaItemPage = () => {
               ) : (
                 <div className="appear-in-turn flex flex-col gap-4">
                   {(filteredPosterSets ?? []).map((set) => (
-                    <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
+                    <div key={set.id} id={`set-${set.id}`} className={setAnchorClass}>
+                      {circledOutline(set.id)}
                       <MediaCarousel
                         showDownloadCount={showDownloadCounts}
                         set={set}

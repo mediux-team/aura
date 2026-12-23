@@ -309,6 +309,39 @@ html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]
 	}
 }
 
+/* A light that goes around a set twice to point it out, then fades out. See circled-outline.tsx. */
+.circled-outline {
+	animation: circled-fade 3000ms 200ms linear both;
+}
+.circled-line {
+	animation: circled-run 3000ms 200ms cubic-bezier(0.4, 0.1, 0.6, 0.9) both;
+}
+@keyframes circled-fade {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	8%,
+	85% {
+		opacity: 1;
+	}
+}
+@keyframes circled-run {
+	from {
+		stroke-dashoffset: var(--from);
+	}
+	to {
+		stroke-dashoffset: var(--to);
+	}
+}
+/* Without motion, the whole outline shows and fades */
+@media (prefers-reduced-motion: reduce) {
+	.circled-line {
+		stroke-dasharray: none;
+		animation: none;
+	}
+}
+
 /* A bar on the Statistics page grows to its length when it shows */
 @theme {
 	--animate-grow-in: grow-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
