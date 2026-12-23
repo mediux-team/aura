@@ -3,6 +3,7 @@
 ### Added
 
 - A movie or show's page now has a row of image types above its sets, with a check on the ones you have saved and a dash on the ones you're missing. Click one to only show the sets and standalone images with it.
+- Clicking the empty search bar now shows the movies, shows, collections and creators you opened last. The list stays in your browser, and you can clear it.
 
 ### Updated
 

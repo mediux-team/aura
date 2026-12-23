@@ -49,6 +49,7 @@ import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { posterKey } from "@/lib/poster-key";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useRecentItemsStore } from "@/lib/stores/global-store-recent-items";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
@@ -417,6 +418,7 @@ const MediaItemPage = () => {
           return;
         }
         setMediaItem(mediaItemResponse);
+        useRecentItemsStore.getState().addMediaItem(mediaItemResponse);
         setCollections(resp.data?.collections ?? []);
 
         // Silo can change an item's key, so a reload asks for the new one

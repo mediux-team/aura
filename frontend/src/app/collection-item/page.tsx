@@ -35,6 +35,7 @@ import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { posterKey } from "@/lib/poster-key";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
+import { useRecentItemsStore } from "@/lib/stores/global-store-recent-items";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCollectionItemPageStore } from "@/lib/stores/page-store-collection-item";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
@@ -169,6 +170,8 @@ export default function CollectionItemPage() {
         log("INFO", "Collection Item Page", "Fetch", `Error Response`, { errorResponse });
 
         setCollectionItem(collectionItem);
+        if (collectionItem)
+          useRecentItemsStore.getState().addCollection({ ...partialCollectionItem, ...collectionItem });
         setCollectionTMDBID(resp.data.collection_tmdb_id || "");
         setItemPageLinks(resp.data.item_page_links ?? []);
 

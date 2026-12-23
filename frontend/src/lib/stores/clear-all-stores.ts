@@ -3,6 +3,7 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 // Global Stores
+import { useRecentItemsStore } from "@/lib/stores/global-store-recent-items";
 import { useSearchFiltersStore } from "@/lib/stores/global-store-search-filters";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -60,6 +61,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
   useOnboardingStore.getState().clear();
   useMediaStore.getState().clear();
   useCollectionStore.getState().clear();
+  useRecentItemsStore.getState().clear();
   useUserPreferencesStore.getState().clear();
 
   // 2. Optional deep clear: remove every persisted entry (including any future stores).

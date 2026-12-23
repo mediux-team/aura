@@ -12,6 +12,7 @@ import {
   EyeOff,
   Film,
   Heart,
+  History,
   Layers,
   ListFilter,
   type LucideIcon,
@@ -39,6 +40,12 @@ import { log } from "@/lib/logger";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useHasCollections } from "@/lib/stores/global-store-onboarding";
+import {
+  RECENT_ITEMS_SHOWN,
+  type RecentItem,
+  recentItemKey,
+  useRecentItemsStore,
+} from "@/lib/stores/global-store-recent-items";
 import { useSearchFiltersStore } from "@/lib/stores/global-store-search-filters";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -91,8 +98,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // Media Store
-  const { setMediaItem } = useMediaStore();
-  const { setCollectionItem } = useCollectionStore();
+  const { mediaItem: openMediaItem, setMediaItem } = useMediaStore();
+  const { collectionItem: openCollection, setCollectionItem } = useCollectionStore();
 
   // The result types shown, saved so they're the same on every device
   const filters = useSearchFiltersStore();
@@ -153,7 +160,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
   // Input Focus Handler
   const handleInputFocus = () => {
-    setIsExpanded(searchInput.length > 0);
+    setIsExpanded(true);
   };
 
   // Toggle Filter Handler
@@ -206,8 +213,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
-        resultsRef.current &&
-        !resultsRef.current.contains(event.target as Node) &&
+        !resultsRef.current?.contains(event.target as Node) &&
         inputRef.current &&
         !inputRef.current.contains(event.target as Node)
       ) {
@@ -237,6 +243,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   useEffect(() => {
     const leftSettings = previousPath.current.startsWith("/settings") && !pathname.startsWith("/settings");
     previousPath.current = pathname;
+    setIsExpanded(false);
     if (!leftSettings) return;
     if (keepSearch.current) {
       keepSearch.current = false;
@@ -262,6 +269,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   useEffect(() => {
     if (searchInput.trim() === "") {
       setIsSearching(false);
+      setIsLoading(false);
       clearAllResults();
       setSearchQuery("");
       return;
@@ -359,6 +367,23 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     navigate("/saved-items/");
   };
 
+  // --- Recent items, shown while the search bar is empty ---
+
+  const showRecent = searchInput.trim() === "";
+  const { recentItems, clear: clearRecentItems } = useRecentItemsStore();
+  // The open page's own item is left out
+  const openPath = pathname.replace(/\/$/, "");
+  const isOpenPage = (recent: RecentItem) => {
+    if (recent.kind === "media")
+      return openPath === "/media-item" && recent.item.rating_key === openMediaItem?.rating_key;
+    if (recent.kind === "collection")
+      return openPath === "/collection-item" && recent.collection.rating_key === openCollection?.rating_key;
+    return openPath === `/creator/${recent.username}`;
+  };
+  const visibleRecent = recentItems
+    .filter((recent) => (recent.kind !== "collection" || hasCollections) && !isOpenPage(recent))
+    .slice(0, RECENT_ITEMS_SHOWN);
+
   // --- Results, in the order they show ---
 
   const highlightQuery = extractInfoFromSearchQuery(searchInput).searchTitle;
@@ -381,22 +406,34 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     | { kind: "collection"; collection: CollectionItem }
     | { kind: "saved"; set: DBSavedItem }
     | { kind: "creator"; creator: MediuxCreatorInfo };
-  const rows: ResultRow[] = [
+  const resultRows: ResultRow[] = [
     ...settingsResults.map((entry) => ({ kind: "setting" as const, entry })),
     ...visibleMediaItems.map((item) => ({ kind: "media" as const, item })),
     ...visibleCollections.map((collection) => ({ kind: "collection" as const, collection })),
     ...visibleSavedSets.map((set) => ({ kind: "saved" as const, set })),
     ...visibleCreators.map((creator) => ({ kind: "creator" as const, creator })),
   ];
+  const rows: (ResultRow | { kind: "recent"; recent: RecentItem })[] = showRecent
+    ? visibleRecent.map((recent) => ({ kind: "recent" as const, recent }))
+    : resultRows;
   const mediaStart = settingsResults.length;
   const collectionsStart = mediaStart + visibleMediaItems.length;
   const savedStart = collectionsStart + visibleCollections.length;
   const creatorsStart = savedStart + visibleSavedSets.length;
 
-  const openRow = (row: ResultRow) => {
+  const openRecent = (recent: RecentItem) => {
+    if (recent.kind === "media") handleMediaItemClick(recent.item as MediaItem);
+    else if (recent.kind === "collection") handleCollectionClick({ ...recent.collection, media_items: [] });
+    else handleCreatorClick(recent.username);
+  };
+
+  const openRow = (row: (typeof rows)[number]) => {
     setIsExpanded(false);
     setFocusedIndex(-1);
-    if (row.kind === "setting") handleSettingClick(row.entry);
+    // So the next click or shortcut opens the search bar again
+    inputRef.current?.blur();
+    if (row.kind === "recent") openRecent(row.recent);
+    else if (row.kind === "setting") handleSettingClick(row.entry);
     else if (row.kind === "media") handleMediaItemClick(row.item);
     else if (row.kind === "collection") handleCollectionClick(row.collection);
     else if (row.kind === "saved") handleSavedSetsClick(row.set);
@@ -438,8 +475,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const showAll = (section: string) => setExpandedSections((prev) => new Set(prev).add(section));
 
   const filteringPage = pageFilteredBySearch(pathname);
-  const hasResults = rows.length > settingsResults.length;
-  const showPanel = isExpanded && isSearching;
+  const hasResults = resultRows.length > settingsResults.length;
+  const showPanel = isExpanded && (showRecent ? visibleRecent.length > 0 : isSearching);
 
   return (
     <div className={cn("w-full", className)}>
@@ -473,6 +510,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
               value={searchInput}
               onChange={handleInputChange}
               onFocus={handleInputFocus}
+              onClick={handleInputFocus}
               onKeyDown={handleKeyDown}
               // 16px on phones, so Safari doesn't zoom in when it's focused
               // w-0 so it doesn't push the navbar wider than a phone's screen
@@ -543,49 +581,86 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
               )}
             >
               {/* Result Types */}
-              <div className="border-b border-border/60 px-3 py-2.5">
-                {/* Two to a row on phones, so all four show */}
-                <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
-                  {filterOrder
-                    .filter((filterType) => filterType !== "collectionItem" || hasCollections)
-                    .map((filterType) => {
-                      const { label, Icon } = FILTER_LABELS[filterType];
-                      const active = filters[filterType];
-                      return (
-                        <button
-                          key={filterType}
-                          type="button"
-                          aria-pressed={active}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => toggleFilter(filterType)}
-                          className={cn(
-                            "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors sm:h-7 sm:shrink-0",
-                            active
-                              ? "bg-primary/15 text-primary ring-primary/40"
-                              : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
-                          )}
-                        >
-                          {active ? (
-                            <Check className="h-3.5 w-3.5 shrink-0" />
-                          ) : (
-                            <Icon className="h-3.5 w-3.5 shrink-0" />
-                          )}
-                          <span className="truncate">{label}</span>
-                        </button>
-                      );
-                    })}
+              {!showRecent && (
+                <div className="border-b border-border/60 px-3 py-2.5">
+                  {/* Two to a row on phones, so all four show */}
+                  <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
+                    {filterOrder
+                      .filter((filterType) => filterType !== "collectionItem" || hasCollections)
+                      .map((filterType) => {
+                        const { label, Icon } = FILTER_LABELS[filterType];
+                        const active = filters[filterType];
+                        return (
+                          <button
+                            key={filterType}
+                            type="button"
+                            aria-pressed={active}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => toggleFilter(filterType)}
+                            className={cn(
+                              "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors sm:h-7 sm:shrink-0",
+                              active
+                                ? "bg-primary/15 text-primary ring-primary/40"
+                                : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
+                            )}
+                          >
+                            {active ? (
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                            ) : (
+                              <Icon className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span className="truncate">{label}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                  {filteringPage && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <ListFilter className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        Also filtering <span className="font-medium text-foreground">{filteringPage}</span>
+                      </span>
+                    </p>
+                  )}
                 </div>
-                {filteringPage && (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <ListFilter className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">
-                      Also filtering <span className="font-medium text-foreground">{filteringPage}</span>
-                    </span>
-                  </p>
-                )}
-              </div>
+              )}
 
               <div className="max-h-[min(65vh,34rem)] overflow-y-auto overscroll-contain p-1.5">
+                {/* Recent */}
+                {showRecent && (
+                  <ResultSection
+                    icon={History}
+                    title="Recent"
+                    action={
+                      <button
+                        type="button"
+                        className="ml-auto cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-medium tracking-normal normal-case transition-colors hover:bg-muted hover:text-foreground"
+                        aria-label="Clear recent items"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={clearRecentItems}
+                      >
+                        Clear
+                      </button>
+                    }
+                  >
+                    {visibleRecent.map((recent, index) => {
+                      const content = recentRowContent(recent);
+                      return (
+                        <ResultRowLink
+                          key={recentItemKey(recent)}
+                          index={index}
+                          active={index === focusedIndex}
+                          onHover={setFocusedIndex}
+                          onOpen={() => openRow({ kind: "recent", recent })}
+                          {...content}
+                          // As wide as an avatar, so the titles line up
+                          leading={<div className="flex w-9 shrink-0 justify-center">{content.leading}</div>}
+                        />
+                      );
+                    })}
+                  </ResultSection>
+                )}
+
                 {/* Settings */}
                 {settingsResults.length > 0 && (
                   <ResultSection icon={Settings} title="Settings" count={settingsResults.length}>
@@ -609,7 +684,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                   </ResultSection>
                 )}
 
-                {isLoading && !hasResults ? (
+                {showRecent ? null : isLoading && !hasResults ? (
                   <div className="space-y-1 p-1" aria-label="Searching">
                     {[0, 1, 2].map((i) => (
                       <div key={i} className="flex items-center gap-3 px-2 py-1.5">
@@ -683,12 +758,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                               href="/collection-item/"
                               onHover={setFocusedIndex}
                               onOpen={() => openRow({ kind: "collection", collection })}
-                              leading={
-                                <ResultPoster
-                                  src={`/api/images/media/collection?rating_key=${collection.rating_key}&image_type=poster&index=${collection.index}`}
-                                  Icon={Layers}
-                                />
-                              }
+                              leading={<ResultPoster src={collectionPoster(collection)} Icon={Layers} />}
                               title={<Highlight text={collection.title} query={highlightQuery} />}
                               subtitle={[
                                 `${collection.child_count} ${makePlural(collection.child_count, "movie")}`,
@@ -902,17 +972,21 @@ const Kbd: React.FC<{ children: React.ReactNode; className?: string }> = ({ chil
   </kbd>
 );
 
-const ResultSection: React.FC<{ icon: LucideIcon; title: string; count: number; children: React.ReactNode }> = ({
-  icon: Icon,
-  title,
-  count,
-  children,
-}) => (
+const ResultSection: React.FC<{
+  icon: LucideIcon;
+  title: string;
+  count?: number;
+  action?: React.ReactNode; // A button at the end of the title
+  children: React.ReactNode;
+}> = ({ icon: Icon, title, count, action, children }) => (
   <div className="pb-1.5">
     <div className="flex items-center gap-2 px-2.5 pt-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
       <Icon className="h-3.5 w-3.5" />
       {title}
-      <span className="rounded-full bg-muted px-1.5 py-px text-[10px] tabular-nums">{count}</span>
+      {count !== undefined && (
+        <span className="rounded-full bg-muted px-1.5 py-px text-[10px] tabular-nums">{count}</span>
+      )}
+      {action}
     </div>
     <div className="space-y-0.5">{children}</div>
   </div>
@@ -975,6 +1049,9 @@ const ResultRowLink: React.FC<ResultRowLinkProps> = ({
 const itemPoster = (ratingKey: string) =>
   ratingKey ? `/api/images/media/item?rating_key=${ratingKey}&image_type=poster` : "";
 
+const collectionPoster = ({ rating_key, index }: Pick<CollectionItem, "rating_key" | "index">) =>
+  `/api/images/media/collection?rating_key=${rating_key}&image_type=poster&index=${index}`;
+
 // ResultPoster is a poster, or an icon when there's none
 const ResultPoster: React.FC<{ src: string; Icon: LucideIcon }> = ({ src, Icon }) => {
   const [failed, setFailed] = useState(false);
@@ -995,6 +1072,36 @@ const ResultPoster: React.FC<{ src: string; Icon: LucideIcon }> = ({ src, Icon }
   );
 };
 
+// recentRowContent is what a recent item shows, like its search result
+const recentRowContent = (recent: RecentItem): Pick<ResultRowLinkProps, "href" | "leading" | "title" | "subtitle"> => {
+  if (recent.kind === "media") {
+    const { item } = recent;
+    return {
+      href: "/media-item/",
+      leading: <ResultPoster src={itemPoster(item.rating_key)} Icon={item.type === "movie" ? Film : Tv} />,
+      title: item.title,
+      subtitle: [item.year || null, item.library_title, item.edition].filter(Boolean).join(" · "),
+    };
+  }
+  if (recent.kind === "collection") {
+    const { collection } = recent;
+    return {
+      href: "/collection-item/",
+      leading: <ResultPoster src={collectionPoster(collection)} Icon={Layers} />,
+      title: collection.title,
+      subtitle: [`${collection.child_count} ${makePlural(collection.child_count, "movie")}`, collection.library_title]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  }
+  return {
+    href: `/creator/${recent.username}`,
+    leading: <CreatorAvatar creator={{ username: recent.username }} />,
+    title: recent.username,
+    subtitle: "MediUX Creator",
+  };
+};
+
 const ShowAllButton: React.FC<{ count: number; onClick: () => void }> = ({ count, onClick }) => (
   <button
     type="button"
@@ -1007,7 +1114,9 @@ const ShowAllButton: React.FC<{ count: number; onClick: () => void }> = ({ count
   </button>
 );
 
-const CreatorAvatar: React.FC<{ creator: MediuxCreatorInfo }> = ({ creator }) => {
+const CreatorAvatar: React.FC<{ creator: Pick<MediuxCreatorInfo, "username"> & { avatar?: string } }> = ({
+  creator,
+}) => {
   // The username finds the creator's new avatar when they've changed it
   const username = encodeURIComponent(creator.username);
   const avatarSrc = creator.avatar

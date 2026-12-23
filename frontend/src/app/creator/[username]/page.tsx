@@ -28,6 +28,7 @@ import { H3, Lead } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { useMediuxCreatorsStore } from "@/lib/stores/global-store-mediux-creators";
+import { useRecentItemsStore } from "@/lib/stores/global-store-recent-items";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
@@ -104,6 +105,12 @@ export default function CreatorPage() {
     detail: "From MediUX",
   });
   const data = shown?.data ?? null;
+
+  // Once the sets load, the creator is one of the recent items in the search bar
+  const loadedUsername = shown?.query.username;
+  useEffect(() => {
+    if (loadedUsername) useRecentItemsStore.getState().addCreator(loadedUsername);
+  }, [loadedUsername]);
 
   // The creator page only sorts by title or date updated
   useEffect(() => {
