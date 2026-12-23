@@ -16,6 +16,20 @@
 - Added Sort & Filter to the Standalone tab in Saved Items, like the Sets and Collections tabs have. The search bar works there now too.
 - Added Bulk Edit to the Standalone tab in Saved Items, to delete the images of several items or turn off their Auto Download at once.
 
+### Fixed
+
+- When you switch items, the previous backdrop stays in place until the next one loads.
+- A Collection page now shows its new poster and backdrop after a download, and a Media Item page its new logo. You had to leave the page and come back before.
+- Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
+- A group of downloads in Recent Activity now counts each movie, show or collection once. Four downloads for one show said "4 shows" before, and now say the show's title.
+- The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
+- Loading a large Plex show library with "Sort by Episode Added Date" turned on now uses much less memory, and is faster with more than 1,000 shows. aura could stop while loading before.
+- Auto Download now still checks a saved collection's other images when one of its sets is no longer on MediUX.
+- View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
+- Plex labels are now also added and removed for downloads that run right after aura starts. They were skipped before, so the `Overlay` label could stay on an item with a new poster and Kometa didn't add its overlays again.
+- Opening a Media Item or Collection page directly, in a browser that hasn't opened one before, no longer loads forever. It now has a button to go and pick one.
+- aura no longer flashes white when you open it from your phone's Home Screen. If you've already added it, remove the icon and add it again.
+
 ### Updated
 
 - Silo libraries load faster the first time, and when aura refreshes their details about once a week, as movies are looked up together.
@@ -36,20 +50,8 @@
 - When a download changes the poster on a Media Item or Collection page, the new one now wipes in over the old one. If the download window is open, it waits until you close it.
 - Scrolling down a Media Item or Collection page no longer blurs the backdrop live, which is less work for phones and slower computers.
 - Pages now load less data, up to 90% less on the Dashboard. You'll notice it most on a phone or away from home.
-
-### Fixed
-
-- When you switch items, the previous backdrop stays in place until the next one loads.
-- A Collection page now shows its new poster and backdrop after a download, and a Media Item page its new logo. You had to leave the page and come back before.
-- Standalone images on the Media Item page no longer disappear without a message when MediUX can't be reached. The page says what couldn't be loaded, keeps the images that did load, and has a "Try again" button.
-- A group of downloads in Recent Activity now counts each movie, show or collection once. Four downloads for one show said "4 shows" before, and now say the show's title.
-- The Sonarr webhook now applies titlecards again after Sonarr renames episode files. Renames were ignored before. Turn on "On Rename" for the webhook in Sonarr to use it.
-- Loading a large Plex show library with "Sort by Episode Added Date" turned on now uses much less memory, and is faster with more than 1,000 shows. aura could stop while loading before.
-- Auto Download now still checks a saved collection's other images when one of its sets is no longer on MediUX.
-- View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
-- Plex labels are now also added and removed for downloads that run right after aura starts. They were skipped before, so the `Overlay` label could stay on an item with a new poster and Kometa didn't add its overlays again.
-- Opening a Media Item or Collection page directly, in a browser that hasn't opened one before, no longer loads forever. It now has a button to go and pick one.
-- aura no longer flashes white when you open it from your phone's Home Screen. If you've already added it, remove the icon and add it again.
+- Updated the frontend dependencies to latest versions for better security and performance.
+- Updated the backend dependencies to latest versions for better security and performance.
 
 ---
 
