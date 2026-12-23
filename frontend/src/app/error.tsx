@@ -1,38 +1,113 @@
-import { useEffect } from "react";
+import { Check, ChevronDown, Copy, House, RotateCw } from "lucide-react";
+
+import { useState } from "react";
 import { Link } from "react-router";
 
+import { AuraLogo } from "@/components/layout/aura-logo";
+import { LogoToWarning } from "@/components/shared/logo-morph";
+import { StatusPage } from "@/components/shared/status-page";
 import { Button } from "@/components/ui/button";
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => {
-    console.error("App Error:", error);
-  }, [error]);
+import { BUILD_COMMIT_SHORT, BUILD_INFO } from "@/lib/build-info";
+import { cn } from "@/lib/cn";
+import { copyText } from "@/lib/copy-text";
+
+import { useHomePage } from "@/hooks/home-page";
+
+const ISSUES_URL = "https://github.com/mediux-team/aura/issues";
+
+// What browsers say when a page's code couldn't be loaded, like after aura was updated
+const LOAD_ERROR = /dynamically imported module|importing a module script failed|unable to preload/i;
+
+export default function GlobalError({ error, reset }: { error: Error; reset: () => void }) {
+  const homePage = useHomePage();
+  const [showDetails, setShowDetails] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const notLoaded = LOAD_ERROR.test(error.message);
+  const stack = error.stack?.includes(error.message) ? error.stack : [error.message, error.stack].join("\n");
+  const details = [
+    `aura ${[BUILD_INFO.version, BUILD_COMMIT_SHORT].filter(Boolean).join(" ")}`,
+    `Page: ${window.location.pathname}`,
+    stack.trim(),
+  ].join("\n");
+
+  const copyDetails = async () => {
+    try {
+      await copyText(details);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Open, so they can be selected by hand
+      setShowDetails(true);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 px-2 py-8">
-      <div className="text-center max-w-full w-full" style={{ maxWidth: 420 }}>
-        <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-700 mb-3">
-          Error
-        </h1>
-        <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold text-white mb-2">Something went wrong</h2>
-        <p className="text-gray-300 mb-3 text-base sm:text-lg break-words">
-          {error.message || "An unexpected error occurred. Please try again later."}
-        </p>
-        <p className="text-gray-400 text-md mb-6">More technical details are available in your browser console.</p>
-        <div className="flex flex-col sm:flex-row gap-2 justify-center mb-6">
-          <Button
-            variant="outline"
-            onClick={() => reset()}
-            className="shadow transition text-white hover:text-green-500"
-          >
-            Try Again
+    <StatusPage
+      color="#e5484d"
+      posters={[
+        <AuraLogo key="left" small className="size-10 opacity-20 grayscale sm:size-12" />,
+        <LogoToWarning key="middle" className="size-[1em]" />,
+        <AuraLogo key="right" small className="size-10 opacity-20 grayscale sm:size-12" />,
+      ]}
+      title={notLoaded ? "This page didn't load" : "Something went wrong"}
+      description={
+        notLoaded
+          ? "aura may have been updated or restarted. Reload to get the latest version."
+          : "This page ran into a problem. Reloading it often helps."
+      }
+      actions={
+        <>
+          <Button size="lg" className="cursor-pointer" onClick={reset}>
+            <RotateCw />
+            Reload
           </Button>
-          <Button variant="outline" className="shadow transition text-white hover:text-primary">
-            <Link to="/">Go to Home Page</Link>
+          <Button asChild variant="outline" size="lg">
+            <Link to={homePage.href}>
+              <House />
+              Go to {homePage.label}
+            </Link>
+          </Button>
+        </>
+      }
+    >
+      <div className="mt-8 w-full max-w-xl overflow-hidden rounded-xl border bg-secondary/40 text-left">
+        <div className="flex items-center gap-1 p-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showDetails}
+            className="min-w-0 flex-1 cursor-pointer justify-start text-muted-foreground"
+            onClick={() => setShowDetails((shown) => !shown)}
+          >
+            <ChevronDown className={cn("transition-transform duration-200", showDetails && "rotate-180")} />
+            {showDetails ? "Hide details" : "Show details"}
+          </Button>
+          <Button variant="ghost" size="sm" className="cursor-pointer text-muted-foreground" onClick={copyDetails}>
+            {copied ? <Check className="text-green-400" /> : <Copy />}
+            {copied ? "Copied" : "Copy"}
           </Button>
         </div>
-        <div className="text-gray-500 text-md">If the problem persists, please contact report the issue.</div>
+        {showDetails && (
+          <pre className="max-h-64 overflow-auto border-t p-3 font-mono text-xs break-words whitespace-pre-wrap text-muted-foreground">
+            {details}
+          </pre>
+        )}
       </div>
-    </div>
+
+      <p className="mt-4 text-sm text-muted-foreground">
+        Still happening? Copy the details and{" "}
+        <a
+          href={ISSUES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[var(--primary-dynamic)] hover:underline"
+        >
+          report it on GitHub
+        </a>
+        .
+      </p>
+    </StatusPage>
   );
 }

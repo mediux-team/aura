@@ -1,21 +1,47 @@
-import { Link } from "react-router";
+import { ArrowLeft, House } from "lucide-react";
+
+import { Link, useLocation, useNavigate } from "react-router";
+
+import { LogoToZero } from "@/components/shared/logo-morph";
+import { StatusPage } from "@/components/shared/status-page";
+import { Button } from "@/components/ui/button";
+
+import { useHomePage } from "@/hooks/home-page";
 
 export default function Custom404() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const homePage = useHomePage();
+  // The router counts the pages opened in this tab
+  const canGoBack = (window.history.state?.idx ?? 0) > 0;
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 px-4">
-      <div className="text-center">
-        <h1 className="text-7xl md:text-9xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-purple-400 mb-4">
-          404
-        </h1>
-        <h2 className="text-2xl md:text-3xl font-semibold text-white mb-2">Page Not Found</h2>
-        <p className="text-gray-300 mb-8">Sorry, the page you are looking for does not exist or has been moved.</p>
-        <Link
-          to="/"
-          className="inline-block px-6 py-3 rounded bg-pink-600 text-white font-semibold shadow hover:bg-pink-700 transition"
-        >
-          Go to Home Page
-        </Link>
-      </div>
-    </div>
+    <StatusPage
+      color="#f5a524"
+      posters={["4", <LogoToZero key="zero" className="size-[1em]" />, "4"]}
+      title="Page not found"
+      description={
+        <>
+          There's nothing at <span className="font-medium break-all text-foreground">{pathname}</span>. The link may be
+          wrong, or the page has moved.
+        </>
+      }
+      actions={
+        <>
+          <Button asChild size="lg">
+            <Link to={homePage.href}>
+              <House />
+              Go to {homePage.label}
+            </Link>
+          </Button>
+          {canGoBack && (
+            <Button variant="outline" size="lg" className="cursor-pointer" onClick={() => navigate(-1)}>
+              <ArrowLeft />
+              Go Back
+            </Button>
+          )}
+        </>
+      }
+    />
   );
 }

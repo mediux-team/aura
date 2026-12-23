@@ -1,10 +1,15 @@
 import GlobalError from "@/app/error";
 
-import { useRouteError } from "react-router";
+import { isRouteErrorResponse, useRouteError } from "react-router";
 
-// ErrorPage shows app/error.tsx when a page fails. Trying again loads the page again.
+const toError = (error: unknown) => {
+  if (error instanceof Error) return error;
+  if (isRouteErrorResponse(error)) return new Error(`${error.status} ${error.statusText}`.trim());
+  return new Error(String(error ?? "Unknown error"));
+};
+
+// ErrorPage shows app/error.tsx when a page fails. Reload loads the page again.
 export function ErrorPage() {
   const error = useRouteError();
-  const shown = error instanceof Error ? error : new Error(String(error ?? "Unknown error"));
-  return <GlobalError error={shown} reset={() => window.location.reload()} />;
+  return <GlobalError error={toError(error)} reset={() => window.location.reload()} />;
 }

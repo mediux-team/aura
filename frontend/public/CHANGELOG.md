@@ -8,6 +8,7 @@
 
 - Removed the "Remove Overlay label only on poster download" setting. aura now always works that way, and also for season posters and titlecards.
 - The browser tab now shows the page you're on, like "Dune (2021) | aura", so several tabs and your browser history are easier to tell apart. While images download, it also shows how many downloads are left.
+- The error and "Page not found" pages have a new look that matches the rest of aura. When a page has an error, the navbar now stays so you can go to another page, and you can copy the details to report it.
 
 ### Fixed
 
