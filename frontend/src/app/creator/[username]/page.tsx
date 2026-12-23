@@ -24,6 +24,7 @@ import { SetCardSkeletons } from "@/components/shared/page-skeletons";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import { H3, Lead } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { useMediuxCreatorsStore } from "@/lib/stores/global-store-mediux-creators";
@@ -214,6 +215,8 @@ export default function CreatorPage() {
   const totalSets = totals ? totals.show_sets + totals.movie_sets + totals.collection_sets + totals.box_sets : 0;
   const hasSets = totalSets > 0;
   const librariesWithSets = data?.libraries.filter((section) => section.sets > 0) ?? [];
+  // The creator has sets, but none for an item in any library, so there's no library to open
+  const noLibrarySets = hasSets && !library && shown?.query.username === username && librariesWithSets.length === 0;
   const libraryLoaded = !!library && shown?.query.library === library;
   const libraryHasSets = !!data && libraryLoaded && TABS.some((tab) => countFor(data.counts, tab.value) > 0);
   const shownTabs = data && libraryLoaded ? TABS.filter((tab) => countFor(data.counts, tab.value) > 0) : [];
@@ -287,7 +290,17 @@ export default function CreatorPage() {
         </div>
       )}
 
-      {data && hasSets && (
+      {noLibrarySets && (
+        <div className="mx-auto mt-4 w-full max-w-md rounded-lg bg-muted/50 p-4 text-center">
+          <H3 className="text-lg">No sets for your libraries</H3>
+          <Lead className="mt-2 text-sm text-muted-foreground">
+            {username} has {totalSets.toLocaleString()} {makePlural(totalSets, "set")} on MediUX, but{" "}
+            {totalSets === 1 ? "it isn't" : "none are"} for anything in your libraries.
+          </Lead>
+        </div>
+      )}
+
+      {data && hasSets && !noLibrarySets && (
         <>
           {/* Toolbar, it stays under the navbar while the sets scroll */}
           <div

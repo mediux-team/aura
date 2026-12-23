@@ -28,6 +28,7 @@
 - View Current Images now shows titlecards on Emby and Jellyfin. They were missing before.
 - Plex labels are now also added and removed for downloads that run right after aura starts. They were skipped before, so the `Overlay` label could stay on an item with a new poster and Kometa didn't add its overlays again.
 - Opening a Media Item or Collection page directly, in a browser that hasn't opened one before, no longer loads forever. It now has a button to go and pick one.
+- A creator's page no longer loads forever when none of their sets are for anything in your libraries. It now says so.
 - aura no longer flashes white when you open it from your phone's Home Screen. If you've already added it, remove the icon and add it again.
 
 ### Updated
