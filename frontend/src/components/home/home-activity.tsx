@@ -253,8 +253,18 @@ function setName(entry: HomeActivityEntry) {
   return entry.set_id ? `'${entry.set_title}'` : "standalone images";
 }
 
-// One download, with its item's poster
-function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
+// How many images a download had. On a phone it's beside the title, so the lines under it get the full width.
+function EntryImages({ entry, className }: { entry: HomeActivityEntry; className: string }) {
+  return (
+    <div className={cn("shrink-0 text-right text-xs tabular-nums", className)}>
+      {entry.kind !== "saved" && <div>{counted(entry.images, "image")}</div>}
+      {entry.images_failed > 0 && <div className="text-red-400">{formatNumber(entry.images_failed)} failed</div>}
+    </div>
+  );
+}
+
+// One download, with its item's poster. In a group, a phone leaves out the source and time its header already has.
+function ActivityRow({ entry, inGroup = false }: { entry: HomeActivityEntry; inGroup?: boolean }) {
   const { setMediaItem } = useMediaStore();
   const { setCollectionItem } = useCollectionStore();
   const item = entry.item;
@@ -270,7 +280,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
     <NoPoster />
   );
 
-  const title = <span className="min-w-0 truncate font-medium">{entry.title}</span>;
+  const title = <span className="min-w-0 font-medium max-sm:line-clamp-2 sm:truncate">{entry.title}</span>;
 
   return (
     <li className="flex items-center gap-3 py-2.5">
@@ -297,7 +307,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
                 if (item) setMediaItem(item as MediaItem);
                 else if (collection) setCollectionItem(collection);
               }}
-              className="min-w-0 truncate hover:text-[var(--primary-dynamic)]"
+              className="min-w-0 hover:text-[var(--primary-dynamic)] sm:truncate"
             >
               {title}
             </Link>
@@ -305,29 +315,34 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
             title
           )}
           {details && <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{details}</span>}
+          <EntryImages entry={entry} className="ml-auto sm:hidden" />
         </div>
-        <div className="truncate text-xs text-muted-foreground">
+        <div className="text-xs text-muted-foreground max-sm:[overflow-wrap:anywhere] sm:truncate">
           {KIND_LABELS[entry.kind] ?? entry.kind} {setName(entry)}
           {entry.set_creator && (
             <>
               {" by "}
-              <Link to={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
-                {entry.set_creator}
-              </Link>
-              <FavoriteRankBadge username={entry.set_creator} className="ml-1 align-[1px]" />
+              <span className="whitespace-nowrap">
+                <Link to={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
+                  {entry.set_creator}
+                </Link>
+                <FavoriteRankBadge username={entry.set_creator} className="ml-1 align-[1px]" />
+              </span>
             </>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground",
+            inGroup && "max-sm:hidden"
+          )}
+        >
           <span>{sourceLabel(entry.source)}</span>
           <span>·</span>
           <span title={formatDateAndTime(entry.created_at)}>{formatTimeAgo(entry.created_at)}</span>
         </div>
       </div>
-      <div className="shrink-0 text-right text-xs tabular-nums">
-        {entry.kind !== "saved" && <div>{counted(entry.images, "image")}</div>}
-        {entry.images_failed > 0 && <div className="text-red-400">{formatNumber(entry.images_failed)} failed</div>}
-      </div>
+      <EntryImages entry={entry} className="max-sm:hidden" />
     </li>
   );
 }
@@ -352,12 +367,13 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
         <PosterStack entries={group.entries} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="min-w-0 truncate font-medium">{sourceLabel(entry.source)}</span>
+            <span className="min-w-0 font-medium sm:truncate">{sourceLabel(entry.source)}</span>
             {entry.library_title && (
               <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{entry.library_title}</span>
             )}
+            <EntryImages entry={entry} className="ml-auto sm:hidden" />
           </div>
-          <div className="truncate text-xs text-muted-foreground">
+          <div className="text-xs text-muted-foreground sm:truncate">
             {KIND_LABELS[entry.kind] ?? entry.kind} sets for{" "}
             {items === 1 ? `'${group.entries[0].title}'` : counted(items, GROUP_NOUNS[entry.type] ?? "item")}
           </div>
@@ -368,16 +384,17 @@ function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </div>
         </div>
-        <div className="shrink-0 text-right text-xs tabular-nums">
-          {entry.kind !== "saved" && <div>{counted(entry.images, "image")}</div>}
-          {entry.images_failed > 0 && <div className="text-red-400">{formatNumber(entry.images_failed)} failed</div>}
-        </div>
+        <EntryImages entry={entry} className="max-sm:hidden" />
       </button>
       {open && (
         <div className="mt-2 ml-5 border-l pl-3 sm:ml-6">
           <ul className="divide-y divide-border/60">
             {group.entries.map((child, index) => (
-              <ActivityRow key={`${child.created_at}-${child.set_id}-${child.library_title}-${index}`} entry={child} />
+              <ActivityRow
+                key={`${child.created_at}-${child.set_id}-${child.library_title}-${index}`}
+                entry={child}
+                inGroup
+              />
             ))}
           </ul>
           {more > 0 && <p className="pt-2 text-xs text-muted-foreground">And {formatNumber(more)} more</p>}
