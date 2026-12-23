@@ -129,7 +129,6 @@ func assetSet(item models.MediaItem, assets []models.QueuedAsset) models.DBPoste
 type assetResult struct {
 	applied, failed []models.ImageFile
 	errors          []string
-	posterApplied   bool
 	stopped         bool
 }
 
@@ -180,7 +179,6 @@ func applyAssets(ctx, stop context.Context, queueItem *models.DBSavedItem, asset
 	if config.AppliesImages() {
 		recordApplied(queueItem.MediaItem, result.applied, time.Now())
 	}
-	result.posterApplied = appliedItemPoster(queueItem.MediaItem, result.applied)
 	if result.stopped {
 		return result
 	}

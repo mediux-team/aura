@@ -267,3 +267,23 @@ func TestUpdateConfigSectionSavesSettingsWithoutTheirOwnCheck(t *testing.T) {
 		t.Errorf("auth settings not saved: %+v", config.Current.Auth)
 	}
 }
+
+// The API notes for 1.3.1 say a PATCH with the removed setting is refused
+func TestUpdateConfigSectionRefusesARemovedSetting(t *testing.T) {
+	store := setupConfigSectionTest(t)
+
+	code, _, errorMessage := patchConfigSection(t, "labels_and_tags",
+		`{"applications":[{"application":"Plex","enabled":true,"remove":["Overlay"]}],"remove_overlay_label_only_on_poster_download":true}`)
+	if code == http.StatusOK || errorMessage == "" {
+		t.Errorf("status %d, error %q, want it refused", code, errorMessage)
+	}
+	if store.saves != 0 || len(config.Current.LabelsAndTags.Applications) != 0 {
+		t.Error("nothing should be saved")
+	}
+	t.Logf("status %d, error %q", code, errorMessage)
+
+	code, _, errorMessage = patchConfigSection(t, "labels_and_tags", `{"applications":[{"application":"Plex","enabled":true,"remove":["Overlay"]}]}`)
+	if code != http.StatusOK || store.saves != 1 {
+		t.Errorf("without it: status %d, error %q", code, errorMessage)
+	}
+}

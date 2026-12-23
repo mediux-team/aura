@@ -69,7 +69,7 @@ type MediaServerInterface interface {
 	RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo)
 
 	// Handle Labels (Plex Exclusive)
-	AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo)
+	AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, applied []models.ImageFile) (Err logging.LogErrorInfo)
 
 	// Rate a specific media item (Plex and Silo)
 	RateMediaItem(ctx context.Context, item *models.MediaItem, rating float64) (Err logging.LogErrorInfo)
@@ -213,26 +213,31 @@ func RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refre
 	return msClient.RefreshMediaItemMetadata(ctx, item, refreshRatingKey, updateImage)
 }
 
-// AddLabelToMediaItem adds labels on every Plex media server. posterApplied is whether the job applied the item's poster, for the Overlay label.
-func AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
+// AddLabelToMediaItem adds labels on every Plex media server. applied is the images just applied, for the Overlay label.
+func AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, applied []models.ImageFile) (Err logging.LogErrorInfo) {
 	if len(config.Current.LabelsAndTags.Applications) == 0 {
 		return logging.LogErrorInfo{}
 	}
-	if config.Current.MediaServer.Type == "Plex" {
-		msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
-		if Err.Message != "" {
-			return Err
-		}
-		Err = msClient.AddLabelToMediaItem(ctx, item, selectedTypes, posterApplied)
-		if Err.Message != "" {
-			return Err
-		}
+	if Err := AddLabelToMainMediaServer(ctx, item, selectedTypes, applied); Err.Message != "" {
+		return Err
 	}
 
 	applyToOtherMediaServers(ctx, item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.AddLabelToMediaItem(ctx, *otherItem, selectedTypes, posterApplied)
+		return msClient.AddLabelToMediaItem(ctx, *otherItem, selectedTypes, applied)
 	})
 	return logging.LogErrorInfo{}
+}
+
+// AddLabelToMainMediaServer is AddLabelToMediaItem on the main media server only
+func AddLabelToMainMediaServer(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, applied []models.ImageFile) (Err logging.LogErrorInfo) {
+	if len(config.Current.LabelsAndTags.Applications) == 0 || config.Current.MediaServer.Type != "Plex" {
+		return logging.LogErrorInfo{}
+	}
+	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	if Err.Message != "" {
+		return Err
+	}
+	return msClient.AddLabelToMediaItem(ctx, item, selectedTypes, applied)
 }
 
 // RateMediaItem rates the item on every Plex and Silo media server

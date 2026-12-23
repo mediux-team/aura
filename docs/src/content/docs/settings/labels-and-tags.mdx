@@ -29,13 +29,24 @@ Labels or tags to remove from each item aura applies images to.
 
 Adds a label or tag for each type of image aura downloaded, in the format `aura-<type>`. Downloading a poster and a backdrop adds `aura-poster` and `aura-backdrop`, so you can see at a glance which images came from aura. A logo adds `aura-logo`, square art `aura-square-art`, a thumb `aura-thumb` and season backdrops `aura-season-backdrop`.
 
-## Remove "Overlay" Label Only on Poster Download (Plex only)
+## Kometa's "Overlay" Label (Plex only)
 
-![Plex settings with Overlay under Remove Labels and removal limited to poster downloads](../../../assets/screenshots/settings_kometa.png)
+Kometa labels everything it has added overlays to with `Overlay`: each movie, show, season and episode on its own. Removing the label makes Kometa add its overlays again on its next run, so add `Overlay` to Plex's **Remove Labels** to get overlays on the new images aura applies.
 
-Kometa labels the items it has added overlays to with `Overlay`. Removing the label makes Kometa add its overlays again on its next run, so adding `Overlay` to Plex's **Remove** list puts overlays on the new images aura applies.
+aura only removes `Overlay` from what got a new image:
 
-With this on, aura only removes `Overlay` when it downloads a **poster** for the item, and leaves it when it only downloads other images, like backdrops or titlecards. Turn it on if `Overlay` is in your Plex **Remove** list and you only use Kometa overlays on posters.
+| aura applied  | `Overlay` is removed from |
+| ------------- | ------------------------- |
+| Poster        | The movie or show         |
+| Season Poster | That season               |
+| Titlecard     | That episode              |
+
+Other images, like backdrops and logos, have no overlays, so they don't change the label. Your other labels are only removed from the movie or show. See [Using aura with Kometa](/aura/kometa/) for the full setup.
+
+<Aside>
+  In aura 1.3.0 and older, `Overlay` was only removed from the movie or show, and there was a **Remove "Overlay" Label
+  Only on Poster Download** setting. That's now always how it works, so the setting is gone.
+</Aside>
 
 <Aside>Sonarr and Radarr tags must be lowercase.</Aside>
 
@@ -43,7 +54,6 @@ With this on, aura only removes `Overlay` when it downloads a **poster** for the
 
 ```yaml
 LabelsAndTags:
-  RemoveOverlayLabelOnlyOnPosterDownload: true
   Applications:
     - Application: Plex
       Enabled: true

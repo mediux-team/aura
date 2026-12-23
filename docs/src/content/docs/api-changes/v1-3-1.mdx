@@ -1,0 +1,43 @@
+---
+title: API Changes in v1.3.1
+description: What changed in the aura API between v1.3.0 and v1.3.1, for apps and scripts that use it.
+sidebar:
+  label: v1.3.1
+---
+
+These are the changes since v1.3.0. One config field was removed, and no endpoint changed.
+
+## Check These in Your App
+
+- **Saving `labels_and_tags`:** stop sending `remove_overlay_label_only_on_poster_download`. A `PATCH` with it now fails, and none of its changes are saved. See [Removed Config Field](#removed-config-field).
+- **`POST /api/labels-tags`:** it never removes the `Overlay` label anymore. See [Overlay Label](#overlay-label).
+
+## Removed Config Field
+
+`remove_overlay_label_only_on_poster_download` is gone from `labels_and_tags`. In YAML it was `LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload`. aura now always works as if it was on, and deletes the saved value when it updates.
+
+| Request                                           | With the field                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `PATCH /api/config/labels_and_tags`               | Fails with status `500` and "Invalid changes for config section 'labels_and_tags'". Nothing is saved |
+| `POST /api/config`, and importing an older config | Works, the field is ignored                                                                          |
+| Any response with the config                      | The field is never there                                                                             |
+
+This works on every version:
+
+```http
+PATCH /api/config/labels_and_tags
+```
+
+```json
+{
+  "applications": [{ "application": "Plex", "enabled": true, "remove": ["Overlay"] }]
+}
+```
+
+An app that also supports v1.3.0 and older should only show and send the field when `app_version` from `GET /api/health` is older than v1.3.1.
+
+## Overlay Label
+
+With `Overlay` in Plex's `remove` list, aura now only removes it from what got a new image: the movie or show for a poster, the season for a season poster, and the episode for a titlecard. Other images, like backdrops, don't change it. Other labels work as before.
+
+Requests that apply no images leave `Overlay` alone. These are `POST /api/labels-tags`, applying labels to saved sets in bulk, and saving a set without downloading it. In v1.3.0 they removed it from the movie or show when `remove_overlay_label_only_on_poster_download` was off.

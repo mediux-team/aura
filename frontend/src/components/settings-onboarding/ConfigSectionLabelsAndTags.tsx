@@ -36,7 +36,6 @@ interface ConfigSectionLabelsAndTagsProps {
         >
       >
     >;
-    remove_overlay_label_only_on_poster_download?: boolean;
   };
   onChange: <K extends keyof AppConfigLabelsAndTags>(field: K, value: AppConfigLabelsAndTags[K]) => void;
   errorsUpdate?: (errors: Record<string, string>) => void;
@@ -259,18 +258,6 @@ export const ConfigSectionLabelsAndTags: React.FC<ConfigSectionLabelsAndTagsProp
                 onChange={(labels) => updateApplication(idx, "remove", labels)}
               />
             </PreferenceRow>
-
-            {/* With "Overlay" in Plex's Remove list, it can be removed only when a poster is downloaded, so Kometa applies its overlays again */}
-            {app.application === "Plex" && removeLabels.includes("Overlay") && (
-              <PreferenceSwitch
-                label='Remove "Overlay" label only on poster download'
-                help="Only remove the Overlay label when aura downloads a poster, so Kometa applies its overlays to the new poster. Turn this on if Overlay is in your Remove list."
-                checked={value.remove_overlay_label_only_on_poster_download || false}
-                onCheckedChange={(v) => onChange("remove_overlay_label_only_on_poster_download", v)}
-                disabled={!editing}
-                dirty={dirtyFields.remove_overlay_label_only_on_poster_download}
-              />
-            )}
 
             {appError && (
               <PreferenceBlock className="py-3">

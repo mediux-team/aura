@@ -46,7 +46,7 @@ func (t *Tofa) RefreshMediaItemMetadata(ctx context.Context, item *models.MediaI
 }
 
 // AddLabelToMediaItem does nothing, as Tofa has no labels
-func (t *Tofa) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
+func (t *Tofa) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, applied []models.ImageFile) (Err logging.LogErrorInfo) {
 	return logging.LogErrorInfo{}
 }
 

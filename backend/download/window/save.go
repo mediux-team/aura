@@ -109,7 +109,7 @@ func Save(ctx context.Context, req SaveRequest) (models.DBSavedItem, logging.Log
 		defer ld.Log()
 
 		// The Download Queue applies the images, and handles the Overlay label then
-		mediaserver.AddLabelToMediaItem(ctx, saveItem.MediaItem, fullSet.SelectedTypes, false)
+		mediaserver.AddLabelToMediaItem(ctx, saveItem.MediaItem, fullSet.SelectedTypes, nil)
 		sonarr_radarr.HandleTags(ctx, saveItem.MediaItem, fullSet.SelectedTypes)
 	}()
 	return saveItem, logging.LogErrorInfo{}

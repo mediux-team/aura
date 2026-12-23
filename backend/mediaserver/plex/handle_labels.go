@@ -14,12 +14,76 @@ import (
 	"strings"
 )
 
-// removedLabels is the labels to remove. With onlyOnPoster, Overlay stays unless the poster was applied, Kometa uses it to know the poster has its overlay.
-func removedLabels(remove []string, onlyOnPoster, posterApplied bool) []string {
-	if !onlyOnPoster || posterApplied {
+// The most seasons or episodes one request removes a label from
+const labelItemsPerRequest = 100
+
+// isOverlayLabel is whether it's the label Kometa adds to each movie, show, season and episode it has added overlays to
+func isOverlayLabel(label string) bool {
+	return strings.EqualFold(label, "Overlay")
+}
+
+// removedLabels is the labels to remove from the movie or show. Overlay stays unless its poster was applied, Kometa uses it to know the poster has its overlay.
+func removedLabels(remove []string, posterApplied bool) []string {
+	if posterApplied {
 		return remove
 	}
-	return slices.DeleteFunc(slices.Clone(remove), func(label string) bool { return label == "Overlay" })
+	return slices.DeleteFunc(slices.Clone(remove), isOverlayLabel)
+}
+
+// itemPosterApplied is whether the item's own poster is among the applied images
+func itemPosterApplied(item models.MediaItem, applied []models.ImageFile) bool {
+	return slices.ContainsFunc(applied, func(image models.ImageFile) bool {
+		return image.Type == "poster" && (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID)
+	})
+}
+
+// appliedKeys is the rating keys of the seasons or episodes an image of the type was applied to
+func appliedKeys(item models.MediaItem, applied []models.ImageFile, imageType string) []string {
+	keys := []string{}
+	if item.Type != "show" || item.Series == nil {
+		return keys
+	}
+	for _, image := range applied {
+		if image.Type != imageType {
+			continue
+		}
+		if key := getItemRatingKeyFromImageFile(item, image); key != "" && !slices.Contains(keys, key) {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+// removeOverlayFromSeasonsAndEpisodes removes the Overlay label from each season with a new poster and each episode with a new titlecard,
+// so Kometa adds its overlays to the new image
+func (p *Plex) removeOverlayFromSeasonsAndEpisodes(ctx context.Context, sectionID, label string, item models.MediaItem, applied []models.ImageFile) {
+	for _, kind := range []struct{ name, imageType, plexType string }{
+		{"Seasons", "season_poster", "3"},
+		{"Episodes", "titlecard", "4"},
+	} {
+		keys := appliedKeys(item, applied, kind.imageType)
+		if len(keys) == 0 {
+			continue
+		}
+		func() {
+			ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Plex: Removing the %s Label from %s", label, kind.name), logging.LevelDebug)
+			defer logAction.Complete()
+			logAction.AppendResult("count", len(keys))
+
+			u, err := url.Parse(p.Config.URL)
+			if err != nil {
+				logAction.SetError("Failed to parse Plex URL", "Ensure that the Plex URL in the configuration is valid", map[string]any{"error": err.Error()})
+				return
+			}
+			u.Path = path.Join(u.Path, "library", "sections", sectionID, "all")
+			for chunk := range slices.Chunk(keys, labelItemsPerRequest) {
+				u.RawQuery = url.Values{"type": {kind.plexType}, "id": {strings.Join(chunk, ",")}, "label[].tag.tag-": {label}}.Encode()
+				if _, _, Err := makeRequest(ctx, p.Config, u.String(), "PUT", nil); Err.Message != "" {
+					return
+				}
+			}
+		}()
+	}
 }
 
 // libraryID is the ID of one of aura's libraries. Right after a start the library cache doesn't have it yet, so Plex is asked.
@@ -40,7 +104,8 @@ func (p *Plex) libraryID(ctx context.Context, libraryTitle string) (string, logg
 	return section.ID, logging.LogErrorInfo{}
 }
 
-func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
+// AddLabelToMediaItem adds and removes the labels in the settings. applied is the images just applied, Overlay is only removed from what they were applied to.
+func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, applied []models.ImageFile) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx,
 		fmt.Sprintf("Plex: Adding Labels to %s", utils.MediaItemInText(item)),
 		logging.LevelInfo)
@@ -102,6 +167,10 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 			continue
 		}
 
+		if index := slices.IndexFunc(app.Remove, isOverlayLabel); index >= 0 {
+			p.removeOverlayFromSeasonsAndEpisodes(ctx, sectionID, app.Remove[index], item, applied)
+		}
+
 		typeNumber := 1
 		if item.Type == "show" {
 			typeNumber = 2
@@ -109,7 +178,8 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 		subAppAction.AppendResult("type_number", typeNumber)
 
 		// Make a comma-separated string of labels to remove
-		labelsToRemove := strings.Join(removedLabels(app.Remove, config.Current.LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload, posterApplied), ",")
+		itemLabelsToRemove := removedLabels(app.Remove, itemPosterApplied(item, applied))
+		labelsToRemove := strings.Join(itemLabelsToRemove, ",")
 
 		// %5B = [
 		// %5D = ]
@@ -119,7 +189,7 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 		removalParam := ""
 		if labelsToRemove != "" {
 			removalParam = fmt.Sprintf("label%%5B%%5D.tag.tag-=%s", url.QueryEscape(labelsToRemove))
-			subAppAction.AppendResult("labels_to_remove", app.Remove)
+			subAppAction.AppendResult("labels_to_remove", itemLabelsToRemove)
 		}
 
 		// Construct the addition parameter for the URL

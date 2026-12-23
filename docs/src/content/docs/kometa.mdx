@@ -1,0 +1,181 @@
+---
+title: Using aura with Kometa
+description: Set up aura and Kometa so the images you pick in aura stay, with or without Kometa overlays.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+aura and Kometa can both change the posters in Plex. If each one does it on its own, Kometa can put an old poster back, or a new poster can stay without its overlays. This page shows how to make them work together.
+
+## Which Setup to Use
+
+| You use Kometa for                      | Use                                                     |
+| --------------------------------------- | ------------------------------------------------------- |
+| Collections or metadata only, no images | Nothing to set up                                       |
+| Overlays                                | [Overlay label](#overlay-label), the quickest to set up |
+| Images from its asset folder            | [Asset folder](#asset-folder), with or without overlays |
+
+## Why Posters Change Back
+
+Once Kometa adds overlays to a movie, show, season or episode, it labels it `Overlay` in Plex and keeps its own copy of the image without them. While it has that label, Kometa uses its own copy and doesn't look at the image in Plex. An image aura applies then has no overlays, and the next time an overlay changes, Kometa builds it on the **old** poster.
+
+There are two ways around this. aura can remove the label, so Kometa takes the new image from Plex. Or aura can save the image in Kometa's asset folder, which Kometa always uses instead of its own copy.
+
+## Overlay Label
+
+aura applies the new image in Plex and removes the `Overlay` label from exactly what got it: the movie, show, season or episode. Kometa then takes the new image and adds its overlays on its next run. Until then it shows without overlays.
+
+<Aside>
+  Season posters and titlecards need aura 1.3.1 or newer. In 1.3.0 and older, this only works for movie and show
+  posters.
+</Aside>
+
+<Steps>
+
+1. In **Settings > Labels & Tags**, add **Plex** and add `Overlay` to **Remove Labels**. Type it exactly like that, with a capital O.
+2. Keep [Apply Images to Media Server](/aura/settings/user-preferences/#apply-images-to-media-server) on in **Settings > User Preferences**.
+3. **Download a set in aura, then run Kometa.**
+
+</Steps>
+
+If Kometa already put old season posters or titlecards back, use **Force Redownload** in Bulk Edit on the [Saved Items](/aura/how-to-use/saved-items/) page. aura applies them again and removes their labels.
+
+Don't use this for items that have images in Kometa's asset folder, as Kometa always uses those instead.
+
+## Asset Folder
+
+aura saves its images straight into Kometa's asset folder, and Kometa applies them on its next run, with overlays if you use them. This works for posters, backdrops, logos, square art, season images, titlecards and collections.
+
+<Steps>
+
+1. **Give aura Kometa's asset folder.** Add it to aura's volumes. aura must be able to write to it:
+
+   ```yaml
+   services:
+     aura:
+       volumes:
+         - /path/to/aura/config:/config
+         - /path/to/kometa/config/assets:/kometa-assets
+   ```
+
+2. **Turn on [Save Images Locally](/aura/settings/images/#save-images-locally)** in **Settings > Images**, and set **Path** to `/kometa-assets`.
+
+3. **Set the [File Names](/aura/settings/images/#file-names)** from the table below that matches `asset_folders` in your Kometa config. Kometa's default is `true`.
+
+4. **Tell Kometa where each library's images are**, and to apply them:
+
+   ```yaml
+   libraries:
+     Movies:
+       settings:
+         asset_directory: config/assets/Movies
+       operations:
+         assets_for_all: true
+     TV Shows:
+       settings:
+         asset_directory: config/assets/TV Shows
+       operations:
+         assets_for_all: true
+   ```
+
+   The last folder is the library's name in Plex. If a library already has an `asset_directory`, add this one to it as a list.
+
+5. **Turn off [Apply Images to Media Server](/aura/settings/user-preferences/#apply-images-to-media-server)** in **Settings > User Preferences**, so only Kometa changes the images. If you leave it on, new images show in Plex right away, but without overlays until Kometa runs.
+
+6. **Download a set in aura, then run Kometa.** Check that the file is in the asset folder before you run Kometa.
+
+</Steps>
+
+For sets you saved before, use **Force Redownload** in Bulk Edit on the [Saved Items](/aura/how-to-use/saved-items/) page to save their images into the asset folder.
+
+<Aside>
+  Turning off Apply Images to Media Server is for every media server in aura, and labels and tags aren't added while
+  it's off. Leave it on if you also use Emby, Jellyfin, Silo or Tofa.
+</Aside>
+
+### File Names with `asset_folders: true`
+
+| Image                 | File name                                                              |
+| --------------------- | ---------------------------------------------------------------------- |
+| Poster                | `/{{LibraryTitle}}/{{FolderName}}/poster`                              |
+| Backdrop              | `/{{LibraryTitle}}/{{FolderName}}/background`                          |
+| Logo                  | `/{{LibraryTitle}}/{{FolderName}}/logo`                                |
+| Square Art            | `/{{LibraryTitle}}/{{FolderName}}/square`                              |
+| Season Poster         | `/{{LibraryTitle}}/{{FolderName}}/Season{{SeasonNumber}}`              |
+| Season Backdrop       | `/{{LibraryTitle}}/{{FolderName}}/Season{{SeasonNumber}}_background`   |
+| Specials Poster       | `/{{LibraryTitle}}/{{FolderName}}/Season00`                            |
+| Specials Backdrop     | `/{{LibraryTitle}}/{{FolderName}}/Season00_background`                 |
+| Titlecard             | `/{{LibraryTitle}}/{{FolderName}}/S{{SeasonNumber}}E{{EpisodeNumber}}` |
+| Collection Poster     | `/{{LibraryTitle}}/{{Title}}/poster`                                   |
+| Collection Backdrop   | `/{{LibraryTitle}}/{{Title}}/background`                               |
+| Collection Logo       | `/{{LibraryTitle}}/{{Title}}/logo`                                     |
+| Collection Square Art | `/{{LibraryTitle}}/{{Title}}/square`                                   |
+
+### File Names with `asset_folders: false`
+
+| Image                 | File name                                                              |
+| --------------------- | ---------------------------------------------------------------------- |
+| Poster                | `/{{LibraryTitle}}/{{FolderName}}`                                     |
+| Backdrop              | `/{{LibraryTitle}}/{{FolderName}}_background`                          |
+| Logo                  | `/{{LibraryTitle}}/{{FolderName}}_logo`                                |
+| Square Art            | `/{{LibraryTitle}}/{{FolderName}}_square`                              |
+| Season Poster         | `/{{LibraryTitle}}/{{FolderName}}_Season{{SeasonNumber}}`              |
+| Season Backdrop       | `/{{LibraryTitle}}/{{FolderName}}_Season{{SeasonNumber}}_background`   |
+| Specials Poster       | `/{{LibraryTitle}}/{{FolderName}}_Season00`                            |
+| Specials Backdrop     | `/{{LibraryTitle}}/{{FolderName}}_Season00_background`                 |
+| Titlecard             | `/{{LibraryTitle}}/{{FolderName}}_S{{SeasonNumber}}E{{EpisodeNumber}}` |
+| Collection Poster     | `/{{LibraryTitle}}/{{Title}}`                                          |
+| Collection Backdrop   | `/{{LibraryTitle}}/{{Title}}_background`                               |
+| Collection Logo       | `/{{LibraryTitle}}/{{Title}}_logo`                                     |
+| Collection Square Art | `/{{LibraryTitle}}/{{Title}}_square`                                   |
+
+Kometa has no image like aura's **Thumb**, so it won't apply one.
+
+### Good to Know
+
+- Each movie and show needs its own folder on disk, as Kometa finds images by that folder's name.
+- aura replaces images with the same name in the asset folder. Back up any you made yourself first.
+- aura only removes older copies that it saved itself. If you already have `poster.png` and aura saves `poster.jpg`, delete the one you don't want, as Kometa could use either.
+- Kometa applies images to the collections it manages. For other collections, also add `assets_for_all_collections: true` to the library's `operations`.
+- A collection's folder must have the same name as the collection in Kometa. If Kometa's names don't end in "Collection", turn on [Remove Collection Suffix](/aura/settings/user-preferences/#remove-collection-suffix) before aura creates any.
+
+## Settings to Check
+
+- Turn off the [Plex Websocket Listener](/aura/settings/media-servers/#enable-plex-websocket-listener-plex-only). A Kometa run makes Plex refresh items, and aura would put its images back over the overlays.
+- Remove MediUX YAML from your Kometa metadata files for items you manage in aura, or Kometa applies those images too.
+
+## Run Kometa for One Item
+
+You don't have to wait for a full run to see a new poster. Kometa 2.5.4 and newer can run for one movie or show, by its TMDB ID. Add this to your Kometa command:
+
+```txt
+--run --mode 'items(tmdb:348)'
+```
+
+## Troubleshooting
+
+| Problem                                         | What to do                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The old image comes back                        | It still has its `Overlay` label, or an old image is in the asset folder. Check that one of the setups above is on, then download the image again.                 |
+| The new image has no overlays                   | Kometa hasn't run since. If it has, check that the label was removed, or that the image is in the asset folder.                                                    |
+| Only season posters or titlecards come back     | You're on aura 1.3.0 or older. Update aura and use **Force Redownload**, or use the asset folder.                                                                  |
+| "This item's poster already has an Overlay"     | The label was removed but the image wasn't replaced. Download the image again in aura. aura 1.3.0 and older could cause this when only titlecards were downloaded. |
+| "Unable to find asset folder"                   | The folder names don't match. The folder under the library must have the same name as the movie's or show's folder on disk.                                        |
+| Images are in the asset folder, but not in Plex | Check `assets_for_all: true`, and that `asset_directory` ends in the library's folder. `asset_depth` only works with `asset_folders: true`.                        |
+
+## aura-kometa-handoff
+
+[aura-kometa-handoff](https://github.com/fa11en82/aura-kometa-handoff) is a separate tool by an aura user. aura saves images to a folder of its own, and the tool moves them into Kometa's asset folder. Most people don't need it, but it can help if you want to:
+
+- Keep a copy of the images aura replaces, or protect your own from being replaced.
+- Place titlecards for shows that your library numbers differently from TMDB.
+- Hold a collection's images until Kometa has made the collection.
+- Remove an old set's images when you switch to another set.
+
+Follow its own guide to set it up, as it needs a different **Path** in aura.
+
+<Aside type="caution">
+  It isn't made or supported by aura, so report problems with it on its own GitHub page. It uses the Plex token from
+  your Kometa config, and some of its options read aura's database, which has your API keys. If you use those, map
+  aura's folder as read-only.
+</Aside>

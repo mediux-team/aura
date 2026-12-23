@@ -32,6 +32,7 @@ export default defineConfig({
           label: "Reference",
           items: [
             { label: "Config File & Environment Variables", link: "/config/" },
+            { label: "Using aura with Kometa", link: "/kometa/" },
             { label: "Sonarr Webhook Integration", link: "/sonarr-webhook-integration/" },
             { label: "Radarr Webhook Integration", link: "/radarr-webhook-integration/" },
           ],
@@ -41,6 +42,7 @@ export default defineConfig({
           label: "API Changes",
           items: [
             { label: "Overview", link: "/api-changes/" },
+            { label: "v1.3.1", link: "/api-changes/v1-3-1/" },
             { label: "v1.3.0", link: "/api-changes/v1-3-0/" },
           ],
         },

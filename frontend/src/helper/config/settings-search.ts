@@ -228,13 +228,6 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     keywords: ["label", "tag", "kometa", "overlay"],
     configPath: "applications",
   },
-  {
-    sectionId: "labels-and-tags",
-    label: 'Remove "Overlay" label only on poster download',
-    description: "Only remove the Overlay label when a poster is downloaded",
-    keywords: ["overlay", "kometa"],
-    configPath: "remove_overlay_label_only_on_poster_download",
-  },
 
   // Notifications
   {

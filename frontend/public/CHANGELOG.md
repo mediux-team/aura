@@ -1,3 +1,13 @@
+## [1.3.1] - 2026-12-23
+
+### Updated
+
+- Removed the "Remove Overlay label only on poster download" setting. aura now always works that way, and also for season posters and titlecards.
+
+### Fixed
+
+- Kometa's `Overlay` label is now removed from the exact movie, show, season or episode that got a new image. Before, new season posters and titlecards could change back to the old ones after a Kometa run, and downloading only titlecards could remove the label from the show.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

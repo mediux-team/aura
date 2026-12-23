@@ -181,8 +181,8 @@ func applyLabelsAndTags(ctx context.Context, item models.DBSavedItem) logging.Lo
 	for _, set := range item.PosterSets {
 		types = types.Or(set.SelectedTypes)
 	}
-	// No poster is applied, so the Overlay label stays when it's only removed on a poster download
-	mediaserver.AddLabelToMediaItem(ctx, item.MediaItem, types, false)
+	// No images are applied, so the Overlay label stays
+	mediaserver.AddLabelToMediaItem(ctx, item.MediaItem, types, nil)
 	return sonarr_radarr.HandleTags(ctx, item.MediaItem, types)
 }
 

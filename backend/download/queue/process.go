@@ -254,7 +254,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	downloadedSets := map[string]bool{}
 	replacedApplied := []models.ImageFile{} // Set images that may replace a saved standalone image
 	failedImages := []models.ImageFile{}
-	posterApplied := false
+	applied := []models.ImageFile{} // Every image applied to the item, for the Overlay label
 	for i, posterSet := range queueItem.PosterSets {
 		if stop.Err() != nil {
 			stopped()
@@ -365,7 +365,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		}
 		downloadedSets[posterSet.ID] = len(downloaded) > 0
 		replacedApplied = append(replacedApplied, downloaded...)
-		posterApplied = posterApplied || appliedItemPoster(queueItem.MediaItem, downloaded)
+		applied = append(applied, downloaded...)
 		if wasStopped {
 			stopped()
 			return
@@ -403,7 +403,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		result := applyAssets(ctx, stop, &queueItem, assets, progress, mediuxItemInfo.PosterURL, mediuxItemInfo.BackdropURL)
 		appliedCount += len(result.applied)
 		failedCount += len(result.failed)
-		posterApplied = posterApplied || result.posterApplied
+		applied = append(applied, result.applied...)
 		for _, image := range result.applied {
 			appliedAssetTypes = appliedAssetTypes.With(image.Type)
 		}
@@ -459,7 +459,12 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		}
 		selectedTypes = selectedTypes.Or(appliedAssetTypes)
 
-		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
+		addLabels := mediaserver.AddLabelToMediaItem
+		if queueItem.Source == models.SourcePlexRefresh {
+			// The images were only applied to the main media server
+			addLabels = mediaserver.AddLabelToMainMediaServer
+		}
+		addLabels(ctx, queueItem.MediaItem, selectedTypes, applied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
 }
@@ -549,13 +554,6 @@ func setOutcome(ctx context.Context, item models.MediaItem, set models.DBPosterS
 		outcome.GaveUp, outcome.Tries = next == nil && retries >= len(database.DownloadRetryDelays), retries
 	}
 	return outcome
-}
-
-// appliedItemPoster is whether the item's own poster is among the downloaded images
-func appliedItemPoster(item models.MediaItem, downloaded []models.ImageFile) bool {
-	return slices.ContainsFunc(downloaded, func(image models.ImageFile) bool {
-		return image.Type == "poster" && (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID)
-	})
 }
 
 // applyCollectionImages applies a collection's own images to the media server collection, and returns what was applied and what failed

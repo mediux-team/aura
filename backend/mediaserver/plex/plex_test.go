@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -356,8 +357,7 @@ func TestPlexTwoTMDBIDs(t *testing.T) {
 func TestLabelsBeforeLibraryIDsAreLoaded(t *testing.T) {
 	fake, p := newFakePlex(t)
 	config.Current.LabelsAndTags = config.Config_LabelsAndTags{
-		Applications:                           []config.Config_LabelsAndTagsProvider{{Application: "Plex", Enabled: true, Remove: []string{"Overlay"}}},
-		RemoveOverlayLabelOnlyOnPosterDownload: true,
+		Applications: []config.Config_LabelsAndTagsProvider{{Application: "Plex", Enabled: true, Remove: []string{"Overlay"}}},
 	}
 	store := cache.ServerLibraryStore("other")
 	store.ClearAllSections()
@@ -365,7 +365,7 @@ func TestLabelsBeforeLibraryIDsAreLoaded(t *testing.T) {
 	store.UpdateSection(&models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{Title: "Movies"}})
 
 	item := models.MediaItem{RatingKey: "100", Type: "movie", Title: "Movie", LibraryTitle: "Movies", TMDB_ID: "603"}
-	if Err := p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, true); Err.Message != "" {
+	if Err := p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, []models.ImageFile{{Type: "poster"}}); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
 	if len(fake.changes) != 1 || !strings.HasPrefix(fake.changes[0], "PUT /library/sections/1/all?") || !strings.Contains(fake.changes[0], "Overlay") {
@@ -374,7 +374,7 @@ func TestLabelsBeforeLibraryIDsAreLoaded(t *testing.T) {
 
 	// A library that isn't on the server is skipped
 	item.LibraryTitle = "Gone"
-	_ = p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, true)
+	_ = p.AddLabelToMediaItem(testContext(), item, models.SelectedTypes{}, []models.ImageFile{{Type: "poster"}})
 	if len(fake.changes) != 1 {
 		t.Errorf("changes = %q, want none for a missing library", fake.changes[1:])
 	}
@@ -382,16 +382,112 @@ func TestLabelsBeforeLibraryIDsAreLoaded(t *testing.T) {
 
 func TestRemovedLabelsKeepsOverlayWithoutAPoster(t *testing.T) {
 	remove := []string{"Overlay", "4K"}
-	if got := removedLabels(remove, true, false); !slices.Equal(got, []string{"4K"}) {
+	if got := removedLabels(remove, false); !slices.Equal(got, []string{"4K"}) {
 		t.Errorf("without a poster = %v, want Overlay kept", got)
 	}
-	if got := removedLabels(remove, true, true); !slices.Equal(got, remove) {
+	if got := removedLabels(remove, true); !slices.Equal(got, remove) {
 		t.Errorf("with a poster = %v", got)
-	}
-	if got := removedLabels(remove, false, false); !slices.Equal(got, remove) {
-		t.Errorf("setting off = %v", got)
 	}
 	if !slices.Equal(remove, []string{"Overlay", "4K"}) {
 		t.Error("the setting's list should not change")
+	}
+}
+
+func TestItemPosterApplied(t *testing.T) {
+	item := models.MediaItem{TMDB_ID: "10", Type: "show"}
+	tests := []struct {
+		name    string
+		applied []models.ImageFile
+		want    bool
+	}{
+		{"titlecards only", []models.ImageFile{{Type: "titlecard", ItemTMDB_ID: "10"}}, false},
+		{"nothing applied", nil, false},
+		{"backdrop and season poster", []models.ImageFile{{Type: "backdrop"}, {Type: "season_poster", ItemTMDB_ID: "10"}}, false},
+		{"the item's poster", []models.ImageFile{{Type: "titlecard"}, {Type: "poster", ItemTMDB_ID: "10"}}, true},
+		{"another movie's poster in a collection set", []models.ImageFile{{Type: "poster", ItemTMDB_ID: "11"}}, false},
+	}
+	for _, tt := range tests {
+		if got := itemPosterApplied(item, tt.applied); got != tt.want {
+			t.Errorf("%s: itemPosterApplied = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+// Kometa labels each movie, show, season and episode on its own, so Overlay is removed from exactly what got a new image
+func TestOverlayRemovedWhereImagesWereApplied(t *testing.T) {
+	seasons := []models.MediaItemSeason{
+		{RatingKey: "s0", SeasonNumber: 0, Episodes: []models.MediaItemEpisode{{RatingKey: "e0-1", SeasonNumber: 0, EpisodeNumber: 1}}},
+		{RatingKey: "s1", SeasonNumber: 1, Episodes: []models.MediaItemEpisode{
+			{RatingKey: "e1-1", SeasonNumber: 1, EpisodeNumber: 1}, {RatingKey: "e1-2", SeasonNumber: 1, EpisodeNumber: 2},
+		}},
+	}
+	show := models.MediaItem{RatingKey: "100", Type: "show", Title: "Show", LibraryTitle: "Shows", TMDB_ID: "10", Series: &models.MediaItemSeries{Seasons: seasons}}
+	unloaded := show
+	unloaded.Series = nil
+
+	poster := models.ImageFile{Type: "poster", ItemTMDB_ID: "10"}
+	season0 := models.ImageFile{Type: "season_poster", SeasonNumber: num(0)}
+	season1 := models.ImageFile{Type: "season_poster", SeasonNumber: num(1)}
+	card1 := models.ImageFile{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(1)}
+	card2 := models.ImageFile{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2)}
+
+	tests := []struct {
+		name    string
+		item    models.MediaItem
+		remove  []string
+		applied []models.ImageFile
+		want    []string // type, IDs and removed labels of each request
+	}{
+		{"titlecards leave the show's label", show, []string{"Overlay"}, []models.ImageFile{card1, card2, card1}, []string{"4 e1-1,e1-2 Overlay"}},
+		{"season posters", show, []string{"Overlay"}, []models.ImageFile{season0, season1}, []string{"3 s0,s1 Overlay"}},
+		{"everything", show, []string{"4K", "Overlay"}, []models.ImageFile{poster, season1, card2}, []string{"3 s1 Overlay", "4 e1-2 Overlay", "2 100 4K,Overlay"}},
+		{"poster only", show, []string{"Overlay"}, []models.ImageFile{poster}, []string{"2 100 Overlay"}},
+		{"backdrops have no overlays", show, []string{"Overlay"}, []models.ImageFile{{Type: "backdrop"}, {Type: "season_backdrop", SeasonNumber: num(1)}}, nil},
+		{"no images", show, []string{"Overlay"}, nil, nil},
+		{"other labels are only on the show", show, []string{"4K"}, []models.ImageFile{season1, card1}, []string{"2 100 4K"}},
+		{"an episode Plex doesn't have", show, []string{"Overlay"}, []models.ImageFile{{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(9)}}, nil},
+		{"seasons not loaded", unloaded, []string{"Overlay"}, []models.ImageFile{season1, card1}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake, p := newFakePlex(t)
+			config.Current.LabelsAndTags = config.Config_LabelsAndTags{
+				Applications: []config.Config_LabelsAndTagsProvider{{Application: "Plex", Enabled: true, Remove: tt.remove}},
+			}
+			store := cache.ServerLibraryStore("other")
+			t.Cleanup(store.ClearAllSections)
+			store.UpdateSection(&models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{ID: "2", Title: "Shows"}})
+
+			if Err := p.AddLabelToMediaItem(testContext(), tt.item, models.SelectedTypes{}, tt.applied); Err.Message != "" {
+				t.Fatal(Err.Message)
+			}
+			got := []string{}
+			for _, change := range fake.changes {
+				address, found := strings.CutPrefix(change, "PUT /library/sections/2/all?")
+				query, err := url.ParseQuery(address)
+				if !found || err != nil {
+					t.Fatalf("change = %q", change)
+				}
+				got = append(got, query.Get("type")+" "+query.Get("id")+" "+query.Get("label[].tag.tag-"))
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("requests = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOverlayRemovedFromManyEpisodesInParts(t *testing.T) {
+	fake, p := newFakePlex(t)
+	season := models.MediaItemSeason{RatingKey: "s1", SeasonNumber: 1}
+	applied := []models.ImageFile{}
+	for i := range 250 {
+		season.Episodes = append(season.Episodes, models.MediaItemEpisode{RatingKey: strconv.Itoa(1000 + i), SeasonNumber: 1, EpisodeNumber: i + 1})
+		applied = append(applied, models.ImageFile{Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(i + 1)})
+	}
+	show := models.MediaItem{RatingKey: "100", Type: "show", Series: &models.MediaItemSeries{Seasons: []models.MediaItemSeason{season}}}
+	p.removeOverlayFromSeasonsAndEpisodes(testContext(), "2", "Overlay", show, applied)
+	if len(fake.changes) != 3 {
+		t.Errorf("requests = %d, want 3 for 250 episodes", len(fake.changes))
 	}
 }

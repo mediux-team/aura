@@ -78,6 +78,10 @@ var configMigrations = []configMigration{
 		Description: "Make the special season poster a season poster, in the download defaults and favorite creators by type",
 		Migrate:     moveSpecialsToSeasonPosters,
 	},
+	{
+		Description: "Remove LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload, Overlay is only removed from what got a new image",
+		Migrate:     removeConfigKey("LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload"),
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations

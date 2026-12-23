@@ -37,7 +37,6 @@ func (config *Config) Validate(ctx context.Context) {
 		{"Images", ValidateImages(ctx, &config.Images, config.MediaServer)},
 		{"Notifications", ValidateNotifications(ctx, &config.Notifications)},
 		{"Sonarr and Radarr", ValidateSonarrRadarr(ctx, &config.SonarrRadarr, config.MediaServer)},
-		{"Labels and Tags", ValidateLabelsAndTags(ctx, &config.LabelsAndTags)},
 		{"User Preferences", ValidateUserPreferences(ctx, &config.UserPreferences)},
 	}
 	invalid := []string{}
@@ -752,33 +751,6 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		pageViews[page] = view
 	}
 	UserPreferences.PageViews = pageViews
-
-	return isValid
-}
-
-func ValidateLabelsAndTags(ctx context.Context, LabelsAndTags *Config_LabelsAndTags) bool {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Validating LabelsAndTags Config", logging.LevelTrace)
-	defer logAction.Complete()
-
-	isValid := true
-
-	if len(LabelsAndTags.Applications) == 0 {
-		return isValid
-	}
-
-	// If RemoveOverlayLabelOnlyOnPosterDownload is true, then we need to check if "Overlay" is in the remove list for the Plex application
-	if LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload {
-		for _, app := range LabelsAndTags.Applications {
-			if app.Application == "Plex" {
-				if !stringSliceContains(app.Remove, "Overlay") {
-					logAction.AppendWarning("config", "LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload is true, but 'Overlay' is not in the remove list for the Plex application. This setting will have no effect unless 'Overlay' is added to the remove list for the Plex application.")
-					logAction.AppendWarning("message", "LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload is true, but 'Overlay' is not in the remove list for the Plex application. This setting will have no effect unless 'Overlay' is added to the remove list for the Plex application.")
-					LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload = false
-					break
-				}
-			}
-		}
-	}
 
 	return isValid
 }

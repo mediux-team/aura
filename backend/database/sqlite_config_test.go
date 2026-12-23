@@ -562,3 +562,37 @@ func TestLoadConfigSavesDefaults(t *testing.T) {
 		t.Error("default config should be saved to the database")
 	}
 }
+
+func TestRemoveOverlayLabelSetting(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// Settings saved by 1.3.0
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 12;`); err != nil {
+		t.Fatal(err)
+	}
+	applications := `[{"Application":"Plex","Enabled":true,"Remove":["Overlay"]}]`
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"LabelsAndTags.Applications":                           applications,
+		"LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload": `true`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	if len(values) != 1 || values["LabelsAndTags.Applications"] != applications {
+		t.Errorf("values = %v, want only the applications", values)
+	}
+	if _, _, unknownKeys := config.ConfigFromValues(values); len(unknownKeys) > 0 {
+		t.Errorf("unknownKeys = %v", unknownKeys)
+	}
+
+	// An older config file still imports
+	cfg, err := config.ParseConfigYAML([]byte("LabelsAndTags:\n  RemoveOverlayLabelOnlyOnPosterDownload: true\n  Applications:\n    - Application: Plex\n"))
+	if err != nil || len(cfg.LabelsAndTags.Applications) != 1 {
+		t.Errorf("ParseConfigYAML = %+v, %v", cfg.LabelsAndTags, err)
+	}
+}
