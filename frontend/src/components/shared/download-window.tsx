@@ -2,7 +2,7 @@ import { formatDownloadSize } from "@/helper/format-download-size";
 import { User } from "lucide-react";
 
 import * as React from "react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router";
 
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
@@ -17,10 +17,11 @@ import {
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SheetHandle } from "@/components/ui/sheet-handle";
 
 import { cn } from "@/lib/cn";
 
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery, usePhone } from "@/hooks/use-media-query";
 
 // The header, the area for progress and errors, and the footer, which stay put while the middle scrolls
 const windowHeaderClass = "shrink-0 gap-1 border-b border-border px-4 py-3 pr-12 text-left max-sm:pt-1 sm:px-6 sm:py-4";
@@ -48,7 +49,7 @@ export function DownloadWindow({ children }: { children: React.ReactNode }) {
 // useWindowSize is whether the images fit beside the options, and whether the window is a sheet on a phone
 export function useWindowSize() {
   const wide = useMediaQuery("(min-width: 1024px)");
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   return { wide, phone };
 }
 
@@ -190,12 +191,9 @@ export function DownloadWindowCount({ images, size, note }: { images: number; si
   );
 }
 
-// Only mounted while open, so a drag starts over each time. The ref and props come from the portal, which watches the closing animation.
+// The ref and props come from the portal, which watches the closing animation.
 function WindowContent({ className, children, ...props }: React.ComponentProps<typeof DialogContent>) {
-  const phone = useMediaQuery("(max-width: 639px)");
-  // How far the sheet is dragged down by its handle
-  const [dragY, setDragY] = useState<number | null>(null);
-  const dragStartRef = useRef(0);
+  const phone = usePhone();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -206,33 +204,10 @@ function WindowContent({ className, children, ...props }: React.ComponentProps<t
         "z-50 flex max-h-[90dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden border-[color-mix(in_oklab,var(--primary-dynamic)_20%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_9%,oklch(0.12_0.005_270))] p-0 sm:max-w-[640px] [&>*]:min-w-0",
         className,
         phone &&
-          "top-auto bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-[1rem_1rem_0_0] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100! data-[state=open]:zoom-in-100!",
-        phone && dragY === null && "transition-[translate]"
+          "top-auto bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-[1rem_1rem_0_0] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100! data-[state=open]:zoom-in-100!"
       )}
-      style={phone && dragY !== null ? { translate: `0 ${dragY}px` } : undefined}
     >
-      {/* Drag the handle down to close the sheet */}
-      {phone && (
-        <div
-          aria-hidden="true"
-          className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 select-none"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            dragStartRef.current = e.clientY;
-            setDragY(0);
-          }}
-          onPointerMove={(e) => {
-            if (dragY !== null) setDragY(Math.max(0, e.clientY - dragStartRef.current));
-          }}
-          onPointerUp={() => {
-            if ((dragY ?? 0) > 100) closeRef.current?.click();
-            else setDragY(null);
-          }}
-          onPointerCancel={() => setDragY(null)}
-        >
-          <span className="h-1 w-10 rounded-full bg-muted-foreground/40" />
-        </div>
-      )}
+      {phone && <SheetHandle onClose={() => closeRef.current?.click()} />}
       <DialogClose ref={closeRef} className="hidden" />
       {children}
     </DialogContent>

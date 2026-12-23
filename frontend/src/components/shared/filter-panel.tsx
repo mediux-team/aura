@@ -7,9 +7,12 @@ import { SlidingHighlight } from "@/components/shared/sliding-highlight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SheetHandle } from "@/components/ui/sheet-handle";
 import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
+
+import { usePhone } from "@/hooks/use-media-query";
 
 import { ITEMS_PER_PAGE_OPTIONS } from "@/types/ui-options";
 
@@ -106,6 +109,7 @@ export function FilterPanel({
   children,
 }: FilterPanelProps) {
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   const contentRef = useRef<HTMLDivElement>(null);
   const [resetDone, setResetDone] = useState(false);
 
@@ -143,8 +147,8 @@ export function FilterPanel({
               "sm:data-[state=open]:slide-in-from-right sm:data-[state=closed]:slide-out-to-right"
             )}
           >
-            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted sm:hidden" aria-hidden />
-            <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-3 sm:pt-5">
+            {phone && <SheetHandle onClose={() => setOpen(false)} />}
+            <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-1 pb-3 sm:pt-5">
               <div className="min-w-0">
                 <DialogPrimitive.Title className="text-base font-semibold">{title}</DialogPrimitive.Title>
                 {description ? (

@@ -12,3 +12,6 @@ export function useMediaQuery(query: string): boolean {
     () => false
   );
 }
+
+// usePhone is whether the screen is as narrow as a phone, where windows and menus open from the bottom
+export const usePhone = () => useMediaQuery("(max-width: 639px)");

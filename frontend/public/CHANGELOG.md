@@ -32,6 +32,7 @@
 - The top of a Media Item page keeps its place while it loads.
 - Posters on the Dashboard, Media Items, Collections and Saved Items pages now tilt with your mouse, instead of lifting up with a colored border.
 - Swiping the poster at the top of a show's page now slides to the next season's poster as you move, instead of switching when you let go.
+- On a phone, menus like Actions and Customize now open from the bottom of the screen, with bigger rows to tap. Swipe down to close them, and also Sort & Filter and the download window.
 - When a download changes the poster on a Media Item or Collection page, the new one now wipes in over the old one. If the download window is open, it waits until you close it.
 - Scrolling down a Media Item or Collection page no longer blurs the backdrop live, which is less work for phones and slower computers.
 - Pages now load less data, up to 90% less on the Dashboard. You'll notice it most on a phone or away from home.

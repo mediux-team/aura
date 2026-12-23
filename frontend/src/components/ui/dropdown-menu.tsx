@@ -3,25 +3,99 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 
 import * as React from "react";
 
+import { SheetHandle, menuSheetClass } from "@/components/ui/sheet-handle";
+
 import { cn } from "@/lib/cn";
 
-function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+import { usePhone } from "@/hooks/use-media-query";
+
+const MenuOpenContext = React.createContext<{
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  buttonRef: React.RefObject<HTMLElement | null>; // The button that was tapped
+}>({ open: false, setOpen: () => {}, buttonRef: { current: null } });
+
+function DropdownMenu({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
+  const buttonRef = React.useRef<HTMLElement>(null);
+  const open = openProp ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
+  return (
+    <MenuOpenContext.Provider value={{ open, setOpen, buttonRef }}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={setOpen} {...props} />
+    </MenuOpenContext.Provider>
+  );
 }
 
 function DropdownMenuPortal({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
   return <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
-function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
-  return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
+function DropdownMenuTrigger({
+  onPointerDown,
+  onClick,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const { open, setOpen, buttonRef } = React.useContext(MenuOpenContext);
+  const pointer = React.useRef("");
+  return (
+    <DropdownMenuPrimitive.Trigger
+      data-slot="dropdown-menu-trigger"
+      // A touch opens it on a tap, so scrolling from the button doesn't
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        pointer.current = event.pointerType;
+        buttonRef.current = event.currentTarget;
+        if (event.pointerType === "touch") event.preventDefault();
+      }}
+      onClick={(event) => {
+        onClick?.(event);
+        if (pointer.current === "touch") setOpen(!open);
+        pointer.current = "";
+      }}
+      {...props}
+    />
+  );
 }
 
+// DropdownMenuContent is next to its button, or a sheet from the bottom on a phone
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const phone = usePhone();
+  const { setOpen, buttonRef } = React.useContext(MenuOpenContext);
+  if (phone) {
+    return (
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content
+          data-slot="dropdown-menu-content"
+          data-sheet
+          className={cn(className, menuSheetClass, "px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]")}
+          // Back to the button without a focus ring, which Safari shows after a touch
+          onCloseAutoFocus={(event) => {
+            if (!buttonRef.current) return;
+            event.preventDefault();
+            buttonRef.current.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+          }}
+          {...props}
+        >
+          <SheetHandle onClose={() => setOpen(false)} />
+          {children}
+        </DropdownMenuPrimitive.Content>
+      </DropdownMenuPrimitive.Portal>
+    );
+  }
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -32,7 +106,9 @@ function DropdownMenuContent({
           className
         )}
         {...props}
-      />
+      >
+        {children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }
@@ -57,6 +133,8 @@ function DropdownMenuItem({
       data-variant={variant}
       className={cn(
         "focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:!text-destructive [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        // Easier to tap in a sheet
+        "in-data-sheet:min-h-11 in-data-sheet:px-3",
         className
       )}
       {...props}
@@ -139,7 +217,7 @@ function DropdownMenuSeparator({ className, ...props }: React.ComponentProps<typ
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("bg-border -mx-1 my-1 h-px", className)}
+      className={cn("bg-border -mx-1 my-1 h-px in-data-sheet:-mx-2", className)}
       {...props}
     />
   );

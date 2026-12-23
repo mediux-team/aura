@@ -16,6 +16,8 @@ import {
   useHomeSectionsStore,
 } from "@/lib/stores/page-store-home-sections";
 
+import { usePhone } from "@/hooks/use-media-query";
+
 const SECTION_LABELS: Record<HomeSection, string> = {
   stats: "Numbers",
   new_sets: "New Sets",
@@ -34,6 +36,7 @@ export function HomeCustomize() {
   const resetSections = useHomeSectionsStore((state) => state.resetSections);
   // The order while dragging, saved when it's dropped
   const [dragged, setDragged] = useState<HomeSection[] | null>(null);
+  const phone = usePhone();
   const saved = orderedSections(sectionOrder);
   const order = dragged ?? saved;
   const isDefault = hiddenSections.length === 0 && saved.join() === DEFAULT_SECTION_ORDER.join();
@@ -51,14 +54,14 @@ export function HomeCustomize() {
   };
 
   return (
-    <Popover>
+    <Popover modal={phone}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 cursor-pointer">
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Customize
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-3">
+      <PopoverContent sheet align="end" className="w-[min(24rem,calc(100vw-2rem))] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold">Dashboard sections</p>

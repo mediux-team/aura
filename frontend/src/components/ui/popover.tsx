@@ -2,7 +2,11 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import * as React from "react";
 
+import { SheetHandle, menuSheetClass } from "@/components/ui/sheet-handle";
+
 import { cn } from "@/lib/cn";
+
+import { usePhone } from "@/hooks/use-media-query";
 
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />;
@@ -12,12 +16,33 @@ function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimiti
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
+// PopoverContent is next to its button. With sheet, it opens from the bottom on a phone.
 function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  sheet = false,
+  children,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { sheet?: boolean }) {
+  const phone = usePhone();
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  if (sheet && phone) {
+    return (
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          data-slot="popover-content"
+          data-sheet
+          className={cn(className, menuSheetClass, "px-4 pt-0 pb-[max(1rem,env(safe-area-inset-bottom))]")}
+          {...props}
+        >
+          <SheetHandle onClose={() => closeRef.current?.click()} />
+          <PopoverPrimitive.Close ref={closeRef} className="hidden" />
+          {children}
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    );
+  }
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -29,7 +54,9 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
 }
