@@ -3,6 +3,7 @@
 ### Updated
 
 - Removed the "Remove Overlay label only on poster download" setting. aura now always works that way, and also for season posters and titlecards.
+- The browser tab now shows the page you're on, like "Dune (2021) | aura", so several tabs and your browser history are easier to tell apart. While images download, it also shows how many downloads are left.
 
 ### Fixed
 

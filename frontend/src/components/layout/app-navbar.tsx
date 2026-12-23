@@ -58,6 +58,7 @@ import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-stand
 import { useAppVersion } from "@/hooks/app-version";
 import { useHomePage } from "@/hooks/home-page";
 import { useMediuxNeedsReconnect } from "@/hooks/use-mediux-needs-reconnect";
+import { useTabTitle } from "@/hooks/use-tab-title";
 
 type AppNavbarProps = {
   version?: string;
@@ -187,9 +188,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     setLogoSrc(isWideScreen ? "/aura_word_logo.svg" : "/aura_logo.svg");
   }, [isWideScreen]);
 
-  useEffect(() => {
-    document.title = status?.media_server_name ? `aura | ${status.media_server_name}` : "aura";
-  }, [status?.media_server_name]);
+  useTabTitle(status?.media_server_name);
 
   // On mount, check auth status
   useEffect(() => {

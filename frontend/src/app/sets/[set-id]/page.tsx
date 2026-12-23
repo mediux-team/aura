@@ -14,6 +14,8 @@ import { SetImages } from "@/components/shared/set-images";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 
+import { useTabName } from "@/hooks/use-tab-title";
+
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { BaseSetInfo, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -130,6 +132,7 @@ const SetPageContent = () => {
     (storedIsThisSet
       ? { baseInfo: stored.setBaseInfo, posterSets: stored.posterSets || [], includedItems: stored.includedItems }
       : null);
+  useTabName(shown?.baseInfo.title);
 
   if (!shown) {
     if (error) {
