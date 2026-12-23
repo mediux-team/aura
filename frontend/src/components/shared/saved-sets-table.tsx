@@ -1,5 +1,5 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import { ArrowBigUpDash, Delete, DownloadCloudIcon, Edit, Loader, MoreHorizontal, RefreshCcw } from "lucide-react";
+import { ArrowBigUpDash, CloudDownload, Edit, Loader, MoreHorizontal, RefreshCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMemo, useState } from "react";
@@ -209,7 +209,7 @@ const SavedSetsTableRow: React.FC<{
                     handleRecheckItem(savedSet.media_item.title, savedSet);
                   }}
                 >
-                  <RefreshCcw className="ml-2" />
+                  <RefreshCcw className="ml-2 text-green-400" />
                   Force Autodownload Recheck
                 </DropdownMenuItem>
               )}
@@ -222,15 +222,15 @@ const SavedSetsTableRow: React.FC<{
                 }}
                 className="cursor-pointer"
               >
-                <DownloadCloudIcon className="ml-2" />
+                <CloudDownload className="ml-2" />
                 Redownload
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => upgradeSavedItem(normalizedSavedSet)} className="cursor-pointer">
-                <ArrowBigUpDash className="ml-2" />
+                <ArrowBigUpDash className="ml-2 text-green-400" />
                 Upgrade to Favorite Creators
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setIsDeleteModalOpen(true)} className="text-destructive cursor-pointer">
-                <Delete className="ml-2" />
+                <Trash2 className="ml-2 text-destructive" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>

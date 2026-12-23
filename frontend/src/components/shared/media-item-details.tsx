@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  Eye,
   EyeClosedIcon,
   EyeOffIcon,
   FileIcon,
@@ -18,7 +19,6 @@ import {
   Library,
   RefreshCcw,
   Star,
-  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -638,7 +638,7 @@ export function MediaItemDetails({
                   {/* Rating is only supported for Plex and Silo */}
                   {(serverType === "Plex" || serverType === "Silo") && (
                     <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRatingModalOpen(true)}>
-                      <Star className="mr-2 h-4 w-4" />
+                      <Star className="mr-2 h-4 w-4 text-yellow-500" />
                       Rate {mediaItemType === "movie" ? "Movie" : "Show"}
                     </DropdownMenuItem>
                   )}
@@ -668,7 +668,11 @@ export function MediaItemDetails({
                         void handleWatchClick(!isWatchingLocal);
                       }}
                     >
-                      {isWatchingLocal ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
+                      {isWatchingLocal ? (
+                        <BellOff className="mr-2 h-4 w-4" />
+                      ) : (
+                        <Bell className="mr-2 h-4 w-4 text-sky-400" />
+                      )}
                       {isWatchingLocal ? "Stop Notifying on New Sets" : "Notify on New Sets"}
                     </DropdownMenuItem>
                   )}
@@ -690,7 +694,7 @@ export function MediaItemDetails({
                         void handleStopIgnoringClick();
                       }}
                     >
-                      <Trash2 className="mr-2 h-4 w-4" />
+                      <Eye className="mr-2 h-4 w-4" />
                       Remove Ignore Status
                     </DropdownMenuItem>
                   ) : (

@@ -1,7 +1,7 @@
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
 import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@/services/database/saved-assets";
-import { CloudAlert, CloudOff, Delete, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
+import { CloudAlert, CloudCheck, CloudOff, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -418,11 +418,11 @@ function SavedStandaloneCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem className="cursor-pointer" onClick={() => onAutoDownload(!autoDownload)}>
-              {autoDownload ? <RefreshCwOff className="ml-2" /> : <RefreshCcw className="ml-2" />}
+              {autoDownload ? <CloudOff className="ml-2" /> : <CloudCheck className="ml-2 text-green-400" />}
               {autoDownload ? "Turn Auto Download Off" : "Turn Auto Download On"}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsDeleteOpen(true)} className="text-destructive cursor-pointer">
-              <Delete className="ml-2" />
+              <Trash2 className="ml-2 text-destructive" />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -3,12 +3,12 @@ import {
   AlertTriangle,
   ArrowBigUpDash,
   CloudAlert,
-  Delete,
-  DownloadCloudIcon,
+  CloudDownload,
   Edit,
   MoreHorizontal,
   RefreshCcw,
   RefreshCwOff,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -259,7 +259,7 @@ const SavedSetsCard: React.FC<{
                   handleRecheckItem(normalizedSavedSet.media_item.title, normalizedSavedSet);
                 }}
               >
-                <RefreshCcw className="ml-2" />
+                <RefreshCcw className="ml-2 text-green-400" />
                 Force Autodownload Recheck
               </DropdownMenuItem>
             )}
@@ -272,15 +272,15 @@ const SavedSetsCard: React.FC<{
               }}
               className="cursor-pointer"
             >
-              <DownloadCloudIcon className="ml-2" />
+              <CloudDownload className="ml-2" />
               Redownload
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => upgradeSavedItem(normalizedSavedSet)} className="cursor-pointer">
-              <ArrowBigUpDash className="ml-2" />
+              <ArrowBigUpDash className="ml-2 text-green-400" />
               Upgrade to Favorite Creators
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsDeleteModalOpen(true)} className="text-destructive cursor-pointer">
-              <Delete className="ml-2" />
+              <Trash2 className="ml-2 text-destructive" />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>

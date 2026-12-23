@@ -17,7 +17,6 @@ import {
   CloudCheck,
   CloudDownload,
   CloudOff,
-  Delete,
   Edit,
   FileText,
   Library,
@@ -505,11 +504,15 @@ function SavedCollectionCard({
               className="cursor-pointer"
               onClick={() => void setAutoDownload(collection, !collection.auto_download)}
             >
-              {collection.auto_download ? <RefreshCwOff className="ml-2" /> : <RefreshCcw className="ml-2" />}
+              {collection.auto_download ? (
+                <CloudOff className="ml-2" />
+              ) : (
+                <CloudCheck className="ml-2 text-green-400" />
+              )}
               {collection.auto_download ? "Turn Auto Download Off" : "Turn Auto Download On"}
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("recheck")}>
-              <RefreshCcw className="ml-2" />
+              <RefreshCcw className="ml-2 text-green-400" />
               Force Autodownload Recheck
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("redownload")}>
@@ -517,11 +520,11 @@ function SavedCollectionCard({
               Force Redownload
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("upgrade")}>
-              <ArrowBigUpDash className="ml-2" />
+              <ArrowBigUpDash className="ml-2 text-green-400" />
               Upgrade to Favorite Creators
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsDeleteOpen(true)} className="text-destructive cursor-pointer">
-              <Delete className="ml-2" />
+              <Trash2 className="ml-2 text-destructive" />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>
