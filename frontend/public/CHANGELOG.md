@@ -7,6 +7,7 @@
 ### Fixed
 
 - Kometa's `Overlay` label is now removed from the exact movie, show, season or episode that got a new image. Before, new season posters and titlecards could change back to the old ones after a Kometa run, and downloading only titlecards could remove the label from the show.
+- Posters now keep their rounded corners while they glide between a list and an item's page. Before, the corners turned square on the way.
 
 ## [1.3.0] - 2026-12-23
 

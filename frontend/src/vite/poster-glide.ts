@@ -49,6 +49,17 @@ const findPoster = (attribute: string, key: string, near?: { x: number; y: numbe
     .sort((a, b) => distance(a) - distance(b))[0];
 };
 
+// How round the poster's corners look, from the frame that cuts its image off
+const cornerOf = (poster: HTMLElement) => {
+  for (let frame = artwork(poster)?.parentElement; frame; frame = frame.parentElement) {
+    const { overflow, borderTopLeftRadius } = getComputedStyle(frame);
+    const corner = parseFloat(borderTopLeftRadius);
+    if (overflow !== "visible" && corner) return corner;
+    if (frame === poster) break;
+  }
+  return 0;
+};
+
 // Copies the poster as it is now, or nothing when its image hasn't loaded
 const copyPoster = (poster: HTMLElement) => {
   const image = artwork(poster);
@@ -57,7 +68,7 @@ const copyPoster = (poster: HTMLElement) => {
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   canvas.getContext("2d")?.drawImage(image, 0, 0);
-  return { canvas, from: poster.getBoundingClientRect() };
+  return { canvas, from: poster.getBoundingClientRect(), corner: cornerOf(poster) };
 };
 
 // Hides the new page's poster under the copy. Its own transitions are off, so it changes at once.
@@ -88,7 +99,7 @@ export async function afterGlide<T>(loading: Promise<T>): Promise<T> {
 }
 
 const glide = (
-  { canvas, from }: { canvas: HTMLCanvasElement; from: DOMRect },
+  { canvas, from, corner }: { canvas: HTMLCanvasElement; from: DOMRect; corner: number },
   waitFor: number,
   find: () => HTMLElement | undefined,
   // Where the card was, so the copy can leave before the list has loaded
@@ -101,7 +112,8 @@ const glide = (
   const copy = document.createElement("div");
   copy.setAttribute("aria-hidden", "true");
   copy.style.cssText =
-    "position:fixed;z-index:40;border-radius:12px;overflow:hidden;pointer-events:none;transform-origin:0 0;box-shadow:0 16px 40px rgb(0 0 0 / 0.45)";
+    "position:fixed;z-index:40;overflow:hidden;pointer-events:none;transform-origin:0 0;box-shadow:0 16px 40px rgb(0 0 0 / 0.45)";
+  copy.style.borderRadius = `${corner}px`;
   canvas.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
   copy.append(canvas);
   const place = (left: number, top: number, { width, height }: DOMRect) => {
@@ -119,16 +131,23 @@ const glide = (
   };
 
   let motion: Animation | undefined;
+  let rounding: Animation | undefined;
   // The copy is already at its new place, and starts moved back to where it was
   const moveFrom = (was: DOMRect, to: DOMRect, duration = GLIDE) => {
     motion?.cancel();
+    rounding?.cancel();
+    const scaleX = was.width / to.width;
+    const scaleY = was.height / to.height;
     motion = copy.animate(
       [
-        {
-          transform: `translate(${was.left - to.left}px, ${was.top - to.top}px) scale(${was.width / to.width}, ${was.height / to.height})`,
-        },
+        { transform: `translate(${was.left - to.left}px, ${was.top - to.top}px) scale(${scaleX}, ${scaleY})` },
         { transform: "none" },
       ],
+      { duration, easing: EASE }
+    );
+    // The scale changes the corners too. On its own, so the move stays smooth.
+    rounding = copy.animate(
+      [{ borderRadius: `${corner / scaleX}px / ${corner / scaleY}px` }, { borderRadius: `${corner}px` }],
       { duration, easing: EASE }
     );
   };
@@ -253,7 +272,8 @@ const glide = (
       hide(target);
       const to = target.getBoundingClientRect();
       const was = copy.getBoundingClientRect();
-      copy.style.borderRadius = getComputedStyle(target.firstElementChild ?? target).borderRadius || "8px";
+      corner = cornerOf(target);
+      copy.style.borderRadius = `${corner}px`;
       placeOver(to);
       foundAt = now;
       // Already on its way there, unless the card has moved
