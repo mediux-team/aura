@@ -180,6 +180,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/media/collection", routes_images.GetCollectionItemImage)
 			r.Get("/mediux/item", routes_images.GetMediuxImage)
 			r.Get("/mediux/avatar", routes_images.GetMediuxAvatarImage)
+			r.Get("/mediux/creator-backdrop", routes_images.GetMediuxCreatorBackdropImage)
 			r.Delete("/temp", routes_images.DeleteTempImages)
 		})
 

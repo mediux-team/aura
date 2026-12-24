@@ -16,6 +16,7 @@ import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/component
 import { CreatorLinks } from "@/components/shared/creator-links";
 import { CreatorRelationshipButtons } from "@/components/shared/creator-relationship-buttons";
 import { CustomPagination } from "@/components/shared/custom-pagination";
+import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
@@ -34,6 +35,7 @@ import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 
 import { useImageTheme } from "@/hooks/use-image-theme";
+import { useLoadedImage } from "@/hooks/use-loaded-image";
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 import { usePinned } from "@/hooks/use-pinned";
 import { useRefreshing } from "@/hooks/use-refreshing";
@@ -70,6 +72,10 @@ export default function CreatorPage() {
 
   // The page takes its main colour from the creator's avatar, or keeps its own without one
   useImageTheme(username ? [`/api/images/mediux/avatar?username=${username}`] : []);
+  // Only when the creator has a backdrop on MediUX
+  const backdropURL = useLoadedImage(
+    `/api/images/mediux/creator-backdrop?username=${encodeURIComponent(username)}&size=large`
+  );
 
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
   const {
@@ -230,6 +236,14 @@ export default function CreatorPage() {
 
   return (
     <div className="flex flex-col px-4 pb-20 sm:px-8">
+      {backdropURL && (
+        <>
+          <DimmedBackground backdropURL={backdropURL} />
+          {/* On small screens the name is over the middle of the backdrop, so it's darker */}
+          <div className="pointer-events-none fixed inset-x-0 top-15 -z-10 aspect-video bg-linear-to-b from-background/65 via-background/65 to-transparent lg:hidden" />
+        </>
+      )}
+
       {/* Profile */}
       <div className="flex items-center gap-4 pt-6 pb-5 sm:gap-5 sm:pt-10 sm:pb-8">
         {/* Only when the creator has an avatar */}

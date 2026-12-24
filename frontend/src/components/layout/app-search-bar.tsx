@@ -29,6 +29,7 @@ import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
+import { CreatorBackdrop } from "@/components/shared/creator-backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -822,6 +823,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                               href={`/creator/${creator.username}`}
                               onHover={setFocusedIndex}
                               onOpen={() => openRow({ kind: "creator", creator })}
+                              backdrop={<CreatorBackdrop username={creator.username} />}
                               leading={<CreatorAvatar creator={creator} />}
                               title={<Highlight text={creator.username} query={highlightQuery} />}
                               subtitle={`${creator.total_sets ?? 0} ${creator.total_sets === 1 ? "set" : "sets"}`}
@@ -998,6 +1000,7 @@ interface ResultRowLinkProps {
   href: string;
   onHover: (index: number) => void;
   onOpen: () => void;
+  backdrop?: React.ReactNode; // Behind the row
   leading: React.ReactNode;
   title: React.ReactNode;
   subtitle: string;
@@ -1010,6 +1013,7 @@ const ResultRowLink: React.FC<ResultRowLinkProps> = ({
   href,
   onHover,
   onOpen,
+  backdrop,
   leading,
   title,
   subtitle,
@@ -1027,10 +1031,11 @@ const ResultRowLink: React.FC<ResultRowLinkProps> = ({
       onOpen();
     }}
     className={cn(
-      "group/row flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors",
+      "group/row relative isolate flex items-center gap-3 overflow-hidden rounded-xl px-2 py-1.5 transition-colors",
       active ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "hover:bg-muted/60"
     )}
   >
+    {backdrop}
     {leading}
     <div className="min-w-0 flex-1">
       <div className="truncate text-sm font-medium">{title}</div>
@@ -1073,7 +1078,9 @@ const ResultPoster: React.FC<{ src: string; Icon: LucideIcon }> = ({ src, Icon }
 };
 
 // recentRowContent is what a recent item shows, like its search result
-const recentRowContent = (recent: RecentItem): Pick<ResultRowLinkProps, "href" | "leading" | "title" | "subtitle"> => {
+const recentRowContent = (
+  recent: RecentItem
+): Pick<ResultRowLinkProps, "href" | "backdrop" | "leading" | "title" | "subtitle"> => {
   if (recent.kind === "media") {
     const { item } = recent;
     return {
@@ -1096,6 +1103,7 @@ const recentRowContent = (recent: RecentItem): Pick<ResultRowLinkProps, "href" |
   }
   return {
     href: `/creator/${recent.username}`,
+    backdrop: <CreatorBackdrop username={recent.username} />,
     leading: <CreatorAvatar creator={{ username: recent.username }} />,
     title: recent.username,
     subtitle: "MediUX Creator",

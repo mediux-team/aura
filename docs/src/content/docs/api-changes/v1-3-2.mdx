@@ -1,0 +1,29 @@
+---
+title: API Changes in v1.3.2
+description: What changed in the aura API between v1.3.1 and v1.3.2, for apps and scripts that use it.
+sidebar:
+  label: v1.3.2
+---
+
+These are the changes since v1.3.1. One endpoint was added, and nothing you already use changed.
+
+## Creator Backdrops
+
+```http
+GET /api/images/mediux/creator-backdrop?username=CmdrRiker&size=large
+```
+
+Returns the backdrop from a creator's MediUX profile, as an image.
+
+| Query      | Required | Value                                                                                 |
+| ---------- | -------- | ------------------------------------------------------------------------------------- |
+| `username` | Yes      | The creator's MediUX username                                                         |
+| `size`     | No       | `small` is 300 pixels wide, `large` is up to 1920 pixels wide. The default is `small` |
+
+| Status | Meaning                                                                                  |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `200`  | The image. Its type is in the `Content-Type` header, usually `image/avif`                |
+| `404`  | The creator has no backdrop, or isn't on MediUX. Many creators have none, so expect this |
+| `500`  | `username` is missing, `size` isn't one of the two values, or MediUX couldn't be reached |
+
+aura keeps the image for a day, and the `Cache-Control` header tells your app to do the same. Creators put the main part of their picture near the top, so crop from there when you show it in a thin row.

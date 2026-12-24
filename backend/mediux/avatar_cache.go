@@ -8,17 +8,17 @@ import (
 	"time"
 )
 
-// AvatarCacheDuration is how long a creator's avatar is kept, here and in the browser
-const AvatarCacheDuration = 24 * time.Hour
+// ProfileImageCacheDuration is how long a creator's avatar and backdrop are kept, here and in the browser
+const ProfileImageCacheDuration = 24 * time.Hour
 
-type cachedAvatar struct {
+type cachedProfileImage struct {
 	imageData []byte
 	imageType string
 	fetchedAt time.Time
 }
 
-// avatarFetch is a request to MediUX for an avatar, shared by everyone asking for it at the same time
-type avatarFetch struct {
+// profileImageFetch is a request to MediUX for a profile image, shared by everyone asking for it at the same time
+type profileImageFetch struct {
 	done      chan struct{}
 	imageData []byte
 	imageType string
@@ -26,58 +26,73 @@ type avatarFetch struct {
 }
 
 // Set in tests
-var fetchAvatar = GetAvatarImage
+var fetchProfileImage = getProfileImage
 
 var (
-	avatarCacheMu  sync.Mutex
-	avatarCache    = map[string]cachedAvatar{}
-	avatarFetching = map[string]*avatarFetch{}
+	profileImageCacheMu  sync.Mutex
+	profileImageCache    = map[string]cachedProfileImage{} // Key: size/ID
+	profileImageFetching = map[string]*profileImageFetch{}
 )
 
-// GetCachedAvatarImage gets a creator's avatar from memory, or from MediUX when it isn't there or is a day old.
-// A page shows the same creator many times, so only one request goes to MediUX for them.
+// GetCachedAvatarImage gets the 300 pixel copy of a creator's avatar, aura shows avatars small
 func GetCachedAvatarImage(ctx context.Context, avatarID string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
-	avatarCacheMu.Lock()
-	if cached, found := avatarCache[avatarID]; found && time.Since(cached.fetchedAt) < AvatarCacheDuration {
-		avatarCacheMu.Unlock()
+	return getCachedProfileImage(ctx, "w300", avatarID)
+}
+
+// GetCachedCreatorBackdropImage gets a creator's backdrop, the 300 pixel copy unless large
+func GetCachedCreatorBackdropImage(ctx context.Context, backdropID string, large bool) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+	size := "w300"
+	if large {
+		size = "w1920"
+	}
+	return getCachedProfileImage(ctx, size, backdropID)
+}
+
+// getCachedProfileImage gets a profile image from memory, or from MediUX when it isn't there or is a day old.
+// A page shows the same creator many times, so only one request goes to MediUX for them.
+func getCachedProfileImage(ctx context.Context, size, imageID string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+	key := size + "/" + imageID
+	profileImageCacheMu.Lock()
+	if cached, found := profileImageCache[key]; found && time.Since(cached.fetchedAt) < ProfileImageCacheDuration {
+		profileImageCacheMu.Unlock()
 		return cached.imageData, cached.imageType, logging.LogErrorInfo{}
 	}
-	if fetch, found := avatarFetching[avatarID]; found {
-		avatarCacheMu.Unlock()
+	if fetch, found := profileImageFetching[key]; found {
+		profileImageCacheMu.Unlock()
 		select {
 		case <-fetch.done:
 			return fetch.imageData, fetch.imageType, fetch.Err
 		case <-ctx.Done():
-			return nil, "", logging.LogErrorInfo{Message: "The request was cancelled while waiting for the avatar"}
+			return nil, "", logging.LogErrorInfo{Message: "The request was cancelled while waiting for the image"}
 		}
 	}
-	fetch := &avatarFetch{done: make(chan struct{})}
-	avatarFetching[avatarID] = fetch
-	avatarCacheMu.Unlock()
+	fetch := &profileImageFetch{done: make(chan struct{})}
+	profileImageFetching[key] = fetch
+	profileImageCacheMu.Unlock()
 
 	// Not cancelled with this request, since others may be waiting for it
-	fetch.imageData, fetch.imageType, fetch.Err = fetchAvatar(context.WithoutCancel(ctx), avatarID)
+	fetch.imageData, fetch.imageType, fetch.Err = fetchProfileImage(context.WithoutCancel(ctx), size, imageID)
 
-	avatarCacheMu.Lock()
-	delete(avatarFetching, avatarID)
-	// Only avatars that loaded are kept, so a failed one is tried again next time
+	profileImageCacheMu.Lock()
+	delete(profileImageFetching, key)
+	// Only images that loaded are kept, so a failed one is tried again next time
 	if fetch.Err.Message == "" && len(fetch.imageData) > 0 {
-		avatarCache[avatarID] = cachedAvatar{imageData: fetch.imageData, imageType: fetch.imageType, fetchedAt: time.Now()}
+		profileImageCache[key] = cachedProfileImage{imageData: fetch.imageData, imageType: fetch.imageType, fetchedAt: time.Now()}
 	}
-	// Drop the avatars that are a day old
-	for id, cached := range avatarCache {
-		if time.Since(cached.fetchedAt) >= AvatarCacheDuration {
-			delete(avatarCache, id)
+	// Drop the images that are a day old
+	for id, cached := range profileImageCache {
+		if time.Since(cached.fetchedAt) >= ProfileImageCacheDuration {
+			delete(profileImageCache, id)
 		}
 	}
-	avatarCacheMu.Unlock()
+	profileImageCacheMu.Unlock()
 	close(fetch.done)
 
 	return fetch.imageData, fetch.imageType, fetch.Err
 }
 
-// AvatarGone is whether MediUX no longer has the avatar, as the creator changed or removed it
-func AvatarGone(Err logging.LogErrorInfo) bool {
+// ProfileImageGone is whether MediUX no longer has the avatar or backdrop, as the creator changed or removed it
+func ProfileImageGone(Err logging.LogErrorInfo) bool {
 	status, _ := Err.Detail["status_code"].(int)
 	return status == http.StatusNotFound || status == http.StatusGone
 }

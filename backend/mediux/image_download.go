@@ -200,16 +200,16 @@ func cacheImage(folderPath, fileName string, imageData []byte, itemLabel string)
 	logAction.Complete()
 }
 
-func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Getting Avatar Image for Avatar ID '%s'", avatarID), logging.LevelDebug)
+// getProfileImage gets an avatar or backdrop from a creator's profile, size is one of MediUX's like w300
+func getProfileImage(ctx context.Context, size, imageID string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Getting Profile Image '%s'", imageID), logging.LevelDebug)
 	defer logAction.Complete()
 
 	imageData = nil
 	imageType = ""
 	Err = logging.LogErrorInfo{}
 
-	// The avatar's 300 pixel copy, aura shows avatars small
-	URL := fillImageTemplate(imageTemplatesFor().Size, "users", "w300", url.PathEscape(avatarID), "")
+	URL := fillImageTemplate(imageTemplatesFor().Size, "users", size, url.PathEscape(imageID), "")
 
 	// Make the HTTP Request to MediUX
 	resp, respBody, Err := makeRequest(ctx, URL, "GET", nil, false)
@@ -221,8 +221,8 @@ func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, ima
 
 	// Check if response has image content
 	if len(respBody) == 0 {
-		logAction.SetError("MediUX returned an empty avatar image response",
-			"Ensure the avatar ID is correct and the image exists on the MediUX server.",
+		logAction.SetError("MediUX returned an empty profile image response",
+			"Ensure the image ID is correct and the image exists on the MediUX server.",
 			map[string]any{
 				"URL": URL,
 			})
@@ -232,7 +232,7 @@ func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, ima
 	// Get the Content-Type from response headers
 	respContentType := resp.Header.Get("Content-Type")
 	if respContentType == "" {
-		logAction.SetError("MediUX avatar response missing Content-Type header",
+		logAction.SetError("MediUX profile image response missing Content-Type header",
 			"Ensure MediUX is returning valid image data.",
 			map[string]any{
 				"URL": URL,

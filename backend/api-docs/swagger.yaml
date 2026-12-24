@@ -7183,6 +7183,41 @@ paths:
       summary: Get Mediux Avatar Image
       tags:
       - Images
+  /api/images/mediux/creator-backdrop:
+    get:
+      description: Get the backdrop a creator has on their MediUX profile. Many creators
+        have none.
+      parameters:
+      - description: Username of the creator to fetch the backdrop for
+        in: query
+        name: username
+        required: true
+        type: string
+      - description: small is 300 pixels wide, large is up to 1920. Default is small.
+        enum:
+        - small
+        - large
+        in: query
+        name: size
+        type: string
+      produces:
+      - image/avif
+      responses:
+        "200":
+          description: Backdrop image data
+          schema:
+            type: string
+        "404":
+          description: The creator has no backdrop or isn't on MediUX
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      summary: Get Mediux Creator Backdrop Image
+      tags:
+      - Images
   /api/images/mediux/item:
     get:
       description: Get an image from Mediux by asset ID, modified date and quality

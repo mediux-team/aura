@@ -4249,6 +4249,57 @@
                 }
             }
         },
+        "/api/images/mediux/creator-backdrop": {
+            "get": {
+                "description": "Get the backdrop a creator has on their MediUX profile. Many creators have none.",
+                "produces": [
+                    "image/avif"
+                ],
+                "tags": [
+                    "Images"
+                ],
+                "summary": "Get Mediux Creator Backdrop Image",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Username of the creator to fetch the backdrop for",
+                        "name": "username",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "small",
+                            "large"
+                        ],
+                        "type": "string",
+                        "description": "small is 300 pixels wide, large is up to 1920. Default is small.",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Backdrop image data",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "The creator has no backdrop or isn't on MediUX",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/images/mediux/item": {
             "get": {
                 "description": "Get an image from Mediux by asset ID, modified date and quality",

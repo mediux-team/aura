@@ -341,6 +341,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Mediux Avatar Image",
 		Section: "IMAGES",
 	},
+	"GET:/api/images/mediux/creator-backdrop": {
+		Label:   "Get Mediux Creator Backdrop Image",
+		Section: "IMAGES",
+	},
 	"DELETE:/api/images/temp": {
 		Label:   "Delete Temp Images",
 		Section: "IMAGES",

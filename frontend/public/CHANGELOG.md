@@ -1,5 +1,9 @@
 ## [1.3.2] - 2026-12-23
 
+### Added
+
+- Creators' backdrops from MediUX now show on their creator page, in the search bar, and in the Favorite Creators list and suggestions in Settings.
+
 ### Updated
 
 - Opening a set from the Dashboard or New Sets now sends a light around it twice, so it's easier to spot among the other sets.

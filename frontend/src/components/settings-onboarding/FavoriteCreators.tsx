@@ -14,6 +14,7 @@ import { Link } from "react-router";
 
 import { HelpTip, PreferenceCard, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
+import { CreatorBackdrop } from "@/components/shared/creator-backdrop";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ChoiceChips } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
@@ -269,8 +270,9 @@ export function FavoriteCreatorsCard() {
                       {savedSetSuggestions.map((creator) => (
                         <li
                           key={creator.username}
-                          className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-inset ring-border/60 transition-colors hover:bg-muted/40"
+                          className="relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-lg px-3 py-2 ring-1 ring-inset ring-border/60 transition-colors hover:bg-muted/40"
                         >
+                          <CreatorBackdrop username={creator.username} />
                           <CreatorAvatar username={creator.username} className="h-9 w-9 shrink-0" />
                           <div className="min-w-0 flex-1">
                             <Link
@@ -374,9 +376,10 @@ export function CreatorSearchInput({
             <button
               key={creator.id || creator.username}
               type="button"
-              className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+              className="relative isolate flex w-full cursor-pointer items-center gap-2 overflow-hidden px-3 py-2 text-left text-sm hover:bg-muted"
               onClick={() => add(creator.username)}
             >
+              <CreatorBackdrop username={creator.username} />
               <CreatorAvatar username={creator.username} className="h-6 w-6" />
               <span className="truncate">{creator.username}</span>
               {creator.follow && (
@@ -458,8 +461,9 @@ function RankedCreator({
       dragListener={false}
       dragControls={dragControls}
       whileDrag={{ scale: 1.02, zIndex: 10 }}
-      className="relative flex items-center gap-2 bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg sm:gap-3 sm:px-3"
+      className="relative isolate flex items-center gap-2 overflow-hidden bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg sm:gap-3 sm:px-3"
     >
+      <CreatorBackdrop username={username} />
       <button
         type="button"
         className="-mx-1 flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"

@@ -121,7 +121,7 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 		}
 		if id == "" {
 			// The creator has no avatar or isn't on MediUX, so the browser doesn't ask again for a day
-			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+			keepProfileImage(w)
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -130,13 +130,13 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 
 	imageData, imageType, Err := mediux.GetCachedAvatarImage(ctx, avatarID)
 	// MediUX no longer has the avatar after the creator changes it, so their profile has the new one
-	if mediux.AvatarGone(Err) && username != "" {
+	if mediux.ProfileImageGone(Err) && username != "" {
 		newID, rereadErr := mediux.RereadCreatorAvatarID(ctx, username)
 		switch {
 		case rereadErr.Message != "":
 		case newID == "":
 			// The creator removed their avatar
-			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+			keepProfileImage(w)
 			w.WriteHeader(http.StatusNotFound)
 			return
 		case newID != avatarID:
@@ -144,7 +144,7 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 			imageData, imageType, Err = mediux.GetCachedAvatarImage(ctx, newID)
 		}
 	}
-	if mediux.AvatarGone(Err) {
+	if mediux.ProfileImageGone(Err) {
 		// No new avatar was found, so it's asked for again next time
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -162,10 +162,87 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", imageType)
-	// The browser keeps it for a day too, so pages show it without asking again
-	w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+	keepProfileImage(w)
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)
+}
+
+// GetMediuxCreatorBackdropImage godoc
+// @Summary      Get Mediux Creator Backdrop Image
+// @Description  Get the backdrop a creator has on their MediUX profile. Many creators have none.
+// @Tags         Images
+// @Produce      image/avif
+// @Param        username    query     string  true   "Username of the creator to fetch the backdrop for"
+// @Param        size        query     string  false  "small is 300 pixels wide, large is up to 1920. Default is small."  Enums(small, large)
+// @Success      200  {string}  string "Backdrop image data"
+// @Failure      404  {string}  string "The creator has no backdrop or isn't on MediUX"
+// @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
+// @Router       /api/images/mediux/creator-backdrop [get]
+func GetMediuxCreatorBackdropImage(w http.ResponseWriter, r *http.Request) {
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	logAction := ld.AddAction("Get Mediux Creator Backdrop Image", logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+
+	username := r.URL.Query().Get("username")
+	size := r.URL.Query().Get("size")
+	if username == "" || (size != "" && size != "small" && size != "large") {
+		logAction.SetError("Invalid parameters", "username must be provided, and size must be small or large",
+			map[string]any{
+				"username": username,
+				"size":     size,
+			})
+		httpx.SendResponse(w, ld, nil)
+		return
+	}
+
+	backdropID, Err := mediux.CreatorBackdropID(ctx, username)
+	if Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		httpx.SendResponse(w, ld, nil)
+		return
+	}
+
+	var imageData []byte
+	var imageType string
+	if backdropID != "" {
+		imageData, imageType, Err = mediux.GetCachedCreatorBackdropImage(ctx, backdropID, size == "large")
+		// MediUX no longer has the backdrop after the creator changes it, so their profile has the new one
+		if mediux.ProfileImageGone(Err) {
+			newID, rereadErr := mediux.RereadCreatorBackdropID(ctx, username)
+			if rereadErr.Message == "" && newID != backdropID {
+				backdropID = newID
+				if newID != "" {
+					imageData, imageType, Err = mediux.GetCachedCreatorBackdropImage(ctx, newID, size == "large")
+				}
+			}
+		}
+	}
+
+	switch {
+	case backdropID == "":
+		// The creator has no backdrop or isn't on MediUX, so the browser doesn't ask again for a day
+		keepProfileImage(w)
+		w.WriteHeader(http.StatusNotFound)
+		return
+	case mediux.ProfileImageGone(Err):
+		// No new backdrop was found, so it's asked for again next time
+		w.WriteHeader(http.StatusNotFound)
+		return
+	case Err.Message != "":
+		logAction.SetErrorFromInfo(Err)
+		httpx.SendResponse(w, ld, nil)
+		return
+	}
+
+	w.Header().Set("Content-Type", imageType)
+	keepProfileImage(w)
+	w.WriteHeader(http.StatusOK)
+	w.Write(imageData)
+}
+
+// keepProfileImage has the browser keep a creator's avatar or backdrop for a day too, so pages show it without asking again
+func keepProfileImage(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.ProfileImageCacheDuration.Seconds())))
 }
 
 // queryInt is a query value as a number, nil when it isn't one
