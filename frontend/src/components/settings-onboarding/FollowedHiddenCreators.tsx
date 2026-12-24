@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { CreatorSearchInput } from "@/components/settings-onboarding/FavoriteCreators";
 import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
+import { CreatorBackdrop } from "@/components/shared/creator-backdrop";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
 
@@ -121,8 +122,9 @@ function CreatorList({
       {sorted.map((creator) => (
         <li
           key={creator.id || creator.username}
-          className="flex items-center rounded-md text-sm ring-1 ring-border/60 ring-inset"
+          className="relative isolate flex items-center overflow-hidden rounded-md text-sm ring-1 ring-border/60 ring-inset"
         >
+          <CreatorBackdrop username={creator.username} className="w-4/5" />
           <Link
             to={`/creator/${creator.username}`}
             className="flex items-center gap-2 rounded-l-md py-1 pr-1.5 pl-1 hover:text-primary"

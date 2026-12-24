@@ -588,8 +588,8 @@ function SettingsPageContent() {
       case "creators":
         return (
           <div className="space-y-5">
-            <FavoriteCreatorsCard />
             <FollowedHiddenCreatorsCard />
+            <FavoriteCreatorsCard />
           </div>
         );
       case "advanced":

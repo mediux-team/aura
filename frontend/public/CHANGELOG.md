@@ -1,5 +1,9 @@
 ## [1.4.0] - 2026-12-XX
 
+### Added
+
+- Creators' backdrops from MediUX now also show in Followed and Hidden Creators in Settings.
+
 ### Updated
 
 - Media Servers in Settings is much shorter. Each media server is now a card with its logo, name, connection status, URL and libraries, and Edit opens the rest of its settings.
