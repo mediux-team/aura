@@ -246,7 +246,7 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "notifications",
-    label: "Notification Footer",
+    label: "Footer",
     description: "The line at the bottom of every notification",
     keywords: ["footer", "date", "time", "version", "library"],
     configPath: "footer",
@@ -294,7 +294,7 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     keywords: ["backup", "database", "restore", "copy"],
   },
 
-  // User Preferences
+  // User Preferences and Creators
   {
     sectionId: "user-preferences",
     label: "Home Page",
@@ -433,28 +433,28 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     configPath: "rotate_search_hints",
   },
   {
-    sectionId: "user-preferences",
+    sectionId: "creators",
     label: "Automatically Download Images for New Items",
     description: "Automatically download images for new items",
     keywords: ["download", "new items", "auto download"],
     configPath: "auto_download_new_items",
   },
   {
-    sectionId: "user-preferences",
+    sectionId: "creators",
     label: "Automatically Upgrade Sets",
     description: "Automatically upgrade sets to a better version when available",
     keywords: ["upgrade", "better version", "auto upgrade"],
     configPath: "auto_upgrade_sets",
   },
   {
-    sectionId: "user-preferences",
+    sectionId: "creators",
     label: "Add Download Defaults When Upgrading",
     description: "Upgrades add the Download Defaults an item has no saved set for",
     keywords: ["upgrade", "download defaults", "own artwork", "missing types"],
     configPath: "upgrade_adds_download_defaults",
   },
   {
-    sectionId: "user-preferences",
+    sectionId: "creators",
     label: "Your Favorite Creators",
     description: "List of your favorite MediUX creators, and a different order for each image type",
     keywords: [
@@ -472,7 +472,7 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     configPath: "favorite_creators",
   },
   {
-    sectionId: "user-preferences",
+    sectionId: "creators",
     label: "Followed and Hidden Creators",
     description: "Follow or hide MediUX creators",
     keywords: ["follow", "unfollow", "hide", "hidden", "unhide", "block", "creators", "mediux"],
@@ -568,5 +568,9 @@ export const configSectionLabel = (configSection: string): string =>
 // configSettingLabel returns the name of a setting
 export const configSettingLabel = (configSection: string, configPath: string): string | undefined => {
   const section = CONFIG_SECTION_NAMES[configSection];
-  return section ? settingLabel(section.sectionId, configPath) : undefined;
+  if (!section) return undefined;
+  const label = settingLabel(section.sectionId, configPath);
+  // The Creators page also saves to the User Preferences
+  if (!label && configSection === "user_preferences") return settingLabel(CONFIG_SECTIONS.creators.id, configPath);
+  return label;
 };

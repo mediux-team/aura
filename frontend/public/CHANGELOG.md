@@ -1,3 +1,13 @@
+## [1.4.0] - 2026-12-XX
+
+### Updated
+
+- Media Servers in Settings is much shorter. Each media server is now a card with its logo, name, connection status, URL and libraries, and Edit opens the rest of its settings.
+- Sonarr & Radarr and the notification providers in Settings are now short cards too, with an Edit button for the rest.
+- Favorite, followed and hidden creators moved from User Preferences to their own Creators page in Settings. The suggestions from your saved sets show the top 6, with a button to show them all.
+- File Names on the Images page in Settings is now closed until you click Edit, and says if you've customized any.
+- Each notification can now be turned on or off from the list in Settings, without opening it.
+
 ## [1.3.2] - 2026-12-23
 
 ### Added

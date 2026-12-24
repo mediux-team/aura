@@ -4,13 +4,14 @@ import { GetLibrarySectionOptions } from "@/services/mediaserver/get-library-sec
 import type { PlexServersResponse } from "@/services/mediaserver/plex";
 import { CheckAuthStatusWithPlex, GetPlexPinAndID } from "@/services/mediaserver/plex";
 import { ValidateMediaServerInfo } from "@/services/validation/mediaserver";
-import { RefreshCcw, Server, X } from "lucide-react";
+import { ExternalLink, RefreshCcw, Server, X } from "lucide-react";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ConfigConnectionStatus } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import {
   ConnectionStatus,
+  EditToggle,
   PreferenceBlock,
   PreferenceCard,
   PreferenceRow,
@@ -43,7 +44,9 @@ interface ConfigSectionMediaServerProps {
   configAlreadyLoaded: boolean;
   title?: string; // Card title
   description?: React.ReactNode; // Shown under the title
-  badge?: string; // Badge shown next to the title
+  collapsible?: boolean; // Only show the name and libraries until Edit is clicked
+  keepOpenReason?: string; // Why the settings can't be closed right now
+  badge?: string; // Badge shown next to the title while the settings are closed
   headerActions?: React.ReactNode; // Buttons next to Test Connection
   highlighted?: boolean; // Show the border as changed
   className?: string;
@@ -100,6 +103,8 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
   configAlreadyLoaded,
   title = "Media Server",
   description,
+  collapsible = false,
+  keepOpenReason,
   badge,
   headerActions,
   highlighted = false,
@@ -112,6 +117,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
   errorsUpdate,
 }) => {
   const prevErrorsRef = useRef<string>("");
+  const [open, setOpen] = useState(!collapsible || !!keepOpenReason);
 
   // Normalize libraries to array (avoid null errors)
   const libraries: AppConfigMediaServerLibrary[] = React.useMemo(
@@ -413,19 +419,51 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
 
   const exampleHost = value.type ? value.type.toLowerCase() : "server";
   const examplePort = DEFAULT_PORTS[value.type] ?? "8096";
+  const firstError = Object.values(displayErrors).find(Boolean);
+  const externalURL = errors.external_url ? "" : (value.external_url?.trim() ?? "");
+
+  // Shown under the title while the settings are closed
+  const summary = (
+    <>
+      {externalURL ? (
+        <a
+          href={externalURL}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Open ${externalURL}`}
+          className="inline-flex max-w-full items-center gap-1 hover:text-foreground hover:underline"
+        >
+          <span className="truncate">{value.url || externalURL}</span>
+          <ExternalLink className="h-3 w-3 shrink-0" />
+        </a>
+      ) : (
+        value.url && <span className="block truncate">{value.url}</span>
+      )}
+      {libraries.length > 0 && (
+        <span className="mt-1.5 flex flex-wrap gap-1.5">
+          {libraries.map((lib, i) => (
+            <Badge key={i} variant="secondary" className="max-w-full">
+              <span className="truncate">{lib.title}</span>
+            </Badge>
+          ))}
+        </span>
+      )}
+      {firstError && <span className="mt-1.5 block text-red-500">{firstError}</span>}
+    </>
+  );
 
   return (
     <PreferenceCard
       icon={Server}
       logo={SERVER_TYPE_ICONS[value.type]}
       title={title}
-      description={description}
-      invalid={Object.values(displayErrors).some(Boolean)}
+      description={open ? description : summary}
+      invalid={!!firstError}
       highlighted={highlighted}
       className={className}
       status={
         <>
-          {badge && (
+          {!open && badge && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
               {badge}
             </Badge>
@@ -435,8 +473,8 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       }
       action={
         <>
-          {headerActions}
-          {!(editing && !showActions) && (
+          {open && headerActions}
+          {open && !(editing && !showActions) && (
             <Button
               variant="outline"
               size="sm"
@@ -447,330 +485,337 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
               {testingToken ? "Testing..." : "Test Connection"}
             </Button>
           )}
+          {collapsible && (
+            <EditToggle key="toggle" name={title} open={open} onOpenChange={setOpen} keepOpenReason={keepOpenReason} />
+          )}
         </>
       }
     >
-      {/* Type */}
-      <PreferenceRow
-        label="Type"
-        htmlFor="media-server-type-trigger"
-        dirty={dirtyFields.type}
-        error={errors.type}
-        stackOnPhones
-      >
-        <Select
-          disabled={!editing}
-          value={value.type}
-          onValueChange={(v) => {
-            value.url = "";
-            value.api_token = "";
-            value.user_id = "";
-            value.libraries = [];
-            setPlexID("");
-            setPlexPIN("");
-            setPlexConnectionsAvailable([]);
-            setSignInWithPlex(false);
-            onChange("type", v);
-            if (v === "Plex") {
-              handleGetPlexPinAndID();
-            }
-          }}
-        >
-          <SelectTrigger
-            id="media-server-type-trigger"
-            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.type && "border-amber-500")}
+      {open && (
+        <>
+          {/* Type */}
+          <PreferenceRow
+            label="Type"
+            htmlFor="media-server-type-trigger"
+            dirty={dirtyFields.type}
+            error={errors.type}
+            stackOnPhones
           >
-            <SelectValue placeholder="Select type..." />
-          </SelectTrigger>
-          <SelectContent>
-            {SERVER_TYPES.map((t) => (
-              <SelectItem className="cursor-pointer" key={t} value={t}>
-                <span className="flex items-center gap-2">
-                  <img src={SERVER_TYPE_ICONS[t]} alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
-                  {t}
-                </span>
-              </SelectItem>
-            ))}
-            <SelectScrollUpButton />
-            <SelectScrollDownButton />
-          </SelectContent>
-        </Select>
-      </PreferenceRow>
-
-      {/* Name */}
-      {showName && (
-        <PreferenceRow
-          label="Name"
-          help="The name of the media server. It can be anything you want, and is only used for display."
-          htmlFor={`media-server-name-${value.id ?? "new"}`}
-          dirty={dirtyFields.name}
-          stackOnPhones
-        >
-          <Input
-            id={`media-server-name-${value.id ?? "new"}`}
-            disabled={!editing}
-            placeholder={value.type || "Media Server"}
-            value={value.name ?? ""}
-            onChange={(e) => onChange("name", e.target.value)}
-            className={cn("w-full sm:w-64", dirtyFields.name && "border-amber-500")}
-          />
-        </PreferenceRow>
-      )}
-
-      {/* If the Type is Plex, then show a Sign in with Plex button here */}
-      {editing && value.type === "Plex" && plexPIN && plexID && plexConnectionsAvailable.length === 0 && (
-        <PreferenceBlock className="flex flex-col items-center gap-2 py-4">
-          <Button
-            type="button"
-            disabled={!editing}
-            onClick={handleOpenPlexOAuthWindow}
-            className="cursor-pointer bg-[#e5a00d] font-semibold text-black hover:bg-[#e5a00d]/90"
-          >
-            <img src="/plex-logo.svg" alt="" aria-hidden="true" className="h-5 w-5" />
-            Sign in with Plex
-          </Button>
-          {!signInWithPlex && (
-            <span className="text-center text-xs text-muted-foreground">or enter the URL and token below</span>
-          )}
-        </PreferenceBlock>
-      )}
-
-      {/* URL */}
-      {signInWithPlex && value.type === "Plex" && plexConnectionsAvailable.length > 0 ? (
-        <PreferenceRow
-          label="Server Connection"
-          htmlFor="media-server-connection-trigger"
-          dirty={dirtyFields.url}
-          error={errors.url}
-          stacked
-        >
-          <Select
-            disabled={!editing}
-            value={value.url}
-            onValueChange={(v) => {
-              onChange("url", v);
-            }}
-          >
-            <SelectTrigger
-              id="media-server-connection-trigger"
-              className={cn("w-full cursor-pointer", dirtyFields.url && "border-amber-500")}
-            >
-              <SelectValue placeholder={displayValue} />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectScrollUpButton />
-              {plexConnectionsAvailable.flatMap((server, serverIndex) =>
-                (server.connections || []).map((c, connIndex) => {
-                  const showPort = c.port && c.port !== 443;
-                  const label = !showPort ? c.uri.replace(/:\d+$/, "") : c.uri;
-
-                  return (
-                    <SelectItem
-                      className="cursor-pointer"
-                      key={`${serverIndex}-${connIndex}-${label}`}
-                      value={!showPort ? c.uri.replace(/:\d+$/, "") : c.uri}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="block text-xs ">{label}</span>{" "}
-                        {c.local && (
-                          <span className="ml-1 px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-semibold">
-                            Local
-                          </span>
-                        )}
-                        {c.relay && (
-                          <span className="ml-1 px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700 text-[10px] font-semibold">
-                            Relay
-                          </span>
-                        )}
-                      </div>
-                    </SelectItem>
-                  );
-                })
-              )}
-              <SelectScrollDownButton />
-            </SelectContent>
-          </Select>
-        </PreferenceRow>
-      ) : (
-        <PreferenceRow
-          label="URL"
-          help={
-            <>
-              Like https://{exampleHost}.example.com or http://192.168.1.10:{examplePort}. It needs http:// or https://,
-              and an IP address needs a port.
-              {value.type === "Silo" && " Use the main Silo server URL, not the Jellyfin compatibility URL."}
-            </>
-          }
-          htmlFor={`media-server-url-${value.id ?? "new"}`}
-          dirty={dirtyFields.url}
-          error={errors.url}
-          stacked
-        >
-          <Input
-            id={`media-server-url-${value.id ?? "new"}`}
-            disabled={!editing}
-            placeholder="https://server.example.com"
-            value={value.url}
-            onChange={(e) => onChange("url", e.target.value)}
-            onBlur={checkURLNow}
-            className={cn("w-full", dirtyFields.url && "border-amber-500")}
-          />
-        </PreferenceRow>
-      )}
-
-      {/* External URL */}
-      <PreferenceRow
-        label="External URL"
-        help={
-          <>
-            Optional. Where your browser opens {value.type || "the media server"}, when the URL above only works inside
-            aura's network, like a Docker network. Links to items use it
-            {value.type === "Plex" ? ", and without it they open on app.plex.tv" : ""}.
-          </>
-        }
-        htmlFor={`media-server-external-url-${value.id ?? "new"}`}
-        dirty={dirtyFields.external_url}
-        error={errors.external_url}
-        stacked
-      >
-        <Input
-          id={`media-server-external-url-${value.id ?? "new"}`}
-          disabled={!editing}
-          placeholder="https://server.example.com"
-          value={value.external_url ?? ""}
-          onChange={(e) => onChange("external_url", e.target.value)}
-          className={cn("w-full", dirtyFields.external_url && "border-amber-500")}
-        />
-      </PreferenceRow>
-
-      {/* Token */}
-      <PreferenceRow
-        label="Token"
-        help={
-          value.type === "Silo"
-            ? "An API key from an admin account. Setting its rate tier to elevated in Silo is recommended, as Silo limits how many requests an API key can make."
-            : value.type === "Tofa"
-              ? "An API key from an admin account, made in Tofa with read only and can edit metadata turned on."
-              : undefined
-        }
-        htmlFor={`media-server-token-${value.id ?? "new"}`}
-        dirty={dirtyFields.api_token}
-        error={errors.api_token}
-        stacked
-      >
-        <Input
-          id={`media-server-token-${value.id ?? "new"}`}
-          disabled={!editing || (value.type === "Plex" && signInWithPlex)}
-          type="text"
-          placeholder="API token"
-          value={value.api_token}
-          onChange={(e) => onChange("api_token", e.target.value)}
-          onBlur={() => runRemoteValidation()}
-          className={cn("w-full", dirtyFields.api_token && "border-amber-500")}
-        />
-      </PreferenceRow>
-
-      {/* User ID (Emby / Jellyfin) or Profile ID (Silo) */}
-      {USER_ID_REQUIRED_TYPES.has(value.type) && (
-        <PreferenceRow
-          label={getUserIDLabel(value.type)}
-          help={
-            value.type === "Silo"
-              ? "The primary profile of the API key's account. It's filled in once the URL and token work."
-              : "It's filled in once the URL and token work."
-          }
-          dirty={dirtyFields.user_id}
-          error={errors.user_id}
-          stacked
-        >
-          <Input
-            disabled={true}
-            value={value.user_id ?? ""}
-            placeholder={value.type === "Silo" ? "Silo profile id" : "Emby/Jellyfin user id"}
-            className={cn("w-full font-mono text-xs sm:text-sm", dirtyFields.user_id && "border-amber-500")}
-          />
-        </PreferenceRow>
-      )}
-
-      {/* Libraries */}
-      <PreferenceRow
-        label="Libraries"
-        description={editing ? "Click a library to remove it." : undefined}
-        dirty={dirtyFields.libraries}
-        error={errors.libraries}
-        stacked
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          {libraries.length === 0 && (
-            <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
-              No libraries added
-            </span>
-          )}
-          {libraries.map((lib, i) => (
-            <button
-              type="button"
-              key={i}
+            <Select
               disabled={!editing}
-              className={cn(
-                "group inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs ring-1 ring-inset transition-colors",
-                editing
-                  ? "cursor-pointer bg-secondary text-secondary-foreground ring-border hover:bg-red-500/15 hover:text-red-500 hover:ring-red-500/40"
-                  : "bg-muted text-muted-foreground ring-transparent"
-              )}
-              onClick={() => removeLibraryByIndex(i)}
-              title={editing ? `Remove ${lib.title}` : lib.title}
+              value={value.type}
+              onValueChange={(v) => {
+                value.url = "";
+                value.api_token = "";
+                value.user_id = "";
+                value.libraries = [];
+                setPlexID("");
+                setPlexPIN("");
+                setPlexConnectionsAvailable([]);
+                setSignInWithPlex(false);
+                onChange("type", v);
+                if (v === "Plex") {
+                  handleGetPlexPinAndID();
+                }
+              }}
             >
-              {lib.title}
-              {editing && <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />}
-            </button>
-          ))}
-          {editing && (
-            <Button
-              type="button"
-              onClick={fetchServerLibraries}
-              variant="outline"
-              size="sm"
-              className="h-7 cursor-pointer rounded-full px-3 text-xs"
-              title="Load every library from the media server"
-              disabled={libraryFetchLoading}
+              <SelectTrigger
+                id="media-server-type-trigger"
+                className={cn("w-full cursor-pointer sm:w-44", dirtyFields.type && "border-amber-500")}
+              >
+                <SelectValue placeholder="Select type..." />
+              </SelectTrigger>
+              <SelectContent>
+                {SERVER_TYPES.map((t) => (
+                  <SelectItem className="cursor-pointer" key={t} value={t}>
+                    <span className="flex items-center gap-2">
+                      <img src={SERVER_TYPE_ICONS[t]} alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
+                      {t}
+                    </span>
+                  </SelectItem>
+                ))}
+                <SelectScrollUpButton />
+                <SelectScrollDownButton />
+              </SelectContent>
+            </Select>
+          </PreferenceRow>
+
+          {/* Name */}
+          {showName && (
+            <PreferenceRow
+              label="Name"
+              help="The name of the media server. It can be anything you want, and is only used for display."
+              htmlFor={`media-server-name-${value.id ?? "new"}`}
+              dirty={dirtyFields.name}
+              stackOnPhones
             >
-              <RefreshCcw className={cn("h-3.5 w-3.5", libraryFetchLoading && "animate-spin")} />
-              Reload
-            </Button>
+              <Input
+                id={`media-server-name-${value.id ?? "new"}`}
+                disabled={!editing}
+                placeholder={value.type || "Media Server"}
+                value={value.name ?? ""}
+                onChange={(e) => onChange("name", e.target.value)}
+                className={cn("w-full sm:w-64", dirtyFields.name && "border-amber-500")}
+              />
+            </PreferenceRow>
           )}
-        </div>
-      </PreferenceRow>
 
-      {/* Enable Sort by Episode Added Date */}
-      {/* Only the main media server's items are shown on the Media Items page */}
-      {value.type === "Plex" && isMainServer && (
-        <PreferenceSwitch
-          label='Enable "Sort by Episode Added Date"'
-          description="Adds the Recently updated sort on the Media Items page."
-          help="Adds the Recently updated sort on the Media Items page, which puts shows with new episodes and new movies first. aura has to ask Plex for every episode, so turning it off makes large libraries load faster."
-          checked={!!value.enable_sort_by_episode_added_date}
-          onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
-          disabled={!editing}
-          dirty={dirtyFields.enable_sort_by_episode_added_date}
-        />
+          {/* If the Type is Plex, then show a Sign in with Plex button here */}
+          {editing && value.type === "Plex" && plexPIN && plexID && plexConnectionsAvailable.length === 0 && (
+            <PreferenceBlock className="flex flex-col items-center gap-2 py-4">
+              <Button
+                type="button"
+                disabled={!editing}
+                onClick={handleOpenPlexOAuthWindow}
+                className="cursor-pointer bg-[#e5a00d] font-semibold text-black hover:bg-[#e5a00d]/90"
+              >
+                <img src="/plex-logo.svg" alt="" aria-hidden="true" className="h-5 w-5" />
+                Sign in with Plex
+              </Button>
+              {!signInWithPlex && (
+                <span className="text-center text-xs text-muted-foreground">or enter the URL and token below</span>
+              )}
+            </PreferenceBlock>
+          )}
+
+          {/* URL */}
+          {signInWithPlex && value.type === "Plex" && plexConnectionsAvailable.length > 0 ? (
+            <PreferenceRow
+              label="Server Connection"
+              htmlFor="media-server-connection-trigger"
+              dirty={dirtyFields.url}
+              error={errors.url}
+              stacked
+            >
+              <Select
+                disabled={!editing}
+                value={value.url}
+                onValueChange={(v) => {
+                  onChange("url", v);
+                }}
+              >
+                <SelectTrigger
+                  id="media-server-connection-trigger"
+                  className={cn("w-full cursor-pointer", dirtyFields.url && "border-amber-500")}
+                >
+                  <SelectValue placeholder={displayValue} />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectScrollUpButton />
+                  {plexConnectionsAvailable.flatMap((server, serverIndex) =>
+                    (server.connections || []).map((c, connIndex) => {
+                      const showPort = c.port && c.port !== 443;
+                      const label = !showPort ? c.uri.replace(/:\d+$/, "") : c.uri;
+
+                      return (
+                        <SelectItem
+                          className="cursor-pointer"
+                          key={`${serverIndex}-${connIndex}-${label}`}
+                          value={!showPort ? c.uri.replace(/:\d+$/, "") : c.uri}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="block text-xs ">{label}</span>{" "}
+                            {c.local && (
+                              <span className="ml-1 px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-semibold">
+                                Local
+                              </span>
+                            )}
+                            {c.relay && (
+                              <span className="ml-1 px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700 text-[10px] font-semibold">
+                                Relay
+                              </span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      );
+                    })
+                  )}
+                  <SelectScrollDownButton />
+                </SelectContent>
+              </Select>
+            </PreferenceRow>
+          ) : (
+            <PreferenceRow
+              label="URL"
+              help={
+                <>
+                  Like https://{exampleHost}.example.com or http://192.168.1.10:{examplePort}. It needs http:// or
+                  https://, and an IP address needs a port.
+                  {value.type === "Silo" && " Use the main Silo server URL, not the Jellyfin compatibility URL."}
+                </>
+              }
+              htmlFor={`media-server-url-${value.id ?? "new"}`}
+              dirty={dirtyFields.url}
+              error={errors.url}
+              stacked
+            >
+              <Input
+                id={`media-server-url-${value.id ?? "new"}`}
+                disabled={!editing}
+                placeholder="https://server.example.com"
+                value={value.url}
+                onChange={(e) => onChange("url", e.target.value)}
+                onBlur={checkURLNow}
+                className={cn("w-full", dirtyFields.url && "border-amber-500")}
+              />
+            </PreferenceRow>
+          )}
+
+          {/* External URL */}
+          <PreferenceRow
+            label="External URL"
+            help={
+              <>
+                Optional. Where your browser opens {value.type || "the media server"}, when the URL above only works
+                inside aura's network, like a Docker network. Links to items use it
+                {value.type === "Plex" ? ", and without it they open on app.plex.tv" : ""}.
+              </>
+            }
+            htmlFor={`media-server-external-url-${value.id ?? "new"}`}
+            dirty={dirtyFields.external_url}
+            error={errors.external_url}
+            stacked
+          >
+            <Input
+              id={`media-server-external-url-${value.id ?? "new"}`}
+              disabled={!editing}
+              placeholder="https://server.example.com"
+              value={value.external_url ?? ""}
+              onChange={(e) => onChange("external_url", e.target.value)}
+              className={cn("w-full", dirtyFields.external_url && "border-amber-500")}
+            />
+          </PreferenceRow>
+
+          {/* Token */}
+          <PreferenceRow
+            label="Token"
+            help={
+              value.type === "Silo"
+                ? "An API key from an admin account. Setting its rate tier to elevated in Silo is recommended, as Silo limits how many requests an API key can make."
+                : value.type === "Tofa"
+                  ? "An API key from an admin account, made in Tofa with read only and can edit metadata turned on."
+                  : undefined
+            }
+            htmlFor={`media-server-token-${value.id ?? "new"}`}
+            dirty={dirtyFields.api_token}
+            error={errors.api_token}
+            stacked
+          >
+            <Input
+              id={`media-server-token-${value.id ?? "new"}`}
+              disabled={!editing || (value.type === "Plex" && signInWithPlex)}
+              type="text"
+              placeholder="API token"
+              value={value.api_token}
+              onChange={(e) => onChange("api_token", e.target.value)}
+              onBlur={() => runRemoteValidation()}
+              className={cn("w-full", dirtyFields.api_token && "border-amber-500")}
+            />
+          </PreferenceRow>
+
+          {/* User ID (Emby / Jellyfin) or Profile ID (Silo) */}
+          {USER_ID_REQUIRED_TYPES.has(value.type) && (
+            <PreferenceRow
+              label={getUserIDLabel(value.type)}
+              help={
+                value.type === "Silo"
+                  ? "The primary profile of the API key's account. It's filled in once the URL and token work."
+                  : "It's filled in once the URL and token work."
+              }
+              dirty={dirtyFields.user_id}
+              error={errors.user_id}
+              stacked
+            >
+              <Input
+                disabled={true}
+                value={value.user_id ?? ""}
+                placeholder={value.type === "Silo" ? "Silo profile id" : "Emby/Jellyfin user id"}
+                className={cn("w-full font-mono text-xs sm:text-sm", dirtyFields.user_id && "border-amber-500")}
+              />
+            </PreferenceRow>
+          )}
+
+          {/* Libraries */}
+          <PreferenceRow
+            label="Libraries"
+            description={editing ? "Click a library to remove it." : undefined}
+            dirty={dirtyFields.libraries}
+            error={errors.libraries}
+            stacked
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {libraries.length === 0 && (
+                <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
+                  No libraries added
+                </span>
+              )}
+              {libraries.map((lib, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  disabled={!editing}
+                  className={cn(
+                    "group inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs ring-1 ring-inset transition-colors",
+                    editing
+                      ? "cursor-pointer bg-secondary text-secondary-foreground ring-border hover:bg-red-500/15 hover:text-red-500 hover:ring-red-500/40"
+                      : "bg-muted text-muted-foreground ring-transparent"
+                  )}
+                  onClick={() => removeLibraryByIndex(i)}
+                  title={editing ? `Remove ${lib.title}` : lib.title}
+                >
+                  {lib.title}
+                  {editing && <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />}
+                </button>
+              ))}
+              {editing && (
+                <Button
+                  type="button"
+                  onClick={fetchServerLibraries}
+                  variant="outline"
+                  size="sm"
+                  className="h-7 cursor-pointer rounded-full px-3 text-xs"
+                  title="Load every library from the media server"
+                  disabled={libraryFetchLoading}
+                >
+                  <RefreshCcw className={cn("h-3.5 w-3.5", libraryFetchLoading && "animate-spin")} />
+                  Reload
+                </Button>
+              )}
+            </div>
+          </PreferenceRow>
+
+          {/* Enable Sort by Episode Added Date */}
+          {/* Only the main media server's items are shown on the Media Items page */}
+          {value.type === "Plex" && isMainServer && (
+            <PreferenceSwitch
+              label='Enable "Sort by Episode Added Date"'
+              description="Adds the Recently updated sort on the Media Items page."
+              help="Adds the Recently updated sort on the Media Items page, which puts shows with new episodes and new movies first. aura has to ask Plex for every episode, so turning it off makes large libraries load faster."
+              checked={!!value.enable_sort_by_episode_added_date}
+              onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
+              disabled={!editing}
+              dirty={dirtyFields.enable_sort_by_episode_added_date}
+            />
+          )}
+
+          {/* Plex Websocket Listener */}
+          {/* Only the main media server listens for Plex events */}
+          {value.type === "Plex" && isMainServer && (
+            <PreferenceSwitch
+              label="Enable Plex Websocket Listener"
+              description="Apply saved images again when Plex refreshes an item."
+              help="Listen for Plex library refreshes, and apply the saved images again to refreshed items. It keeps a connection open to Plex. Leave it off if you use Kometa overlays, as a Kometa run also refreshes items and aura would replace its posters."
+              checked={!!value.enable_plex_event_listener}
+              onCheckedChange={(c) => onChange("enable_plex_event_listener", c)}
+              disabled={!editing}
+              dirty={dirtyFields.enable_plex_event_listener}
+            />
+          )}
+
+          {children}
+        </>
       )}
-
-      {/* Plex Websocket Listener */}
-      {/* Only the main media server listens for Plex events */}
-      {value.type === "Plex" && isMainServer && (
-        <PreferenceSwitch
-          label="Enable Plex Websocket Listener"
-          description="Apply saved images again when Plex refreshes an item."
-          help="Listen for Plex library refreshes, and apply the saved images again to refreshed items. It keeps a connection open to Plex. Leave it off if you use Kometa overlays, as a Kometa run also refreshes items and aura would replace its posters."
-          checked={!!value.enable_plex_event_listener}
-          onCheckedChange={(c) => onChange("enable_plex_event_listener", c)}
-          disabled={!editing}
-          dirty={dirtyFields.enable_plex_event_listener}
-        />
-      )}
-
-      {children}
     </PreferenceCard>
   );
 };

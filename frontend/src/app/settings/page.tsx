@@ -37,6 +37,8 @@ import {
 import { ConfigSectionOtherMediaServers } from "@/components/settings-onboarding/ConfigSectionOtherMediaServers";
 import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import { ConfigSectionTMDB } from "@/components/settings-onboarding/ConfigSectionTMDB";
+import { FavoriteCreatorsCard } from "@/components/settings-onboarding/FavoriteCreators";
+import { FollowedHiddenCreatorsCard } from "@/components/settings-onboarding/FollowedHiddenCreators";
 import { UserPreferencesCard } from "@/components/settings-onboarding/UserPreferences";
 import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
@@ -74,6 +76,7 @@ interface SettingsSection extends ConfigSectionInfo {
 
 const SETTINGS_SECTIONS: SettingsSection[] = [
   { ...CONFIG_SECTIONS.userPreferences, group: "Personal" },
+  { ...CONFIG_SECTIONS.creators, group: "Personal" },
   { ...CONFIG_SECTIONS.mediaServer, group: "Connections" },
   { ...CONFIG_SECTIONS.mediux, group: "Connections" },
   { ...CONFIG_SECTIONS.sonarrRadarr, group: "Connections" },
@@ -126,6 +129,10 @@ const highlightSetting = (container: HTMLElement | null, label: string, sectionL
       container
         .querySelectorAll<HTMLElement>('[data-slot="accordion-trigger"][data-state="closed"]')
         .forEach((trigger) => trigger.click());
+    }
+    // Open the closed media servers one at a time until the setting is found
+    if (attempt >= 2 && sectionLabel === CONFIG_SECTIONS.mediaServer.label) {
+      container.querySelector<HTMLElement>('[data-settings-toggle][aria-expanded="false"]')?.click();
     }
     if (attempt < 10) setTimeout(() => highlightSetting(container, label, sectionLabel, attempt + 1), 150);
     return;
@@ -463,6 +470,8 @@ function SettingsPageContent() {
               configAlreadyLoaded={true}
               title={draftConfig.media_server.name || draftConfig.media_server.type || "Media Server"}
               showName={true}
+              collapsible={true}
+              keepOpenReason={hasGroupChanges("media_server") ? "Save or discard your changes first" : undefined}
               dirtyFields={dirtyFieldsAs(dirty.media_server)}
               onChange={(field, value) => updateConfigField("media_server", field, value)}
               errorsUpdate={(errs) => updateSectionErrors("media_server", errs as Record<string, string>)}
@@ -480,6 +489,7 @@ function SettingsPageContent() {
           <ConfigSectionSonarrRadarr
             value={draftConfig.sonarr_radarr}
             editing={true}
+            collapsible={true}
             dirtyFields={dirtyFieldsAs(dirty.sonarr_radarr)}
             onChange={(field, val) => updateConfigField("sonarr_radarr", field, val)}
             errorsUpdate={(errs) => updateSectionErrors("sonarr_radarr", errs as Record<string, string>)}
@@ -543,6 +553,7 @@ function SettingsPageContent() {
           <ConfigSectionNotifications
             value={draftConfig.notifications}
             editing={true}
+            collapsible={true}
             dirtyFields={dirtyFieldsAs(dirty.notifications)}
             onChange={(field, val) => updateConfigField("notifications", field, val)}
             errorsUpdate={(errs) => updateSectionErrors("notifications", errs as Record<string, string>)}
@@ -574,6 +585,13 @@ function SettingsPageContent() {
         );
       case "user-preferences":
         return <UserPreferencesCard />;
+      case "creators":
+        return (
+          <div className="space-y-5">
+            <FavoriteCreatorsCard />
+            <FollowedHiddenCreatorsCard />
+          </div>
+        );
       case "advanced":
         return (
           <div className="space-y-5">
@@ -766,7 +784,7 @@ function SettingsPageContent() {
                     onRetry={() => void retry(activeConfigSection)}
                   />
                 )}
-                {activeSection.id === "user-preferences" && (
+                {(activeSection.id === "user-preferences" || activeSection.id === "creators") && (
                   <ConfigSaveStatus
                     state={{ status: preferencesSaveStatus, error: preferencesSaveError }}
                     onRetry={retryPreferencesSave}

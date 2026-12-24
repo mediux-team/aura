@@ -2,7 +2,7 @@
 title: Media Servers
 description: Connect your main media server, and any other media servers aura applies images to.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 import { Aside } from "@astrojs/starlight/components";
@@ -13,6 +13,8 @@ aura works with **Plex**, **Emby**, **Jellyfin**, **Silo** and **Tofa**. You cho
 
 - **The main media server** is the one you browse in aura. Its libraries are shown on the Media Items page, and your saved sets belong to its items.
 - **Other media servers** get the same images. When aura applies an image, it applies it on the main media server first, then on every other media server that has the same movie or show.
+
+Each media server is a card with its name, connection status, URL and libraries. If it has an [External URL](#external-url), clicking the URL opens that address. Click **Edit** on a card to see and change its settings, and **Done** to close it again.
 
 ## Main Media Server
 
@@ -85,7 +87,7 @@ Tofa is in beta, and aura needs Tofa 0.15.0 or newer.
 
 ![An additional server with library mapping and Apply Saved Sets](../../../assets/screenshots/settings_other_server.png)
 
-Add another media server with **Add Media Server**, at the bottom of the page. It has the same fields as the main media server, plus the ones below. Its **Enabled** switch, **Make Main** and **Remove** are at the top of its card. Changes to it save when you click **Test & Save** on its card.
+Add another media server with **Add Media Server**, at the bottom of the page. It has the same fields as the main media server, plus the ones below. Click **Edit** on its card to see them. **Make Main** and **Remove** are at the bottom. Changes to it save when you click **Test & Save** on its card.
 
 ### Enabled
 
@@ -106,7 +108,7 @@ Which main media server library each of this server's libraries matches. Images 
 
 ### Apply Saved Sets
 
-Images are only applied to another media server from the moment you add it. To apply the sets you saved before that, use **Apply Saved Sets** under **Saved Sets** on the media server's card. It runs in the background, shows its progress, and can be cancelled. The main media server can't be changed while it runs.
+Images are only applied to another media server from the moment you add it. To apply the sets you saved before that, use **Apply Saved Sets** under **Saved Sets** in the media server's settings. It runs in the background, shows its progress, and can be cancelled. The main media server can't be changed while it runs.
 
 ### Make Main
 

@@ -7,10 +7,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { GetConnectionColor } from "@/components/settings-onboarding/ConfigSectionMediaServer";
 import {
   ConnectionStatus,
+  EditToggle,
   PreferenceAddBar,
   PreferenceCard,
   PreferenceRow,
+  useOpenCards,
 } from "@/components/settings-onboarding/preference-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +29,7 @@ import type {
 interface ConfigSectionSonarrRadarrProps {
   value: AppConfigSonarrRadarrApps;
   editing: boolean;
+  collapsible?: boolean; // Only show the URL and library until Edit is clicked
   dirtyFields?: {
     applications?: Array<Partial<{ type: boolean; library: boolean; url: boolean; api_token: boolean }>>;
   };
@@ -52,6 +56,7 @@ export const CONNECTION_STATUS_COLORS_BG: Record<string, string> = {
 export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps> = ({
   value,
   editing,
+  collapsible = false,
   dirtyFields = {},
   onChange,
   errorsUpdate,
@@ -63,6 +68,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
   const hasRunInitialValidation = useRef(false);
 
   // Local select state for adding new application
+  const openCards = useOpenCards(dirtyFields.applications);
   const [newAppType, setNewAppType] = useState<string>("Sonarr");
 
   const apps = useMemo(() => (Array.isArray(value.applications) ? value.applications : []), [value.applications]);
@@ -131,6 +137,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
     } else {
       newEntry = { type: "Radarr", library: "", url: "", api_token: "" };
     }
+    openCards.setOpen(apps.length, true);
     setApps([...apps, newEntry]);
   };
 
@@ -138,6 +145,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
     if (!editing) return;
     const next = apps.slice();
     next.splice(idx, 1);
+    openCards.removed(idx);
     setApps(next);
   };
 
@@ -243,18 +251,35 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
         const appErrorEntries = Object.entries(errors).filter(([k]) => k.startsWith(`Applications.[${idx}]`));
         const fieldError = (suffix: string) => appErrorEntries.find(([k]) => k.endsWith(suffix))?.[1];
         const statusObj = appConnectionStatus[idx] || { status: "unknown", color: "gray-500" };
+        const isDirty = !!appDirty && Object.values(appDirty).some(Boolean);
+        const open = !collapsible || openCards.isOpen(idx);
         const defaultPort = app.type === "Sonarr" ? "8989" : "7878";
         return (
           <PreferenceCard
             key={idx}
             icon={app.type === "Sonarr" ? Tv : Film}
             title={app.type}
+            description={
+              !open && (
+                <>
+                  {app.url && <span className="block truncate">{app.url}</span>}
+                  {app.library && (
+                    <span className="mt-1.5 block">
+                      <Badge variant="secondary">{app.library}</Badge>
+                    </span>
+                  )}
+                  {appErrorEntries.length > 0 && (
+                    <span className="mt-1.5 block text-red-500">{appErrorEntries[0][1]}</span>
+                  )}
+                </>
+              )
+            }
             status={<ConnectionStatus status={statusObj.status} checking={!!testingApps[idx]} />}
             invalid={appErrorEntries.length > 0}
-            highlighted={!!appDirty && Object.values(appDirty).some(Boolean)}
+            highlighted={isDirty}
             action={
               <>
-                {(app.url || app.api_token) && (
+                {open && (app.url || app.api_token) && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -265,7 +290,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
                     {testingApps[idx] ? "Testing..." : "Test Connection"}
                   </Button>
                 )}
-                {editing && (
+                {open && editing && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -277,75 +302,92 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
+                {collapsible && (
+                  <EditToggle
+                    key="toggle"
+                    name={app.library ? `${app.type}, ${app.library}` : app.type}
+                    open={open}
+                    onOpenChange={(next) => openCards.setOpen(idx, next)}
+                    keepOpenReason={isDirty ? "Save or discard your changes first" : undefined}
+                  />
+                )}
               </>
             }
           >
-            <PreferenceRow
-              label="Library"
-              htmlFor={`sr-library-${idx}`}
-              dirty={appDirty?.library}
-              error={fieldError("Library")}
-              stackOnPhones
-            >
-              <Select disabled={!editing} value={app.library || ""} onValueChange={(v) => updateApp(idx, "library", v)}>
-                <SelectTrigger
-                  id={`sr-library-${idx}`}
-                  className={cn(
-                    "w-full cursor-pointer sm:w-52",
-                    !app.library && "text-muted-foreground",
-                    appDirty?.library && "border-amber-500"
-                  )}
+            {open && (
+              <>
+                <PreferenceRow
+                  label="Library"
+                  htmlFor={`sr-library-${idx}`}
+                  dirty={appDirty?.library}
+                  error={fieldError("Library")}
+                  stackOnPhones
                 >
-                  <SelectValue placeholder="Select library" />
-                </SelectTrigger>
-                <SelectContent>
-                  {libraries.map((lib) => (
-                    <SelectItem key={lib.title} value={lib.title} className="cursor-pointer">
-                      {lib.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </PreferenceRow>
+                  <Select
+                    disabled={!editing}
+                    value={app.library || ""}
+                    onValueChange={(v) => updateApp(idx, "library", v)}
+                  >
+                    <SelectTrigger
+                      id={`sr-library-${idx}`}
+                      className={cn(
+                        "w-full cursor-pointer sm:w-52",
+                        !app.library && "text-muted-foreground",
+                        appDirty?.library && "border-amber-500"
+                      )}
+                    >
+                      <SelectValue placeholder="Select library" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {libraries.map((lib) => (
+                        <SelectItem key={lib.title} value={lib.title} className="cursor-pointer">
+                          {lib.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </PreferenceRow>
 
-            <PreferenceRow
-              label="URL"
-              help={`Like https://${app.type.toLowerCase()}.example.com or http://192.168.1.10:${defaultPort}. It needs http:// or https://, and an IP address needs a port.`}
-              htmlFor={`sr-url-${idx}`}
-              dirty={appDirty?.url}
-              error={fieldError(".URL")}
-              stacked
-            >
-              <Input
-                id={`sr-url-${idx}`}
-                disabled={!editing}
-                placeholder={`http://${app.type.toLowerCase()}:${defaultPort}`}
-                value={app.url || ""}
-                onChange={(e) => updateApp(idx, "url", e.target.value)}
-                className={cn(appDirty?.url && "border-amber-500")}
-              />
-            </PreferenceRow>
+                <PreferenceRow
+                  label="URL"
+                  help={`Like https://${app.type.toLowerCase()}.example.com or http://192.168.1.10:${defaultPort}. It needs http:// or https://, and an IP address needs a port.`}
+                  htmlFor={`sr-url-${idx}`}
+                  dirty={appDirty?.url}
+                  error={fieldError(".URL")}
+                  stacked
+                >
+                  <Input
+                    id={`sr-url-${idx}`}
+                    disabled={!editing}
+                    placeholder={`http://${app.type.toLowerCase()}:${defaultPort}`}
+                    value={app.url || ""}
+                    onChange={(e) => updateApp(idx, "url", e.target.value)}
+                    className={cn(appDirty?.url && "border-amber-500")}
+                  />
+                </PreferenceRow>
 
-            <PreferenceRow
-              label="API Key"
-              help={`Found in ${app.type} under Settings, General.`}
-              htmlFor={`sr-api-key-${idx}`}
-              dirty={appDirty?.api_token}
-              error={fieldError(".APIToken")}
-              stacked
-            >
-              <Input
-                id={`sr-api-key-${idx}`}
-                disabled={!editing}
-                placeholder="API Key"
-                value={app.api_token || ""}
-                onChange={(e) => updateApp(idx, "api_token", e.target.value)}
-                onBlur={() => {
-                  runRemoteValidation(idx);
-                }}
-                className={cn(appDirty?.api_token && "border-amber-500")}
-              />
-            </PreferenceRow>
+                <PreferenceRow
+                  label="API Key"
+                  help={`Found in ${app.type} under Settings, General.`}
+                  htmlFor={`sr-api-key-${idx}`}
+                  dirty={appDirty?.api_token}
+                  error={fieldError(".APIToken")}
+                  stacked
+                >
+                  <Input
+                    id={`sr-api-key-${idx}`}
+                    disabled={!editing}
+                    placeholder="API Key"
+                    value={app.api_token || ""}
+                    onChange={(e) => updateApp(idx, "api_token", e.target.value)}
+                    onBlur={() => {
+                      runRemoteValidation(idx);
+                    }}
+                    className={cn(appDirty?.api_token && "border-amber-500")}
+                  />
+                </PreferenceRow>
+              </>
+            )}
           </PreferenceCard>
         );
       })}

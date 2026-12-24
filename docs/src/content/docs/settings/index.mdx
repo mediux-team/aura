@@ -18,6 +18,7 @@ Open **Settings** from the menu to change how aura works. Settings are split int
 - **Connection settings save with Test & Save.** Changing a media server, Sonarr or Radarr connection or notification provider doesn't save until you click **Test & Save**. aura checks that the connection works first, so a typo can't break it.
 - **Fix errors to save.** If a value isn't valid, the field is highlighted and the section shows **Fix the errors below to save your changes**. Nothing in that section is saved until it's fixed.
 - An amber dot next to a setting, or an amber border around a card, shows changes that aren't saved yet.
+- Media servers, Sonarr and Radarr instances and notification providers are cards. Click **Edit** on one to change it, and **Done** to close it again. Save or discard your changes before closing it.
 
 Most settings have a short hint under their name. Click the **?** next to a setting for more about it.
 
@@ -34,8 +35,13 @@ Your settings are stored in aura's database, so they apply to every browser and 
 <CardGrid>
   <LinkCard
     title="User Preferences"
-    description="Download defaults, simultaneous downloads, favorite creators and display options."
+    description="Download defaults, simultaneous downloads and display options."
     href="/aura/settings/user-preferences/"
+  />
+  <LinkCard
+    title="Creators"
+    description="Your favorite creators and automatic downloads, and the creators you follow and hide."
+    href="/aura/settings/creators/"
   />
   <LinkCard
     title="Media Servers"

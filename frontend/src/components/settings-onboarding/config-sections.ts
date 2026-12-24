@@ -9,6 +9,7 @@ import {
   Server,
   ServerCog,
   ShieldCheck,
+  Star,
   Tags,
   UserCog,
   Wrench,
@@ -103,6 +104,12 @@ export const CONFIG_SECTIONS = {
     label: "User Preferences",
     description: "Download defaults and display options, saved for every device.",
     icon: UserCog,
+  },
+  creators: {
+    id: "creators",
+    label: "Creators",
+    description: "Your favorite creators and automatic downloads, and the creators you follow and hide.",
+    icon: Star,
   },
   backups: {
     id: "backups",

@@ -17,6 +17,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
+  CardSwitch,
   PreferenceBlock,
   PreferenceCard,
   PreferenceRow,
@@ -292,16 +293,18 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
 
       <PreferenceCard
         icon={Fingerprint}
-        title="Single Sign-On"
+        title="Single Sign-On (OIDC)"
         help="Log in with an OpenID Connect identity provider, like Authelia, Pocket ID or Authentik."
+        action={
+          <CardSwitch
+            label="Single Sign-On (OIDC)"
+            hideLabel
+            checked={oidc?.enabled ?? false}
+            onCheckedChange={(c) => updateOidc("enabled", c)}
+            disabled={!editing}
+          />
+        }
       >
-        <PreferenceSwitch
-          label="Single Sign-On (OIDC)"
-          checked={oidc?.enabled ?? false}
-          onCheckedChange={(c) => updateOidc("enabled", c)}
-          disabled={!editing}
-        />
-
         {oidc?.enabled && (
           <>
             <PreferenceRow label="Issuer URL" htmlFor="oidc-issuer" stacked>

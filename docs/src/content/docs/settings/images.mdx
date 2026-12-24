@@ -2,7 +2,7 @@
 title: Images
 description: Cache MediUX images, and save a copy of each applied image next to your media.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 import { Aside } from "@astrojs/starlight/components";
@@ -11,9 +11,9 @@ import { Aside } from "@astrojs/starlight/components";
 
 ## Cache Images
 
-In the **Image Cache** card. Keeps a copy of the MediUX images aura shows and downloads in the `temp-images` folder inside `/config`. Images you've already seen load straight from the cache instead of from MediUX, which is faster and puts less load on MediUX. The cache takes up disk space, so it's off by default.
+Keeps a copy of the MediUX images aura shows and downloads in the `temp-images` folder inside `/config`. Images you've already seen load straight from the cache instead of from MediUX, which is faster and puts less load on MediUX. The cache takes up disk space, so it's off by default.
 
-**Clear Temp Images**, at the top of the card, deletes everything in the cache. aura downloads images again as you need them.
+**Clear Temp Images**, next to the switch, deletes everything in the cache. aura downloads images again as you need them.
 
 ## Save Images Locally
 
@@ -35,7 +35,7 @@ Set a folder to save every image there instead, for example for another app that
 
 ### File Names
 
-The file name of each image type, without the extension, which aura adds for you. The standard names work with every media server, so most people never need to change them.
+The file name of each image type, without the extension, which aura adds for you. The standard names work with every media server, so most people never need to change them. Click **Edit** to see and change them. The text next to it says how many you've customized.
 
 | Image             | Standard name                     | Saved as, for example                              |
 | ----------------- | --------------------------------- | -------------------------------------------------- |

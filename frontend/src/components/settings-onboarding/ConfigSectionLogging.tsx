@@ -1,5 +1,4 @@
 import { ClearLogFiles } from "@/services/logs/clear";
-import { ScrollText } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useRef } from "react";
@@ -86,18 +85,7 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
   }, [value.level, onChange]);
 
   return (
-    <PreferenceCard
-      icon={ScrollText}
-      title="Logging"
-      invalid={Object.values(errors).some(Boolean)}
-      action={
-        !(editing && !showActions) && (
-          <Button variant="outline" size="sm" onClick={handleViewLogs} className="cursor-pointer">
-            View Logs
-          </Button>
-        )
-      }
-    >
+    <PreferenceCard invalid={Object.values(errors).some(Boolean)}>
       <PreferenceRow
         label="Level"
         help={
@@ -176,6 +164,11 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
       <PreferenceRow label="Log File" stacked>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Input disabled value={value.file || ""} placeholder="aura.log" className="font-mono text-xs sm:text-sm" />
+          {!(editing && !showActions) && (
+            <Button variant="outline" onClick={handleViewLogs} className="shrink-0 cursor-pointer">
+              View Logs
+            </Button>
+          )}
           {!(editing && !showActions) && (
             <ConfirmDestructiveDialogActionButton
               onConfirm={handleClearOldLogs}

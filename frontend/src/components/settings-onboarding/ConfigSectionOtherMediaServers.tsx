@@ -17,7 +17,7 @@ import {
   OtherMediaServerFields,
   newMediaServer,
 } from "@/components/settings-onboarding/OtherMediaServerFields";
-import { PreferenceAddBar } from "@/components/settings-onboarding/preference-card";
+import { PreferenceAddBar, PreferenceBlock } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { Button } from "@/components/ui/button";
 
@@ -252,38 +252,15 @@ const OtherMediaServer: React.FC<OtherMediaServerProps> = ({
       dirtyFields={dirtyFields}
       onChange={onChange}
       errorsUpdate={errorsUpdate}
+      collapsible={!isNew}
+      keepOpenReason={isDirty ? "Save or discard your changes first" : undefined}
+      badge={sync?.running ? "Applying saved sets" : !(saved?.enabled ?? true) ? "Off" : undefined}
       actions={
-        <>
-          {onMakeMain && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onMakeMain}
-              disabled={isDirty || !(saved?.enabled ?? true)}
-              title={isDirty ? "Save or discard your changes first" : undefined}
-              className="cursor-pointer"
-            >
-              Make Main
-            </Button>
-          )}
-          {isNew ? (
-            <Button variant="ghost" size="sm" onClick={() => void onRemove()} className="cursor-pointer">
-              Cancel
-            </Button>
-          ) : (
-            <ConfirmDestructiveDialogActionButton
-              onConfirm={() => void onRemove()}
-              title={`Remove ${saved?.name || saved?.type || "this media server"}?`}
-              description="aura stops applying images to this media server. Images already applied stay on it."
-              confirmText="Remove"
-              variant="outline"
-              size="sm"
-              className="cursor-pointer text-destructive hover:text-red-500"
-            >
-              Remove
-            </ConfirmDestructiveDialogActionButton>
-          )}
-        </>
+        isNew && (
+          <Button variant="ghost" size="sm" onClick={() => void onRemove()} className="cursor-pointer">
+            Cancel
+          </Button>
+        )
       }
       footer={
         <>
@@ -303,6 +280,33 @@ const OtherMediaServer: React.FC<OtherMediaServerProps> = ({
               onStart={onStartSync}
               onStop={onStopSync}
             />
+          )}
+          {!isNew && (
+            <PreferenceBlock className="flex flex-wrap justify-end gap-2">
+              {onMakeMain && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onMakeMain}
+                  disabled={isDirty || !(saved?.enabled ?? true)}
+                  title={isDirty ? "Save or discard your changes first" : undefined}
+                  className="cursor-pointer"
+                >
+                  Make Main
+                </Button>
+              )}
+              <ConfirmDestructiveDialogActionButton
+                onConfirm={() => void onRemove()}
+                title={`Remove ${saved?.name || saved?.type || "this media server"}?`}
+                description="aura stops applying images to this media server. Images already applied stay on it."
+                confirmText="Remove"
+                variant="outline"
+                size="sm"
+                className="cursor-pointer text-destructive hover:text-red-500"
+              >
+                Remove
+              </ConfirmDestructiveDialogActionButton>
+            </PreferenceBlock>
           )}
           {isDirty && (
             <div className="flex justify-end gap-2 bg-amber-500/5 px-4 py-3 sm:px-5">

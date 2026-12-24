@@ -32,6 +32,9 @@ import { DOWNLOAD_IMAGE_TYPE_OPTIONS, type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS } fr
 // How long typing has to stop before asking for matching creators
 const SUGGEST_DELAY_MS = 200;
 
+// How many creators of the saved sets are suggested before Show All
+const SUGGESTIONS_SHOWN = 6;
+
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 // Favorite creators ranked best first, shown when new items are downloaded automatically
@@ -112,6 +115,9 @@ export function FavoriteCreatorsCard() {
 
   const isListed = (username: string) => (shownList ?? []).some((name) => sameName(name, username));
   const savedSetSuggestions = shownList ? savedSetCreators.filter((creator) => !isListed(creator.username)) : [];
+
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+  const shownSuggestions = showAllSuggestions ? savedSetSuggestions : savedSetSuggestions.slice(0, SUGGESTIONS_SHOWN);
 
   const add = (username: string) => {
     if (!shownList || !username || isListed(username)) return;
@@ -267,7 +273,7 @@ export function FavoriteCreatorsCard() {
                   </AccordionTrigger>
                   <AccordionContent className="pt-2 pb-0">
                     <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-                      {savedSetSuggestions.map((creator) => (
+                      {shownSuggestions.map((creator) => (
                         <li
                           key={creator.username}
                           className="relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-lg px-3 py-2 ring-1 ring-inset ring-border/60 transition-colors hover:bg-muted/40"
@@ -299,6 +305,17 @@ export function FavoriteCreatorsCard() {
                         </li>
                       ))}
                     </ul>
+                    {savedSetSuggestions.length > SUGGESTIONS_SHOWN && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2 w-full cursor-pointer text-muted-foreground"
+                        aria-expanded={showAllSuggestions}
+                        onClick={() => setShowAllSuggestions(!showAllSuggestions)}
+                      >
+                        {showAllSuggestions ? "Show Fewer" : `Show All ${savedSetSuggestions.length}`}
+                      </Button>
+                    )}
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
@@ -461,7 +478,7 @@ function RankedCreator({
       dragListener={false}
       dragControls={dragControls}
       whileDrag={{ scale: 1.02, zIndex: 10 }}
-      className="relative isolate flex items-center gap-2 overflow-hidden bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg sm:gap-3 sm:px-3"
+      className="group relative isolate flex items-center gap-2 overflow-hidden bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg sm:gap-3 sm:px-3"
     >
       <CreatorBackdrop username={username} />
       <button
@@ -478,7 +495,8 @@ function RankedCreator({
         {username}
       </Link>
       {followed && <FollowedOnMediux />}
-      <div className="ml-auto flex shrink-0 items-center sm:gap-1">
+      {/* With a mouse, the buttons only show on the row being used */}
+      <div className="ml-auto flex shrink-0 items-center transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:gap-1 [@media(hover:hover)]:opacity-0">
         <Button
           variant="ghost"
           size="icon"

@@ -29,7 +29,10 @@ interface OtherMediaServerFieldsProps {
   isNew: boolean; // Not saved yet: empty fields don't turn the card red, and the connection isn't checked on load
   highlighted?: boolean; // Show the border as changed
   dirtyFields?: Partial<Record<keyof AppConfigMediaServer, boolean>>;
-  actions: React.ReactNode; // Buttons next to Enabled, in the card's header
+  collapsible?: boolean; // Only show the name and libraries until Edit is clicked
+  keepOpenReason?: string; // Why the settings can't be closed right now
+  badge?: string; // Badge shown while the settings are closed
+  actions?: React.ReactNode; // Buttons next to Enabled, in the card's header
   footer?: React.ReactNode;
   onChange: <K extends keyof AppConfigMediaServer>(field: K, value: AppConfigMediaServer[K]) => void;
   errorsUpdate?: (errors: Partial<Record<keyof AppConfigMediaServer, string>>) => void;
@@ -44,6 +47,9 @@ export const OtherMediaServerFields: React.FC<OtherMediaServerFieldsProps> = ({
   isNew,
   highlighted = false,
   dirtyFields = {},
+  collapsible = false,
+  keepOpenReason,
+  badge,
   actions,
   footer,
   onChange,
@@ -70,6 +76,9 @@ export const OtherMediaServerFields: React.FC<OtherMediaServerFieldsProps> = ({
       hideEmptyFieldErrors={isNew}
       title={server.name || server.type || "Media Server"}
       isMainServer={false}
+      collapsible={collapsible}
+      keepOpenReason={keepOpenReason}
+      badge={badge}
       showName={true}
       highlighted={highlighted}
       dirtyFields={dirtyFields}

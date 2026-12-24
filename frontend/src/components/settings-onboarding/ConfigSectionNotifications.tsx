@@ -18,14 +18,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { GetConnectionColor } from "@/components/settings-onboarding/ConfigSectionMediaServer";
 import type { ConfigConnectionStatus } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import {
+  CardSwitch,
   ConnectionStatus,
+  EditToggle,
   PreferenceAddBar,
   PreferenceCard,
   PreferenceRow,
-  PreferenceSwitch,
+  useOpenCards,
 } from "@/components/settings-onboarding/preference-card";
 import { VariablePicker, insertAtCursor } from "@/components/shared/variable-picker";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -50,6 +53,7 @@ import type {
 interface ConfigSectionNotificationsProps {
   value: AppConfigNotifications;
   editing: boolean;
+  collapsible?: boolean; // Only show the name and status of each provider until Edit is clicked
   dirtyFields?: {
     enabled?: boolean;
     providers?: Array<
@@ -125,6 +129,7 @@ const TEMPLATE_VAR_REGEX = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
 export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProps> = ({
   value,
   editing,
+  collapsible = false,
   dirtyFields = {},
   onChange,
   errorsUpdate,
@@ -146,6 +151,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
   >({});
 
   // Local select state for adding providers
+  const openCards = useOpenCards(dirtyFields.providers);
   const [newProviderType, setNewProviderType] = useState<string>("Discord");
 
   // State to track editing header keys
@@ -294,6 +300,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
     } else {
       return;
     }
+    openCards.setOpen(providers.length, true);
     setProviders([...providers, newEntry]);
   };
 
@@ -301,6 +308,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
     if (!editing) return;
     const next = providers.slice();
     next.splice(idx, 1);
+    openCards.removed(idx);
     setProviders(next);
   };
 
@@ -498,17 +506,28 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
 
   return (
     <div className="space-y-4">
-      <PreferenceCard icon={Bell} title="Notifications" invalid={!!errors["Providers"]}>
-        <PreferenceSwitch
-          label="Enabled"
-          help="Globally enable notifications."
-          checked={value.enabled}
-          onCheckedChange={(v) => onChange("enabled", v)}
-          disabled={!editing}
-          dirty={dirtyFields.enabled}
-          error={errors["Providers"]}
-        />
-      </PreferenceCard>
+      <PreferenceCard
+        icon={Bell}
+        title="Send Notifications"
+        description={
+          errors["Providers"] ? (
+            <span className="text-red-500">{errors["Providers"]}</span>
+          ) : (
+            "The main switch for every notification."
+          )
+        }
+        invalid={!!errors["Providers"]}
+        action={
+          <CardSwitch
+            label="Send Notifications"
+            hideLabel
+            checked={value.enabled}
+            onCheckedChange={(v) => onChange("enabled", v)}
+            disabled={!editing}
+            dirty={dirtyFields.enabled}
+          />
+        }
+      />
 
       {providers.map((p, idx) => {
         const providerDirty = dirtyFields.providers?.[idx];
@@ -522,14 +541,27 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
           typeof providerDirty?.webhook === "object" && providerDirty?.webhook !== null ? providerDirty.webhook : {};
         const providerErrorEntries = Object.entries(errors).filter(([k]) => k.startsWith(`Providers.[${idx}]`));
         const fieldError = (suffix: string) => providerErrorEntries.find(([k]) => k.endsWith(suffix))?.[1];
+        const isDirty = !!providerDirty && Object.values(providerDirty).some(Boolean);
+        const open = !collapsible || openCards.isOpen(idx);
+        const name = p.provider === "Webhook" ? "Custom Webhook" : p.provider;
         const connStatus = appConnectionStatus[idx] || { status: "unknown", color: "gray-500" };
         return (
           <PreferenceCard
             key={idx}
             icon={PROVIDER_ICONS[p.provider] ?? Bell}
-            title={p.provider === "Webhook" ? "Custom Webhook" : p.provider}
+            title={name}
+            description={
+              !open &&
+              providerErrorEntries.length > 0 && <span className="text-red-500">{providerErrorEntries[0][1]}</span>
+            }
             status={
-              p.enabled && (
+              !p.enabled ? (
+                !open && (
+                  <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+                    Off
+                  </Badge>
+                )
+              ) : (
                 <ConnectionStatus
                   status={connStatus.status}
                   checking={!!testingProviders[idx]}
@@ -538,22 +570,16 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
               )
             }
             invalid={providerErrorEntries.length > 0}
-            highlighted={!!providerDirty && Object.values(providerDirty).some(Boolean)}
+            highlighted={isDirty}
             action={
               <>
-                <label
-                  htmlFor={`notification-provider-enabled-${idx}`}
-                  className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
-                >
-                  Enabled
-                  <Switch
-                    id={`notification-provider-enabled-${idx}`}
-                    disabled={!editing}
+                {open && (
+                  <CardSwitch
                     checked={p.enabled}
                     onCheckedChange={(v) => updateProvider(idx, "enabled", v)}
-                    className="cursor-pointer"
+                    disabled={!editing}
                   />
-                </label>
+                )}
                 {!(fieldsMissing(p) && !editing) && (
                   <Button
                     variant="outline"
@@ -569,7 +595,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
                     Test
                   </Button>
                 )}
-                {editing && (
+                {open && editing && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -581,228 +607,241 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
+                {collapsible && (
+                  <EditToggle
+                    key="toggle"
+                    name={name}
+                    open={open}
+                    onOpenChange={(next) => openCards.setOpen(idx, next)}
+                    keepOpenReason={isDirty ? "Save or discard your changes first" : undefined}
+                  />
+                )}
               </>
             }
           >
-            {/* Discord Fields */}
-            {p.provider === "Discord" && p.enabled && (
-              <PreferenceRow
-                label="Webhook URL"
-                help="In Discord, open Server Settings, Integrations, Webhooks, then create a webhook for a channel and copy its URL."
-                htmlFor={`discord-webhook-${idx}`}
-                dirty={!!discordDirty?.webhook}
-                error={fieldError("Discord.Webhook")}
-                stacked
-              >
-                <Input
-                  id={`discord-webhook-${idx}`}
-                  disabled={!editing}
-                  placeholder="https://discord.com/api/webhooks/..."
-                  value={p.discord?.webhook || ""}
-                  onChange={(e) => updateDiscord(idx, "webhook", e.target.value)}
-                  className={cn(discordDirty?.webhook && "border-amber-500")}
-                />
-              </PreferenceRow>
-            )}
+            {open && p.enabled && (
+              <>
+                {/* Discord Fields */}
+                {p.provider === "Discord" && p.enabled && (
+                  <PreferenceRow
+                    label="Webhook URL"
+                    help="In Discord, open Server Settings, Integrations, Webhooks, then create a webhook for a channel and copy its URL."
+                    htmlFor={`discord-webhook-${idx}`}
+                    dirty={!!discordDirty?.webhook}
+                    error={fieldError("Discord.Webhook")}
+                    stacked
+                  >
+                    <Input
+                      id={`discord-webhook-${idx}`}
+                      disabled={!editing}
+                      placeholder="https://discord.com/api/webhooks/..."
+                      value={p.discord?.webhook || ""}
+                      onChange={(e) => updateDiscord(idx, "webhook", e.target.value)}
+                      className={cn(discordDirty?.webhook && "border-amber-500")}
+                    />
+                  </PreferenceRow>
+                )}
 
-            {/* Pushover Fields */}
-            {p.provider === "Pushover" && p.enabled && (
-              <div className="grid max-sm:divide-y max-sm:divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-border/50">
-                <PreferenceRow
-                  label="User Key"
-                  help="On your Pushover dashboard."
-                  htmlFor={`pushover-user-key-${idx}`}
-                  dirty={!!pushoverDirty?.user_key}
-                  error={fieldError("Pushover.UserKey")}
-                  stacked
-                >
-                  <Input
-                    id={`pushover-user-key-${idx}`}
-                    disabled={!editing}
-                    placeholder="User key"
-                    value={p.pushover?.user_key || ""}
-                    onChange={(e) => updatePushover(idx, "user_key", e.target.value)}
-                    className={cn(pushoverDirty?.user_key && "border-amber-500")}
-                  />
-                </PreferenceRow>
-                <PreferenceRow
-                  label="App Token"
-                  help="Under Your Applications in Pushover."
-                  htmlFor={`pushover-app-token-${idx}`}
-                  dirty={!!pushoverDirty?.api_token}
-                  error={fieldError("Pushover.ApiToken")}
-                  stacked
-                >
-                  <Input
-                    id={`pushover-app-token-${idx}`}
-                    disabled={!editing}
-                    placeholder="App token"
-                    value={p.pushover?.api_token || ""}
-                    onChange={(e) => updatePushover(idx, "api_token", e.target.value)}
-                    className={cn(pushoverDirty?.api_token && "border-amber-500")}
-                  />
-                </PreferenceRow>
-              </div>
-            )}
-
-            {/* Gotify Fields */}
-            {p.provider === "Gotify" && p.enabled && (
-              <div className="grid max-sm:divide-y max-sm:divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-border/50">
-                <PreferenceRow
-                  label="URL"
-                  help="Like https://gotify.example.com or http://192.168.1.10:8070."
-                  htmlFor={`gotify-url-${idx}`}
-                  dirty={!!gotifyDirty?.url}
-                  error={fieldError("Gotify.URL")}
-                  stacked
-                >
-                  <Input
-                    id={`gotify-url-${idx}`}
-                    disabled={!editing}
-                    placeholder="https://gotify.example.com"
-                    value={p.gotify?.url || ""}
-                    onChange={(e) => updateGotify(idx, "url", e.target.value)}
-                    className={cn(gotifyDirty?.url && "border-amber-500")}
-                  />
-                </PreferenceRow>
-                <PreferenceRow
-                  label="App Token"
-                  help="Under Apps in Gotify."
-                  htmlFor={`gotify-app-token-${idx}`}
-                  dirty={!!gotifyDirty?.api_token}
-                  error={fieldError("Gotify.ApiToken")}
-                  stacked
-                >
-                  <Input
-                    id={`gotify-app-token-${idx}`}
-                    disabled={!editing}
-                    placeholder="App token"
-                    value={p.gotify?.api_token || ""}
-                    onChange={(e) => updateGotify(idx, "api_token", e.target.value)}
-                    className={cn(gotifyDirty?.api_token && "border-amber-500")}
-                  />
-                </PreferenceRow>
-              </div>
-            )}
-
-            {/* Webhook Fields */}
-            {p.provider === "Webhook" && p.enabled && (
-              <PreferenceRow
-                label="URL"
-                help="aura sends a POST request to this URL for each notification."
-                htmlFor={`webhook-url-${idx}`}
-                dirty={!!webhookDirty?.url}
-                error={fieldError("Webhook.URL")}
-                stacked
-              >
-                <Input
-                  id={`webhook-url-${idx}`}
-                  disabled={!editing}
-                  placeholder="https://example.com/webhook"
-                  value={p.webhook?.url || ""}
-                  onChange={(e) => updateWebhook(idx, "url", e.target.value)}
-                  className={cn(webhookDirty?.url && "border-amber-500")}
-                />
-              </PreferenceRow>
-            )}
-
-            {p.provider === "Webhook" && p.enabled && (
-              <PreferenceRow
-                label="Custom Headers"
-                help="Headers sent with each request, like an Authorization header."
-                dirty={!!webhookDirty?.headers && Object.values(webhookDirty.headers).some(Boolean)}
-                stacked
-              >
-                <div className="space-y-2">
-                  {Object.entries(p.webhook?.headers || {}).map(([key, value], i) => (
-                    <div key={key + i} className="flex items-center gap-2">
+                {/* Pushover Fields */}
+                {p.provider === "Pushover" && p.enabled && (
+                  <div className="grid max-sm:divide-y max-sm:divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-border/50">
+                    <PreferenceRow
+                      label="User Key"
+                      help="On your Pushover dashboard."
+                      htmlFor={`pushover-user-key-${idx}`}
+                      dirty={!!pushoverDirty?.user_key}
+                      error={fieldError("Pushover.UserKey")}
+                      stacked
+                    >
                       <Input
+                        id={`pushover-user-key-${idx}`}
                         disabled={!editing}
-                        placeholder="Header Name"
-                        value={editingHeaderKeys[idx]?.[key] !== undefined ? editingHeaderKeys[idx][key] : key}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setEditingHeaderKeys((prev) => ({
-                            ...prev,
-                            [idx]: {
-                              ...(prev[idx] || {}),
-                              [key]: val,
-                            },
-                          }));
-                        }}
-                        onBlur={(e) => {
-                          const rawKey = e.target.value.trim();
-                          const newKey = rawKey.replace(/\s+/g, "_");
-                          if (newKey && newKey !== key) {
-                            const headers = { ...(p.webhook?.headers || {}) };
-                            headers[newKey] = headers[key];
-                            delete headers[key];
-                            updateWebhook(idx, "headers", headers);
-                          }
-                          // Clean up local state for this key
-                          setEditingHeaderKeys((prev) => {
-                            const next = { ...(prev[idx] || {}) };
-                            delete next[key];
-                            return { ...prev, [idx]: next };
-                          });
-                        }}
-                        className={cn(
-                          "w-1/2 font-mono text-xs sm:text-sm",
-                          webhookDirty?.headers?.[key] && "border-amber-500"
-                        )}
+                        placeholder="User key"
+                        value={p.pushover?.user_key || ""}
+                        onChange={(e) => updatePushover(idx, "user_key", e.target.value)}
+                        className={cn(pushoverDirty?.user_key && "border-amber-500")}
                       />
+                    </PreferenceRow>
+                    <PreferenceRow
+                      label="App Token"
+                      help="Under Your Applications in Pushover."
+                      htmlFor={`pushover-app-token-${idx}`}
+                      dirty={!!pushoverDirty?.api_token}
+                      error={fieldError("Pushover.ApiToken")}
+                      stacked
+                    >
                       <Input
+                        id={`pushover-app-token-${idx}`}
                         disabled={!editing}
-                        placeholder="Header Value"
-                        value={value}
-                        onChange={(e) => {
-                          const headers = { ...(p.webhook?.headers || {}) };
-                          headers[key] = e.target.value;
-                          updateWebhook(idx, "headers", headers);
-                        }}
-                        className={cn(
-                          "w-1/2 font-mono text-xs sm:text-sm",
-                          webhookDirty?.headers?.[key] && "border-amber-500"
-                        )}
+                        placeholder="App token"
+                        value={p.pushover?.api_token || ""}
+                        onChange={(e) => updatePushover(idx, "api_token", e.target.value)}
+                        className={cn(pushoverDirty?.api_token && "border-amber-500")}
                       />
+                    </PreferenceRow>
+                  </div>
+                )}
+
+                {/* Gotify Fields */}
+                {p.provider === "Gotify" && p.enabled && (
+                  <div className="grid max-sm:divide-y max-sm:divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-border/50">
+                    <PreferenceRow
+                      label="URL"
+                      help="Like https://gotify.example.com or http://192.168.1.10:8070."
+                      htmlFor={`gotify-url-${idx}`}
+                      dirty={!!gotifyDirty?.url}
+                      error={fieldError("Gotify.URL")}
+                      stacked
+                    >
+                      <Input
+                        id={`gotify-url-${idx}`}
+                        disabled={!editing}
+                        placeholder="https://gotify.example.com"
+                        value={p.gotify?.url || ""}
+                        onChange={(e) => updateGotify(idx, "url", e.target.value)}
+                        className={cn(gotifyDirty?.url && "border-amber-500")}
+                      />
+                    </PreferenceRow>
+                    <PreferenceRow
+                      label="App Token"
+                      help="Under Apps in Gotify."
+                      htmlFor={`gotify-app-token-${idx}`}
+                      dirty={!!gotifyDirty?.api_token}
+                      error={fieldError("Gotify.ApiToken")}
+                      stacked
+                    >
+                      <Input
+                        id={`gotify-app-token-${idx}`}
+                        disabled={!editing}
+                        placeholder="App token"
+                        value={p.gotify?.api_token || ""}
+                        onChange={(e) => updateGotify(idx, "api_token", e.target.value)}
+                        className={cn(gotifyDirty?.api_token && "border-amber-500")}
+                      />
+                    </PreferenceRow>
+                  </div>
+                )}
+
+                {/* Webhook Fields */}
+                {p.provider === "Webhook" && p.enabled && (
+                  <PreferenceRow
+                    label="URL"
+                    help="aura sends a POST request to this URL for each notification."
+                    htmlFor={`webhook-url-${idx}`}
+                    dirty={!!webhookDirty?.url}
+                    error={fieldError("Webhook.URL")}
+                    stacked
+                  >
+                    <Input
+                      id={`webhook-url-${idx}`}
+                      disabled={!editing}
+                      placeholder="https://example.com/webhook"
+                      value={p.webhook?.url || ""}
+                      onChange={(e) => updateWebhook(idx, "url", e.target.value)}
+                      className={cn(webhookDirty?.url && "border-amber-500")}
+                    />
+                  </PreferenceRow>
+                )}
+
+                {p.provider === "Webhook" && p.enabled && (
+                  <PreferenceRow
+                    label="Custom Headers"
+                    help="Headers sent with each request, like an Authorization header."
+                    dirty={!!webhookDirty?.headers && Object.values(webhookDirty.headers).some(Boolean)}
+                    stacked
+                  >
+                    <div className="space-y-2">
+                      {Object.entries(p.webhook?.headers || {}).map(([key, value], i) => (
+                        <div key={key + i} className="flex items-center gap-2">
+                          <Input
+                            disabled={!editing}
+                            placeholder="Header Name"
+                            value={editingHeaderKeys[idx]?.[key] !== undefined ? editingHeaderKeys[idx][key] : key}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setEditingHeaderKeys((prev) => ({
+                                ...prev,
+                                [idx]: {
+                                  ...(prev[idx] || {}),
+                                  [key]: val,
+                                },
+                              }));
+                            }}
+                            onBlur={(e) => {
+                              const rawKey = e.target.value.trim();
+                              const newKey = rawKey.replace(/\s+/g, "_");
+                              if (newKey && newKey !== key) {
+                                const headers = { ...(p.webhook?.headers || {}) };
+                                headers[newKey] = headers[key];
+                                delete headers[key];
+                                updateWebhook(idx, "headers", headers);
+                              }
+                              // Clean up local state for this key
+                              setEditingHeaderKeys((prev) => {
+                                const next = { ...(prev[idx] || {}) };
+                                delete next[key];
+                                return { ...prev, [idx]: next };
+                              });
+                            }}
+                            className={cn(
+                              "w-1/2 font-mono text-xs sm:text-sm",
+                              webhookDirty?.headers?.[key] && "border-amber-500"
+                            )}
+                          />
+                          <Input
+                            disabled={!editing}
+                            placeholder="Header Value"
+                            value={value}
+                            onChange={(e) => {
+                              const headers = { ...(p.webhook?.headers || {}) };
+                              headers[key] = e.target.value;
+                              updateWebhook(idx, "headers", headers);
+                            }}
+                            className={cn(
+                              "w-1/2 font-mono text-xs sm:text-sm",
+                              webhookDirty?.headers?.[key] && "border-amber-500"
+                            )}
+                          />
+                          {editing && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                const headers = { ...(p.webhook?.headers || {}) };
+                                delete headers[key];
+                                updateWebhook(idx, "headers", headers);
+                              }}
+                              aria-label="Remove header"
+                              className="h-8 w-8 shrink-0 cursor-pointer text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
                       {editing && (
                         <Button
-                          variant="ghost"
-                          size="icon"
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="cursor-pointer"
                           onClick={() => {
                             const headers = { ...(p.webhook?.headers || {}) };
-                            delete headers[key];
+                            let i = 1;
+                            const newKey = "Header";
+                            while (headers[newKey + i]) i++;
+                            headers[newKey + i] = "";
                             updateWebhook(idx, "headers", headers);
                           }}
-                          aria-label="Remove header"
-                          className="h-8 w-8 shrink-0 cursor-pointer text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Plus className="h-4 w-4" />
+                          Add Header
                         </Button>
                       )}
                     </div>
-                  ))}
-                  {editing && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        const headers = { ...(p.webhook?.headers || {}) };
-                        let i = 1;
-                        const newKey = "Header";
-                        while (headers[newKey + i]) i++;
-                        headers[newKey + i] = "";
-                        updateWebhook(idx, "headers", headers);
-                      }}
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add Header
-                    </Button>
-                  )}
-                </div>
-              </PreferenceRow>
+                  </PreferenceRow>
+                )}
+              </>
             )}
           </PreferenceCard>
         );
@@ -910,88 +949,73 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
 
             return (
               <AccordionItem key={String(key)} value={String(key)} className="border-b-0 px-4 sm:px-5">
-                <AccordionTrigger className="min-w-0 cursor-pointer py-3.5 hover:no-underline">
-                  <span className="min-w-0 flex-1 text-left">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-medium">{label}</span>
-                      {templateDirty && (
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" title="Not saved yet" />
-                      )}
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset",
-                          tpl.enabled
-                            ? "bg-green-500/10 text-green-600 ring-green-500/30 dark:text-green-400"
-                            : "text-muted-foreground ring-border"
+                <div className="flex items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <AccordionTrigger className="min-w-0 cursor-pointer py-3.5 hover:no-underline">
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-medium">{label}</span>
+                          {templateDirty && (
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" title="Not saved yet" />
+                          )}
+                        </span>
+                        {!isDefault && (
+                          <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Customized</span>
                         )}
-                      >
-                        {tpl.enabled ? "On" : "Off"}
                       </span>
-                    </span>
-                    {!isDefault && (
-                      <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Customized</span>
-                    )}
-                  </span>
-                </AccordionTrigger>
+                    </AccordionTrigger>
+                  </div>
+                  <CardSwitch
+                    label={`Send ${label}`}
+                    hideLabel
+                    checked={!!tpl.enabled}
+                    onCheckedChange={(v) => updateTemplate(key, { enabled: v })}
+                    disabled={!editing}
+                  />
+                </div>
 
                 <AccordionContent className="space-y-4 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label
-                      htmlFor={`template-enabled-${String(key)}`}
-                      className="flex cursor-pointer items-center gap-2 text-sm font-medium"
-                    >
-                      <Switch
-                        id={`template-enabled-${String(key)}`}
-                        disabled={!editing}
-                        checked={!!tpl.enabled}
-                        onCheckedChange={(v) => updateTemplate(key, { enabled: v })}
+                  <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                    {/* Restore Default Button */}
+                    {editing && !isDefault && defaultTpl && (
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="cursor-pointer"
-                      />
-                      Send this notification
-                    </label>
+                        onClick={() =>
+                          updateTemplate(key, {
+                            title: defaultTpl.title,
+                            message: defaultTpl.message,
+                            include_image: defaultTpl.include_image,
+                          })
+                        }
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Restore Default
+                      </Button>
+                    )}
 
-                    <div className="flex items-center gap-2">
-                      {/* Restore Default Button */}
-                      {editing && !isDefault && defaultTpl && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="cursor-pointer"
-                          onClick={() =>
-                            updateTemplate(key, {
-                              title: defaultTpl.title,
-                              message: defaultTpl.message,
-                              include_image: defaultTpl.include_image,
-                            })
+                    {/* Test Button */}
+                    {value.enabled && tpl.enabled && enabledProviders.length > 0 && unknownVars.length === 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="cursor-pointer"
+                        onClick={() => {
+                          log("INFO", "Settings", "Notifications", "Testing notification with template", {
+                            ...tpl,
+                            title: tpl.title || "Test Title",
+                            message: tpl.message || "Test Message",
+                          });
+                          for (const p of enabledProviders) {
+                            SendTestNotification(p, key, tpl, true, value.footer);
                           }
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Restore Default
-                        </Button>
-                      )}
-
-                      {/* Test Button */}
-                      {value.enabled && tpl.enabled && enabledProviders.length > 0 && unknownVars.length === 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="cursor-pointer"
-                          onClick={() => {
-                            log("INFO", "Settings", "Notifications", "Testing notification with template", {
-                              ...tpl,
-                              title: tpl.title || "Test Title",
-                              message: tpl.message || "Test Message",
-                            });
-                            for (const p of enabledProviders) {
-                              SendTestNotification(p, key, tpl, true, value.footer);
-                            }
-                          }}
-                        >
-                          <Send className="h-3.5 w-3.5" />
-                          Test
-                        </Button>
-                      )}
-                    </div>
+                        }}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Test
+                      </Button>
+                    )}
                   </div>
 
                   <div className="space-y-1">

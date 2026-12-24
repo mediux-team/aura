@@ -5,7 +5,14 @@ import { toast } from "sonner";
 
 import React, { useEffect, useRef, useState } from "react";
 
-import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
+import {
+  CardSwitch,
+  EditToggle,
+  PreferenceBlock,
+  PreferenceCard,
+  PreferenceRow,
+  PreferenceSwitch,
+} from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { DuplicateImagesModal } from "@/components/shared/duplicate-images-modal";
 import { VariablePicker, insertAtCursor } from "@/components/shared/variable-picker";
@@ -146,6 +153,28 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
   const nameTemplates = value.save_images_locally.name_templates ?? EMPTY_NAME_TEMPLATES;
   const hasPath = !!value.save_images_locally.path?.trim();
 
+  // The file names are closed until Edit is clicked, with how many aren't the standard ones
+  const [namesOpen, setNamesOpen] = useState(false);
+  const usedNameFields = [
+    ...NAME_TEMPLATE_FIELDS.map(({ key }) => ({ key, variables: imageNameOptions?.variables })),
+    ...(hasPath
+      ? COLLECTION_NAME_TEMPLATE_FIELDS.map(({ key }) => ({ key, variables: imageNameOptions?.collectionVariables }))
+      : []),
+  ];
+  const customNames = usedNameFields.filter(
+    ({ key }) => nameTemplates[key] && nameTemplates[key] !== imageNameOptions?.defaults[key]
+  ).length;
+  const nameProblems = usedNameFields.filter(
+    ({ key, variables }) => variables && nameTemplateProblem(nameTemplates[key] ?? "", variables)
+  ).length;
+  const nameSummary = !imageNameOptions
+    ? ""
+    : nameProblems > 0
+      ? `${nameProblems} can't be used`
+      : customNames > 0
+        ? `${customNames} customized`
+        : "Standard names";
+
   // renderNameField is one file name with its variable picker, variables are the ones it can use
   const renderNameField = (
     field: { key: keyof AppConfigImageNameTemplates; label: string },
@@ -191,33 +220,35 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
     <div className="space-y-5">
       <PreferenceCard
         icon={ImageIcon}
-        title="Image Cache"
+        title="Cache Images"
+        description="Keep downloaded images, so pages load faster."
         action={
-          !(editing && !showActions) && (
-            <ConfirmDestructiveDialogActionButton
-              onConfirm={clearTempImagesFolder}
-              title="Clear Temp Images Folder?"
-              description="This will permanently delete all temporary images. Are you sure you want to continue?"
-              confirmText="Yes, Clear Images"
-              cancelText="Cancel"
-              variant="outline"
-              size="sm"
-              className="cursor-pointer text-destructive hover:text-red-500"
-            >
-              Clear Temp Images
-            </ConfirmDestructiveDialogActionButton>
-          )
+          <>
+            {!(editing && !showActions) && (
+              <ConfirmDestructiveDialogActionButton
+                onConfirm={clearTempImagesFolder}
+                title="Clear Temp Images Folder?"
+                description="This will permanently delete all temporary images. Are you sure you want to continue?"
+                confirmText="Yes, Clear Images"
+                cancelText="Cancel"
+                variant="outline"
+                size="sm"
+                className="cursor-pointer text-destructive hover:text-red-500"
+              >
+                Clear Temp Images
+              </ConfirmDestructiveDialogActionButton>
+            )}
+            <CardSwitch
+              label="Cache Images"
+              hideLabel
+              checked={value.cache_images.enabled}
+              onCheckedChange={(v) => onChange("cache_images", "enabled", v)}
+              disabled={!editing}
+              dirty={dirtyFields.cache_images?.enabled}
+            />
+          </>
         }
-      >
-        <PreferenceSwitch
-          label="Cache Images"
-          description="Keep downloaded images, so pages load faster."
-          checked={value.cache_images.enabled}
-          onCheckedChange={(v) => onChange("cache_images", "enabled", v)}
-          disabled={!editing}
-          dirty={dirtyFields.cache_images?.enabled}
-        />
-      </PreferenceCard>
+      />
 
       <PreferenceCard
         icon={FolderDown}
@@ -291,10 +322,20 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
             label="File Names"
             description="An empty name uses the standard name."
             help="The name of each saved image, the extension is added for you. The standard names work with every media server. Use / for folders, and start with / to place the file in the Path folder instead of next to the media. An empty name uses the standard name. Use the + button to add in variables."
-            stacked
           >
+            <span className={cn("text-xs", nameProblems > 0 ? "text-red-500" : "text-muted-foreground")}>
+              {nameSummary}
+            </span>
+            <EditToggle name="File Names" open={namesOpen} onOpenChange={setNamesOpen} />
+          </PreferenceRow>
+        )}
+
+        {saveLocally && namesOpen && (
+          <PreferenceBlock>
             <div className="space-y-3">
-              {NAME_TEMPLATE_FIELDS.map((field) => renderNameField(field, imageNameOptions?.variables))}
+              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                {NAME_TEMPLATE_FIELDS.map((field) => renderNameField(field, imageNameOptions?.variables))}
+              </div>
               {/* Collections have no folder, so their images are only saved with a Path */}
               {hasPath && (
                 <>
@@ -311,7 +352,7 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
                 </>
               )}
             </div>
-          </PreferenceRow>
+          </PreferenceBlock>
         )}
       </PreferenceCard>
       <DuplicateImagesModal open={duplicatesOpen} onOpenChange={setDuplicatesOpen} />

@@ -1,5 +1,3 @@
-import { Film } from "lucide-react";
-
 import React from "react";
 
 import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
@@ -17,7 +15,7 @@ interface ConfigSectionTMDBProps {
 }
 
 export const ConfigSectionTMDB: React.FC<ConfigSectionTMDBProps> = ({ value, editing, dirtyFields = {}, onChange }) => (
-  <PreferenceCard icon={Film} title="TMDB">
+  <PreferenceCard>
     <PreferenceRow
       label="Token"
       help="Optional. aura only uses it to find an item's TMDB ID from its TVDB ID, when the media server doesn't have the TMDB ID. Use the API Read Access Token or the API Key from your TMDB account's API settings."

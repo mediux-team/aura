@@ -4,7 +4,12 @@ import { toast } from "sonner";
 
 import React, { useEffect, useRef, useState } from "react";
 
-import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
+import {
+  ConnectionStatus,
+  PreferenceBlock,
+  PreferenceCard,
+  PreferenceRow,
+} from "@/components/settings-onboarding/preference-card";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { MediuxSignInCode, useStartMediuxSignIn } from "@/components/shared/mediux-sign-in";
@@ -103,88 +108,48 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   const status = !account ? "unknown" : account.connected ? "ok" : account.needs_reconnect ? "error" : "unknown";
 
   return (
-    <PreferenceCard
-      icon={MediuxLogoIcon}
-      title="MediUX"
-      status={
-        <ConnectionStatus
-          status={status}
-          checking={account === null}
-          labels={{ ok: "Signed in", error: "Sign in again", unknown: "Not signed in" }}
-        />
-      }
-      invalid={Object.values(displayErrors).some(Boolean)}
-    >
-      <PreferenceRow
-        label="Account"
+    <div className="space-y-5">
+      <PreferenceCard
+        icon={MediuxLogoIcon}
+        title="Account"
         help={
           <>
             Optional. Sign in to use the creators you follow and hide on <MediuxLink />, and to follow and hide them
-            from aura. aura doesn't need an account for anything else. The creators are in User Preferences.
+            from aura. aura doesn't need an account for anything else. The creators are on the Creators page in
+            Settings.
           </>
         }
-        stacked
+        status={
+          <ConnectionStatus
+            status={status}
+            checking={account === null}
+            labels={{ ok: "Signed in", error: "Sign in again", unknown: "Not signed in" }}
+          />
+        }
       >
-        {pending ? (
-          <MediuxSignInCode pending={pending} />
-        ) : account?.connected ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Avatar className="h-8 w-8">
-                  {/* The avatar from signing in, as accounts without sets aren't in MediUX's list of creators */}
-                  <AvatarImage
-                    src={
-                      account.avatar_id
-                        ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}&username=${encodeURIComponent(account.username ?? "")}`
-                        : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
-                    }
-                    alt=""
-                  />
-                  <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <span className="text-sm">
-                  Signed in as <span className="font-medium">{account.username}</span>
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!editing || busy}
-                onClick={signOut}
-                className="cursor-pointer"
-              >
-                Sign Out
-              </Button>
-            </div>
-            {/* Sign ins from before aura could follow and hide creators */}
-            {!account.can_manage_creators && (
+        <PreferenceBlock>
+          {pending ? (
+            <MediuxSignInCode pending={pending} />
+          ) : account?.connected ? (
+            <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
-                  aura can now follow and hide creators for you. Sign in again to allow it.
-                </p>
-                <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
-                  {starting ? "Getting a code..." : "Sign In Again"}
-                </Button>
-              </div>
-            )}
-            {account.error && <p className="text-sm text-destructive">{account.error}</p>}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {account?.needs_reconnect && (
-              <p className="text-sm text-destructive">
-                <MediuxLink /> signed aura out of {account.username}. aura keeps using your saved lists. Sign in again
-                to update them.
-              </p>
-            )}
-            {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
-                {starting ? "Getting a code..." : "Sign In to MediUX"}
-              </Button>
-              {/* Signing out clears the saved lists */}
-              {account?.needs_reconnect && (
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    {/* The avatar from signing in, as accounts without sets aren't in MediUX's list of creators */}
+                    <AvatarImage
+                      src={
+                        account.avatar_id
+                          ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}&username=${encodeURIComponent(account.username ?? "")}`
+                          : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
+                      }
+                      alt=""
+                    />
+                    <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm">
+                    Signed in as <span className="font-medium">{account.username}</span>
+                  </span>
+                </div>
                 <Button
                   variant="outline"
                   size="sm"
@@ -194,40 +159,81 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
                 >
                   Sign Out
                 </Button>
+              </div>
+              {/* Sign ins from before aura could follow and hide creators */}
+              {!account.can_manage_creators && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
+                    aura can now follow and hide creators for you. Sign in again to allow it.
+                  </p>
+                  <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
+                    {starting ? "Getting a code..." : "Sign In Again"}
+                  </Button>
+                </div>
               )}
+              {account.error && <p className="text-sm text-destructive">{account.error}</p>}
             </div>
-          </div>
-        )}
-      </PreferenceRow>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {account?.needs_reconnect && (
+                <p className="text-sm text-destructive">
+                  <MediuxLink /> signed aura out of {account.username}. aura keeps using your saved lists. Sign in again
+                  to update them.
+                </p>
+              )}
+              {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
+                  {starting ? "Getting a code..." : "Sign In to MediUX"}
+                </Button>
+                {/* Signing out clears the saved lists */}
+                {account?.needs_reconnect && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!editing || busy}
+                    onClick={signOut}
+                    className="cursor-pointer"
+                  >
+                    Sign Out
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </PreferenceBlock>
+      </PreferenceCard>
 
-      <PreferenceRow
-        label="Download Quality"
-        help="Optimized uses MediUX’s smaller JPG when available. Original keeps the full-quality file. Logos always use the original. If your server can’t read the format, aura converts it to PNG."
-        htmlFor="mediux-download-quality-trigger"
-        dirty={dirtyFields.download_quality}
-        error={errors.download_quality}
-        stackOnPhones
-      >
-        <Select
-          disabled={!editing}
-          value={value.download_quality}
-          onValueChange={(v) => onChange("download_quality", v as AppConfigMediux["download_quality"])}
+      <PreferenceCard invalid={Object.values(displayErrors).some(Boolean)}>
+        <PreferenceRow
+          label="Download Quality"
+          help="Optimized uses MediUX’s smaller JPG when available. Original keeps the full-quality file. Logos always use the original. If your server can’t read the format, aura converts it to PNG."
+          htmlFor="mediux-download-quality-trigger"
+          dirty={dirtyFields.download_quality}
+          error={errors.download_quality}
+          stackOnPhones
         >
-          <SelectTrigger
-            id="mediux-download-quality-trigger"
-            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.download_quality && "border-amber-500")}
+          <Select
+            disabled={!editing}
+            value={value.download_quality}
+            onValueChange={(v) => onChange("download_quality", v as AppConfigMediux["download_quality"])}
           >
-            <SelectValue placeholder="Select quality..." />
-          </SelectTrigger>
-          <SelectContent>
-            {QUALITY_OPTIONS.map((q) => (
-              <SelectItem key={q} value={q} className="cursor-pointer">
-                {QUALITY_LABELS[q]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </PreferenceRow>
-    </PreferenceCard>
+            <SelectTrigger
+              id="mediux-download-quality-trigger"
+              className={cn("w-full cursor-pointer sm:w-44", dirtyFields.download_quality && "border-amber-500")}
+            >
+              <SelectValue placeholder="Select quality..." />
+            </SelectTrigger>
+            <SelectContent>
+              {QUALITY_OPTIONS.map((q) => (
+                <SelectItem key={q} value={q} className="cursor-pointer">
+                  {QUALITY_LABELS[q]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PreferenceRow>
+      </PreferenceCard>
+    </div>
   );
 };

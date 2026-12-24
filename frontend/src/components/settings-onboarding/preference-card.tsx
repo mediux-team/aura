@@ -1,8 +1,9 @@
-import { HelpCircle, Loader2 } from "lucide-react";
+import { Check, HelpCircle, Loader2, Pencil } from "lucide-react";
 
-import React from "react";
+import React, { useState } from "react";
 
 import { PopoverHelp } from "@/components/shared/popover-help";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 
@@ -31,7 +32,7 @@ export function HelpTip({ label, children }: { label: string; children: React.Re
   );
 }
 
-// A card of preferences, with an icon, a title and the rows below
+// A card of preferences, with an icon, a title and the rows below. Without a title it only has the rows
 export function PreferenceCard({
   icon: Icon,
   logo,
@@ -47,7 +48,7 @@ export function PreferenceCard({
 }: {
   icon?: IconComponent;
   logo?: string; // Image shown instead of the icon
-  title: string;
+  title?: string;
   description?: React.ReactNode;
   status?: React.ReactNode; // Shown next to the title
   help?: React.ReactNode; // More about the card, behind a ? button
@@ -65,34 +66,121 @@ export function PreferenceCard({
         className
       )}
     >
-      <div
-        className={cn(
-          "flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5",
-          children && "border-b border-border/60"
-        )}
-      >
-        <div className="flex min-w-0 flex-[1_1_9rem] items-start gap-3">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/25">
-            {logo ? (
-              <img src={logo} alt="" aria-hidden="true" className="h-4.5 w-4.5 object-contain" />
-            ) : (
-              Icon && <Icon className="h-4 w-4" />
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="font-semibold leading-tight">{title}</h3>
-              {help && <HelpTip label={title}>{help}</HelpTip>}
-              {status}
+      {title && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5",
+            children && "border-b border-border/60"
+          )}
+        >
+          <div className={cn("flex min-w-0 flex-[1_1_9rem] gap-3", description ? "items-start" : "items-center")}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/25">
+              {logo ? (
+                <img src={logo} alt="" aria-hidden="true" className="h-4.5 w-4.5 object-contain" />
+              ) : (
+                Icon && <Icon className="h-4 w-4" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 className="font-semibold leading-tight">{title}</h3>
+                {help && <HelpTip label={title}>{help}</HelpTip>}
+                {status}
+              </div>
+              {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
             </div>
-            {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
+          {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
         </div>
-        {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
-      </div>
+      )}
       {children && <div className="divide-y divide-border/50">{children}</div>}
     </Card>
   );
+}
+
+// The Enabled switch in a card's header
+export function CardSwitch({
+  label = "Enabled",
+  hideLabel = false,
+  checked,
+  onCheckedChange,
+  disabled,
+  dirty = false,
+  title,
+}: {
+  label?: string;
+  hideLabel?: boolean; // Only read out, for a card that is one setting
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  dirty?: boolean; // Changed but not saved yet
+  title?: string;
+}) {
+  const id = React.useId();
+  return (
+    <div className="flex items-center gap-2" title={title}>
+      {dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" title="Not saved yet" />}
+      {!hideLabel && (
+        <label htmlFor={id} className="cursor-pointer text-xs text-muted-foreground">
+          {label}
+        </label>
+      )}
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        aria-label={hideLabel ? label : undefined}
+        className="cursor-pointer"
+      />
+    </div>
+  );
+}
+
+// The Edit and Done button of settings that are closed until they're needed
+export function EditToggle({
+  name,
+  open,
+  onOpenChange,
+  keepOpenReason,
+}: {
+  name: string; // What is edited, read out with the button
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  keepOpenReason?: string; // Why it can't be closed right now
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => onOpenChange(!open)}
+      disabled={open && !!keepOpenReason}
+      title={open ? keepOpenReason : undefined}
+      aria-expanded={open}
+      aria-label={open ? `Close ${name} settings` : `Edit ${name}`}
+      data-settings-toggle=""
+      className="cursor-pointer"
+    >
+      {open ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+      {open ? "Done" : "Edit"}
+    </Button>
+  );
+}
+
+// Which cards of a list are open, by their place in it. The ones with unsaved changes start open
+export function useOpenCards(dirtyCards: (object | undefined)[] = []) {
+  const [openCards, setOpenCards] = useState<number[]>(() =>
+    dirtyCards.flatMap((dirty, index) => (dirty && Object.values(dirty).some(Boolean) ? [index] : []))
+  );
+  return {
+    isOpen: (index: number) => openCards.includes(index),
+    setOpen: (index: number, open: boolean) =>
+      setOpenCards((prev) => [...prev.filter((i) => i !== index), ...(open ? [index] : [])]),
+    // The cards after a removed one move up
+    removed: (index: number) =>
+      setOpenCards((prev) => prev.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i))),
+  };
 }
 
 // A preference with its label on the left and the control on the right, or below it when stacked

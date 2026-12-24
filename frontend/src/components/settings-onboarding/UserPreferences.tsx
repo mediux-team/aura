@@ -4,8 +4,6 @@ import { Download, Film, Gauge, LayoutGrid, Library, MousePointerClick, Tv } fro
 
 import React from "react";
 
-import { FavoriteCreatorsCard } from "@/components/settings-onboarding/FavoriteCreators";
-import { FollowedHiddenCreatorsCard } from "@/components/settings-onboarding/FollowedHiddenCreators";
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { SegmentedControl, ToggleChips } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
@@ -367,9 +365,6 @@ export function UserPreferencesCard() {
           onCheckedChange={setRotateSearchHints}
         />
       </PreferenceCard>
-
-      <FollowedHiddenCreatorsCard />
-      <FavoriteCreatorsCard />
     </div>
   );
 }
