@@ -8,6 +8,7 @@ import (
 	"aura/utils"
 	"context"
 	"fmt"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -136,7 +137,7 @@ func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaS
 	return item, found, logging.LogErrorInfo{}
 }
 
-// applyToOtherMediaServers runs apply for the item on every other media server that has it.
+// applyToOtherMediaServers runs apply for the item on every other media server that has it, on all of them at the same time.
 // It is logged on its own, so problems on another media server are warnings and don't change the result for the main one.
 func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, what string, supported func(server config.Config_MediaServer) bool,
 	apply func(ctx context.Context, server config.Config_MediaServer, msClient MediaServerInterface, item *models.MediaItem) logging.LogErrorInfo) {
@@ -151,34 +152,56 @@ func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, wh
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer logAction.Complete()
 
-	for _, server := range servers {
+	// What happened on each media server, logged once they are all done
+	outcomes, problems := make([]string, len(servers)), make([]string, len(servers))
+	atTheSameTime(ctx, len(servers), func(i int) {
+		server := servers[i]
 		// Emby, Jellyfin and Silo need the User ID, which is set once aura has connected to the media server.
 		// The library refresh already warns when it can't connect.
 		if (server.Type == "Emby" || server.Type == "Jellyfin" || server.Type == "Silo") && server.UserID == "" {
-			logAction.AppendResult(server.Name, "not connected")
-			continue
+			outcomes[i] = "not connected"
+			return
 		}
 
+		// Replaced below, unless this media server panics
+		problems[i] = "something went wrong"
 		item, found, Err := FindMediaItemOnMediaServer(ctx, server, mainItem)
-		if Err.Message != "" {
-			warnOtherMediaServer(logAction, server, mainItem, what, Err.Message)
-			continue
+		if Err.Message == "" && !found {
+			outcomes[i], problems[i] = "not found", ""
+			return
 		}
-		if !found {
-			logAction.AppendResult(server.Name, "not found")
-			continue
+		var msClient MediaServerInterface
+		if Err.Message == "" {
+			msClient, Err = newOtherMediaServerClient(&server)
 		}
-
-		msClient, Err := newOtherMediaServerClient(&server)
 		if Err.Message == "" {
 			Err = apply(ctx, server, msClient, &item)
 		}
-		if Err.Message != "" {
-			warnOtherMediaServer(logAction, server, mainItem, what, Err.Message)
+		outcomes[i], problems[i] = "applied", Err.Message
+	})
+	for i, server := range servers {
+		if problems[i] != "" {
+			warnOtherMediaServer(logAction, server, mainItem, what, problems[i])
 			continue
 		}
-		logAction.AppendResult(server.Name, "applied")
+		logAction.AppendResult(server.Name, outcomes[i])
 	}
+}
+
+// atTheSameTime runs do for each number below count at once, and waits for all of them. A panic is logged.
+func atTheSameTime(ctx context.Context, count int, do func(i int)) {
+	var wg sync.WaitGroup
+	for i := range count {
+		wg.Go(func() {
+			defer func() {
+				if r := recover(); r != nil {
+					logging.PanicIn(ctx, "Update Media Servers", r, debug.Stack())
+				}
+			}()
+			do(i)
+		})
+	}
+	wg.Wait()
 }
 
 // itemInEveryLibrary is the main media server's item, and when that is Silo, the same item in its other libraries,

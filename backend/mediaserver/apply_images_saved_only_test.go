@@ -60,8 +60,9 @@ func TestApplyImagesOffWithoutSavingStillApplies(t *testing.T) {
 	calls := setupSavedOnlyTest(t, false, false)
 
 	result := applyPoster(t)
+	slices.Sort(*calls)
 	// Images go somewhere: without saving locally they are applied
-	if want := []string{"main: image 100", "silo: image movie-tmdb-1", "plex2: image 998"}; !slices.Equal(*calls, want) {
+	if want := []string{"main: image 100", "plex2: image 998", "silo: image movie-tmdb-1"}; !slices.Equal(*calls, want) {
 		t.Errorf("calls = %v, want %v", *calls, want)
 	}
 	if result.SavedOnly {

@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeMediaServer records what is applied, instead of calling a media server
@@ -110,7 +111,8 @@ func TestApplyToOtherMediaServers(t *testing.T) {
 
 	applyImage(models.MediaItem{TMDB_ID: "1", Type: "movie", LibraryTitle: "Movies", RatingKey: "100"})
 	// Silo through its library map, Plex 2 by library title. Jellyfin isn't connected yet and Paused is turned off.
-	want := []string{"silo: image movie-tmdb-1", "plex2: image 998"}
+	want := []string{"plex2: image 998", "silo: image movie-tmdb-1"}
+	slices.Sort(*calls)
 	if !slices.Equal(*calls, want) {
 		t.Errorf("calls = %v, want %v", *calls, want)
 	}
@@ -122,6 +124,45 @@ func TestApplyToOtherMediaServers(t *testing.T) {
 	}
 }
 
+func TestOtherMediaServersAreUpdatedAtTheSameTime(t *testing.T) {
+	setupOtherMediaServersTest(t)
+	movie := models.MediaItem{TMDB_ID: "1", Type: "movie", LibraryTitle: "Movies"}
+
+	// Each media server waits until the other one has started
+	var started sync.WaitGroup
+	started.Add(2)
+	both := make(chan struct{})
+	go func() {
+		started.Wait()
+		close(both)
+	}()
+	applyToOtherMediaServers(context.Background(), movie, "the poster image", nil, func(_ context.Context, server config.Config_MediaServer, _ MediaServerInterface, _ *models.MediaItem) logging.LogErrorInfo {
+		started.Done()
+		select {
+		case <-both:
+		case <-time.After(5 * time.Second):
+			t.Errorf("%s was updated on its own", server.Name)
+		}
+		return logging.LogErrorInfo{}
+	})
+
+	// A panic on one media server doesn't stop the other one
+	var mu sync.Mutex
+	applied := []string{}
+	applyToOtherMediaServers(context.Background(), movie, "the poster image", nil, func(_ context.Context, server config.Config_MediaServer, _ MediaServerInterface, _ *models.MediaItem) logging.LogErrorInfo {
+		if server.ID == "silo" {
+			panic("broken")
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		applied = append(applied, server.ID)
+		return logging.LogErrorInfo{}
+	})
+	if !slices.Equal(applied, []string{"plex2"}) {
+		t.Errorf("applied = %v, want plex2", applied)
+	}
+}
+
 func TestApplyToOtherMediaServersEditions(t *testing.T) {
 	calls, _ := setupOtherMediaServersTest(t)
 
@@ -130,7 +171,8 @@ func TestApplyToOtherMediaServersEditions(t *testing.T) {
 	// Otherwise the base item, as Silo has no editions
 	applyImage(models.MediaItem{TMDB_ID: "2", Type: "movie", LibraryTitle: "4K Movies", Edition: "Imax"})
 
-	want := []string{"silo: image movie-tmdb-1", "plex2: image 999", "silo: image movie-tmdb-2"}
+	want := []string{"plex2: image 999", "silo: image movie-tmdb-1", "silo: image movie-tmdb-2"}
+	slices.Sort(*calls)
 	if !slices.Equal(*calls, want) {
 		t.Errorf("calls = %v, want %v", *calls, want)
 	}
@@ -163,7 +205,8 @@ func TestRatingsAndLabelsOnOtherMediaServers(t *testing.T) {
 	})
 
 	// Ratings on Plex and Silo, labels on Plex only
-	want := []string{"silo: rating movie-tmdb-1", "plex2: rating 998", "plex2: labels 998"}
+	want := []string{"plex2: labels 998", "plex2: rating 998", "silo: rating movie-tmdb-1"}
+	slices.Sort(*calls)
 	if !slices.Equal(*calls, want) {
 		t.Errorf("calls = %v, want %v", *calls, want)
 	}
@@ -199,7 +242,7 @@ func TestSiloAppliesToEveryLibraryOnOtherMediaServers(t *testing.T) {
 		wantSaved      []string
 	}{
 		{"Silo", "Silo", poster,
-			[]string{"main: image show-1", "plex2: image 41", "silo2: image show-1", "plex2: image 10"},
+			[]string{"main: image show-1", "plex2: image 10", "plex2: image 41", "silo2: image show-1"},
 			[]string{"main 4K Series", "main Series", "plex2 4K Series", "plex2 Series", "silo2 4K Series", "silo2 Series"}},
 		{"season only one library has", "Silo", models.ImageFile{ID: "s", Type: "season_poster", SeasonNumber: &two},
 			[]string{"main: image show-1", "plex2: image 41", "silo2: image show-1"},
@@ -229,14 +272,16 @@ func TestSiloAppliesToEveryLibraryOnOtherMediaServers(t *testing.T) {
 			cache.ServerLibraryStore("plex2").UpdateSection(movieSection("4K Series", show("41", "4K Series", one, two)))
 			cache.ServerLibraryStore("plex2").UpdateSection(movieSection("Series", show("10", "Series", one)))
 
-			reads := 0
+			reads, mu := 0, &sync.Mutex{}
 			client := func(server *config.Config_MediaServer) (MediaServerInterface, logging.LogErrorInfo) {
-				f := fakeMediaServer{server: *server, calls: calls, details: details, mu: &sync.Mutex{}}
+				f := fakeMediaServer{server: *server, calls: calls, details: details, mu: mu}
 				return recordingImageIDServer{fakeImageIDServer{fakeMediaServer: f, reads: &reads}}, logging.LogErrorInfo{}
 			}
 			newMainMediaServerClient, newOtherMediaServerClient = client, client
 			saved := []string{}
 			saveAppliedImages = func(_ context.Context, images []database.AppliedImage) logging.LogErrorInfo {
+				mu.Lock()
+				defer mu.Unlock()
 				for _, image := range images {
 					saved = append(saved, image.ServerID+" "+image.LibraryTitle)
 				}
@@ -244,6 +289,7 @@ func TestSiloAppliesToEveryLibraryOnOtherMediaServers(t *testing.T) {
 			}
 
 			ApplyImages(context.Background(), context.Background(), show("show-1", "4K Series", one, two), []models.ImageFile{tc.image}, nil)
+			slices.Sort(*calls)
 			if !slices.Equal(*calls, tc.want) {
 				t.Errorf("calls = %q, want %q", *calls, tc.want)
 			}
@@ -252,6 +298,63 @@ func TestSiloAppliesToEveryLibraryOnOtherMediaServers(t *testing.T) {
 				t.Errorf("saved = %q, want %q", saved, tc.wantSaved)
 			}
 		})
+	}
+}
+
+// pairedServer waits in its first two images until both have started
+type pairedServer struct {
+	fakeMediaServer
+	started *sync.WaitGroup
+}
+
+func (f pairedServer) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) logging.LogErrorInfo {
+	f.started.Done()
+	both := make(chan struct{})
+	go func() {
+		f.started.Wait()
+		close(both)
+	}()
+	select {
+	case <-both:
+		return f.fakeMediaServer.DownloadApplyImageToMediaItem(ctx, item, source)
+	case <-time.After(5 * time.Second):
+		return logging.LogErrorInfo{Message: "updated on its own"}
+	}
+}
+
+func TestSiloLibrariesAreUpdatedAtTheSameTime(t *testing.T) {
+	calls, details := setupOtherMediaServersTest(t)
+	previousMain := newMainMediaServerClient
+	t.Cleanup(func() {
+		newMainMediaServerClient = previousMain
+		cache.LibraryStore.ClearAllSections()
+	})
+	cfg := config.DefaultConfig()
+	cfg.MediaServers = []config.Config_MediaServer{
+		{ID: "main", Name: "Silo", Enabled: true, Type: "Silo", UserID: "user"},
+		{ID: "plex2", Name: "Plex 2", Enabled: true, Type: "Plex", LibraryMap: map[string]string{"4K Movies": "4K Movies", "Movies": "Movies"}},
+	}
+	cfg.MainMediaServer = "main"
+	cfg.LoadMainMediaServer()
+	config.Current = cfg
+	movie := models.MediaItem{TMDB_ID: "1", Type: "movie", RatingKey: "movie-1", LibraryTitle: "4K Movies"}
+	for library, ratingKey := range map[string]string{"4K Movies": "41", "Movies": "10"} {
+		cache.LibraryStore.UpdateSection(movieSection(library, models.MediaItem{TMDB_ID: "1", Type: "movie", RatingKey: "movie-1", LibraryTitle: library}))
+		cache.ServerLibraryStore("plex2").UpdateSection(movieSection(library, models.MediaItem{TMDB_ID: "1", Type: "movie", RatingKey: ratingKey, LibraryTitle: library}))
+	}
+	mu, started := &sync.Mutex{}, &sync.WaitGroup{}
+	started.Add(2)
+	newMainMediaServerClient = func(server *config.Config_MediaServer) (MediaServerInterface, logging.LogErrorInfo) {
+		return fakeMediaServer{server: *server, calls: calls, details: details, mu: mu}, logging.LogErrorInfo{}
+	}
+	newOtherMediaServerClient = func(server *config.Config_MediaServer) (MediaServerInterface, logging.LogErrorInfo) {
+		return pairedServer{fakeMediaServer{server: *server, calls: calls, details: details, mu: mu}, started}, logging.LogErrorInfo{}
+	}
+
+	ApplyImages(context.Background(), context.Background(), movie, []models.ImageFile{{ID: "p", Type: "poster"}}, nil)
+	slices.Sort(*calls)
+	if want := []string{"main: image movie-1", "plex2: image 10", "plex2: image 41"}; !slices.Equal(*calls, want) {
+		t.Errorf("calls = %q, want %q", *calls, want)
 	}
 }
 

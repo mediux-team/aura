@@ -13,6 +13,8 @@ import (
 	"image/png"
 	"os"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -160,6 +162,61 @@ func TestImportMissingJPG(t *testing.T) {
 		}
 		if _, err := png.Decode(bytes.NewReader(remote.PNG)); err != nil {
 			t.Fatal(err)
+		}
+		return logging.LogErrorInfo{}
+	})
+	if failure.Message != "" || attempts != 2 {
+		t.Fatalf("attempts %d, error %v", attempts, failure)
+	}
+}
+
+func TestDestinationsShareOneFetch(t *testing.T) {
+	data, err := os.ReadFile("testdata/alpha.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := New(models.ImageFile{ID: "test", Type: "poster", Extension: "avif"})
+	var fetches atomic.Int32
+	source.Fetch = func(context.Context, models.ImageFile, mediux.ImageQuality, string) (mediux.DownloadedImage, logging.LogErrorInfo) {
+		fetches.Add(1)
+		return mediux.DownloadedImage{Data: data, ContentType: "image/avif", Quality: mediux.ImageQualityOriginal}, logging.LogErrorInfo{}
+	}
+	var wg sync.WaitGroup
+	for server, want := range map[string]string{"Emby": "image/png", "Jellyfin": "image/avif", "Silo": "image/png", "Tofa": "image/png"} {
+		wg.Go(func() {
+			if _, mime, failure := source.Bytes(t.Context(), server); failure.Message != "" || mime != want {
+				t.Errorf("%s got %s: %s", server, mime, failure.Message)
+			}
+			if source.UploadedHash(server) == "" {
+				t.Errorf("%s has no hash", server)
+			}
+		})
+	}
+	wg.Wait()
+	if fetches.Load() != 1 {
+		t.Errorf("fetched %d times, want once", fetches.Load())
+	}
+}
+
+// Another media server can fetch the image while Plex tries the JPG
+func TestImportMissingJPGFetchedMeanwhile(t *testing.T) {
+	previous := config.Current.Mediux.DownloadQuality
+	config.Current.Mediux.DownloadQuality = "optimized"
+	t.Cleanup(func() { config.Current.Mediux.DownloadQuality = previous })
+	data, err := os.ReadFile("testdata/alpha.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := New(models.ImageFile{ID: "test", Type: "poster", Extension: "avif"})
+	source.Fetch = func(context.Context, models.ImageFile, mediux.ImageQuality, string) (mediux.DownloadedImage, logging.LogErrorInfo) {
+		return mediux.DownloadedImage{Data: data, ContentType: "image/avif", Quality: mediux.ImageQualityOriginal}, logging.LogErrorInfo{}
+	}
+	attempts := 0
+	failure := source.Import(t.Context(), "Plex", func(remote Remote) logging.LogErrorInfo {
+		attempts++
+		if remote.URL == mediux.JPGImageURL(source.File) {
+			_, _, _ = source.Bytes(t.Context(), "Jellyfin")
+			return logging.LogErrorInfo{Message: "no JPG"}
 		}
 		return logging.LogErrorInfo{}
 	})

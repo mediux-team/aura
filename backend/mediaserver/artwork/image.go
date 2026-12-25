@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"sync"
 )
 
 // File formats are independent of the slots in models.MediaServerTakesImage.
@@ -33,9 +34,10 @@ func SupportsImageFormat(server, format string) bool {
 	return supportedImageFormats[server][format]
 }
 
-// Image belongs to one download. Its destinations are processed sequentially,
+// Image belongs to one download. Its destinations share it, also at the same time,
 // so even with the disk cache off we fetch and convert at most once.
 type Image struct {
+	mu              sync.Mutex // Protects download, png and ConversionError
 	File            models.ImageFile
 	Label           string
 	Fetch           func(context.Context, models.ImageFile, mediux.ImageQuality, string) (mediux.DownloadedImage, logging.LogErrorInfo)
@@ -50,6 +52,8 @@ func New(file models.ImageFile) *Image {
 
 // Bytes returns a single file all the given destinations can read.
 func (i *Image) Bytes(ctx context.Context, servers ...string) ([]byte, string, logging.LogErrorInfo) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
 	if i.download.Data == nil {
 		download, err := i.Fetch(ctx, i.File, mediux.ImageQualityOriginal, i.Label)
 		if err.Message != "" {
@@ -74,8 +78,17 @@ func (i *Image) Bytes(ctx context.Context, servers ...string) ([]byte, string, l
 	return i.download.Data, i.download.ContentType, logging.LogErrorInfo{}
 }
 
+// fetched is what Bytes downloaded so far
+func (i *Image) fetched() mediux.DownloadedImage {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return i.download
+}
+
 // UploadedHash is the SHA-1 of the file Bytes gave for the server, empty when it wasn't fetched
 func (i *Image) UploadedHash(server string) string {
+	i.mu.Lock()
+	defer i.mu.Unlock()
 	data := i.download.Data
 	if data != nil && !SupportsImageFormat(server, i.download.ContentType) {
 		data = i.png
@@ -105,11 +118,11 @@ func (i *Image) Import(ctx context.Context, server string, send func(Remote) log
 		return err
 	}
 	result := send(remote)
-	if result.Message == "" || i.download.Data != nil || !mediux.UsesJPG(i.File) {
+	if result.Message == "" || remote.URL != mediux.JPGImageURL(i.File) {
 		return result
 	}
 	_, _, fetchErr := i.Bytes(ctx)
-	if fetchErr.Message != "" || i.download.Quality != mediux.ImageQualityOriginal {
+	if fetchErr.Message != "" || i.fetched().Quality != mediux.ImageQualityOriginal {
 		return result
 	}
 	fallback, err := i.remote(ctx, server)
@@ -120,10 +133,11 @@ func (i *Image) Import(ctx context.Context, server string, send func(Remote) log
 }
 
 func (i *Image) remote(ctx context.Context, server string) (Remote, logging.LogErrorInfo) {
-	if i.download.Quality == mediux.ImageQualityOptimized || (i.download.Data == nil && mediux.UsesJPG(i.File)) {
+	download := i.fetched()
+	if download.Quality == mediux.ImageQualityOptimized || (download.Data == nil && mediux.UsesJPG(i.File)) {
 		return Remote{URL: mediux.JPGImageURL(i.File)}, logging.LogErrorInfo{}
 	}
-	format := i.download.ContentType
+	format := download.ContentType
 	if format == "" {
 		ext, err := mediux.ImageExtension(ctx, i.File)
 		if err.Message != "" {

@@ -15,6 +15,7 @@ import (
 	"aura/utils"
 	"context"
 	"fmt"
+	"sync"
 )
 
 type MediaServerInterface interface {
@@ -293,16 +294,22 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 	}
 
 	// Another media server can also have one item for every library
+	var mu sync.Mutex
 	done := map[string]bool{}
-	for i, mainItem := range itemInEveryLibrary(*item) {
+	mainItems := itemInEveryLibrary(*item)
+	atTheSameTime(ctx, len(mainItems), func(i int) {
+		mainItem := mainItems[i]
 		applyToOtherMediaServers(ctx, mainItem, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, server config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-			key := server.ID + "|" + otherItem.RatingKey
-			if done[key] {
-				return logging.LogErrorInfo{}
-			}
-			done[key] = true
 			if ratingKey, _ := imagePlace(*otherItem, imageFile); i > 0 && ratingKey == "" {
 				logging.Event(ctx, logging.LevelDebug, "This library doesn't have the season or episode", nil)
+				return logging.LogErrorInfo{}
+			}
+			key := server.ID + "|" + otherItem.RatingKey
+			mu.Lock()
+			applied := done[key]
+			done[key] = true
+			mu.Unlock()
+			if applied {
 				return logging.LogErrorInfo{}
 			}
 			Err := msClient.DownloadApplyImageToMediaItem(ctx, otherItem, source)
@@ -311,7 +318,7 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 			}
 			return Err
 		})
-	}
+	})
 	// Ordinary secondary server errors are warnings. A conversion failure needs
 	// to reach Download History so the user can retry the image.
 	return source.ConversionError

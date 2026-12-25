@@ -106,11 +106,14 @@ func TestApplyImagesSavesTheImageIDs(t *testing.T) {
 	}
 	newMainMediaServerClient, newOtherMediaServerClient = client, client
 
+	var mu sync.Mutex
 	saved, forgotten := []string{}, []string{}
 	describe := func(image database.AppliedImage) string {
 		return image.ServerID + " " + image.LibraryTitle + " " + image.ImageType + ": " + image.ServerImageID
 	}
 	saveAppliedImages = func(ctx context.Context, images []database.AppliedImage) logging.LogErrorInfo {
+		mu.Lock()
+		defer mu.Unlock()
 		for _, image := range images {
 			if !image.FromDownload || image.PictureHash != "hash" || image.SavedAt == 0 || image.TMDB_ID != "1" {
 				t.Errorf("saved image = %+v, want it from a download", image)
@@ -120,6 +123,8 @@ func TestApplyImagesSavesTheImageIDs(t *testing.T) {
 		return logging.LogErrorInfo{}
 	}
 	deleteAppliedImages = func(ctx context.Context, images []database.AppliedImage) logging.LogErrorInfo {
+		mu.Lock()
+		defer mu.Unlock()
 		for _, image := range images {
 			forgotten = append(forgotten, describe(image))
 		}

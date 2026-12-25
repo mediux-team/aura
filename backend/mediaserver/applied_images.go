@@ -81,17 +81,16 @@ func addAppliedImage(ctx context.Context, server config.Config_MediaServer, main
 // save saves the IDs the media servers gave the applied images. An image without one is forgotten,
 // as the ID saved before is for the image it replaced.
 func (a *appliedImages) save(ctx context.Context) {
-	for _, applied := range a.servers {
+	atTheSameTime(ctx, len(a.servers), func(i int) {
+		applied := a.servers[i]
 		msClient, Err := newOtherMediaServerClient(&applied.server)
 		if Err.Message != "" {
-			continue
+			return
 		}
-		reader, ok := msClient.(imageIDReader)
-		if !ok {
-			continue
+		if reader, ok := msClient.(imageIDReader); ok {
+			applied.save(ctx, reader)
 		}
-		applied.save(ctx, reader)
-	}
+	})
 }
 
 func (s *serverAppliedImages) save(ctx context.Context, reader imageIDReader) {
