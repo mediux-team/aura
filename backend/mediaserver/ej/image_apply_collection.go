@@ -44,12 +44,15 @@ func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.C
 		// Then we upload the new image
 		// Then we get a list of current images again and find the new image's ID
 		// Then we set the index of that image to 0
+		// Then we remove the backdrop that was shown before
 
 		// Get current images
 		currentImages, Err := getCurrentCollectionImages(ctx, ej.Config, collectionItem, "Current")
 		if Err.Message != "" {
 			return Err
 		}
+
+		old := getReplacedBackdrop(ctx, ej.Config, collectionItem.RatingKey, currentImages)
 
 		// Upload the new image
 		Err = uploadCollectionImage(ctx, ej.Config, collectionItem, imageFile, imageData, imageType)
@@ -83,6 +86,7 @@ func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.C
 					return err
 				}
 			}
+			old.remove(ctx, ej.Config, collectionItem.RatingKey, newImage, imageData)
 		}
 	}
 

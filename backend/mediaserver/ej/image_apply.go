@@ -38,12 +38,15 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 		// Then we upload the new image
 		// Then we get a list of current images again and find the new image's ID
 		// Then we set the index of that image to 0
+		// Then we remove the backdrop that was shown before
 
 		// Get current images
 		currentImages, Err := getCurrentImages(ctx, msConfig, item, itemRatingKey, "Current")
 		if Err.Message != "" {
 			return Err
 		}
+
+		old := getReplacedBackdrop(ctx, msConfig, itemRatingKey, currentImages)
 
 		// Upload the new image
 		Err = uploadImage(ctx, msConfig, item, itemRatingKey, imageFile, imageData, imageType)
@@ -77,6 +80,7 @@ func applyImageToMediaItem(ctx context.Context, msConfig config.Config_MediaServ
 					return err
 				}
 			}
+			old.remove(ctx, msConfig, itemRatingKey, newImage, imageData)
 		}
 	}
 

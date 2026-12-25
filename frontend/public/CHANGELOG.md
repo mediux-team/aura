@@ -16,6 +16,7 @@
 ### Fixed
 
 - With Silo as your main media server, downloading a title that's in more than one library now updates all of those libraries on your other media servers. Before, only the library you downloaded it for got the new images.
+- On Emby and Jellyfin, a new backdrop now replaces the one that was showing. Before, every download added another backdrop and kept the old ones. Extra backdrops from earlier downloads stay until you remove them.
 - Saved Items could show every item when you opened it with a filter on. It now always uses the filter.
 
 ## [1.3.2] - 2026-12-23
