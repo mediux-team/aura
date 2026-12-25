@@ -16,6 +16,8 @@ export type BulkEditAction =
   | "apply_labels_tags"
   | "notify_new_sets_on"
   | "notify_new_sets_off"
+  | "apply_again"
+  | "keep_current"
   | "delete";
 
 export interface BulkEditItem {
@@ -28,6 +30,7 @@ export interface BulkEditItem {
 export interface BulkEditResult {
   action: BulkEditAction;
   done: number; // Items the action was done for
+  skipped?: number; // Items without changed images, for apply_again and keep_current
   rechecks?: { title: string; result: AutodownloadResult }[]; // The result of each item's check, for recheck
 }
 

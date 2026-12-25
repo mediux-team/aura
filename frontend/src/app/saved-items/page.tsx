@@ -14,12 +14,14 @@ import {
   Bell,
   BellOff,
   BookmarkIcon,
+  Check,
   ClockArrowDown,
   ClockArrowUp,
   CloudCheck,
   CloudDownload,
   CloudOff,
   RefreshCcw as RefreshIcon,
+  RotateCcw,
   Tag,
   Trash2,
   XCircle,
@@ -29,6 +31,7 @@ import { toast } from "sonner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { type BulkActionGroup, BulkActionSelect, bulkActionIcon } from "@/components/shared/bulk-action-select";
+import { useAppliedAgain } from "@/components/shared/changed-images";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -92,6 +95,13 @@ const BULK_ACTION_GROUPS: BulkActionGroup<string>[] = [
     ],
   },
   {
+    group: "Changed Images",
+    actions: [
+      { value: "apply-again", label: "Apply Again", icon: RotateCcw, iconClassName: "text-green-400" },
+      { value: "keep-current", label: "Keep Current Images", icon: Check },
+    ],
+  },
+  {
     group: "Metadata",
     actions: [{ value: "apply-label-tag", label: "Apply Labels/Tags", icon: Tag }],
   },
@@ -144,7 +154,7 @@ const SavedSetsPage: React.FC = () => {
     detail: "From the database",
   });
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
-  const isFetchingRef = useRef(false);
+  const lastRequestRef = useRef(0);
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
   const [recheckStatus, setRecheckStatus] = useState<Record<string, AutodownloadResult>>({});
 
@@ -195,6 +205,8 @@ const SavedSetsPage: React.FC = () => {
     setFilterMediaItemOnServer,
     filterRemovedOnly,
     setFilterRemovedOnly,
+    filterChangedOnly,
+    setFilterChangedOnly,
   } = useSavedSetsPageStore();
   // A number saved before the limit, or from another device, still pages right
   const itemsPerPage = Math.min(savedItemsPerPage, SAVED_SETS_MAX_PER_PAGE);
@@ -246,8 +258,8 @@ const SavedSetsPage: React.FC = () => {
 
   // Fetch saved sets with filters from store
   const fetchSavedSets = useCallback(async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
+    // Only the last request is shown, as the filters can change while one is loading
+    const request = ++lastRequestRef.current;
     try {
       setLoading(true);
 
@@ -263,11 +275,13 @@ const SavedSetsPage: React.FC = () => {
         filteredCreators,
         filterMediaItemOnServer,
         filterRemovedOnly,
+        filterChangedOnly,
         itemsPerPage,
         currentPage,
         sortOption,
         sortOrder
       );
+      if (request !== lastRequestRef.current) return;
 
       if (response.status === "error") {
         setError(response);
@@ -292,15 +306,17 @@ const SavedSetsPage: React.FC = () => {
 
       setError(null);
     } catch (error) {
+      if (request !== lastRequestRef.current) return;
       setError(ReturnErrorMessage<unknown>(error));
       setSavedSets([]);
       setTotalItems(0);
       setFilterCreatorOptions([]);
       return false;
     } finally {
-      setLoading(false);
-      setLoadedOnce(true);
-      isFetchingRef.current = false;
+      if (request === lastRequestRef.current) {
+        setLoading(false);
+        setLoadedOnce(true);
+      }
     }
   }, [
     searchTMDBID,
@@ -314,6 +330,7 @@ const SavedSetsPage: React.FC = () => {
     filteredCreators,
     filterMediaItemOnServer,
     filterRemovedOnly,
+    filterChangedOnly,
     itemsPerPage,
     currentPage,
     sortOption,
@@ -353,6 +370,7 @@ const SavedSetsPage: React.FC = () => {
     filteredTypes.length > 0 ||
     !!filterMediaItemOnServer ||
     filterRemovedOnly ||
+    filterChangedOnly ||
     !!filterMultiSetOnly;
 
   // Nothing saved yet, so only show the empty state
@@ -380,6 +398,9 @@ const SavedSetsPage: React.FC = () => {
     setBulkTaskID(null);
     fetchSavedSets();
   }, [bulkTask, fetchSavedSets]);
+
+  // The icon goes away once the images are applied again
+  useAppliedAgain(() => void fetchSavedSets());
 
   if (loading && !refreshing && !loadedOnce) {
     return <ItemCardSkeletonGrid className="w-full px-4 pt-24 pb-4 sm:px-10" />;
@@ -504,6 +525,8 @@ const SavedSetsPage: React.FC = () => {
       "notify-new-sets-off": "notify_new_sets_off",
       "delete-selected": "delete",
       "force-redownload": "redownload",
+      "apply-again": "apply_again",
+      "keep-current": "keep_current",
     };
     if (bulkActions[bulkEditSelectedAction]) {
       void runBulkAction(bulkActions[bulkEditSelectedAction], selectedSavedItems);
@@ -569,6 +592,8 @@ const SavedSetsPage: React.FC = () => {
                   setFilterMediaItemOnServer={setFilterMediaItemOnServer}
                   filterRemovedOnly={filterRemovedOnly}
                   setFilterRemovedOnly={setFilterRemovedOnly}
+                  filterChangedOnly={filterChangedOnly}
+                  setFilterChangedOnly={setFilterChangedOnly}
                 />
               </div>
 
@@ -649,6 +674,7 @@ const SavedSetsPage: React.FC = () => {
                           ? "that are not set to Auto Download"
                           : null,
                       filterRemovedOnly ? "that are no longer on MediUX" : null,
+                      filterChangedOnly ? "with images that changed on a media server" : null,
                       filteredTypes.length > 0
                         ? `with ${makePlural(filteredTypes.length, "type")} ${filteredTypes
                             .map((t) => `"${typeOptions.find((opt) => opt.value === t)?.label || t}"`)
@@ -677,6 +703,7 @@ const SavedSetsPage: React.FC = () => {
                       setFilteredTypes([]);
                       setFilterMediaItemOnServer("");
                       setFilterRemovedOnly(false);
+                      setFilterChangedOnly(false);
                       setCurrentPage(1);
                       if (filterMultiSetOnly) setFilterMultiSetOnly(false);
                     }}
@@ -830,6 +857,7 @@ const SavedSetsPage: React.FC = () => {
                       onUpdate={fetchSavedSets}
                       handleRecheckItem={handleRecheckItem}
                       handleRedownloadItem={handleRedownloadItem}
+                      handleChangedImages={(action, item) => void runBulkAction(action, [item])}
                       bulkEditMode={bulkEditMode}
                       bulkEditSelectedItems={bulkEditSelectedItems}
                       setBulkEditSelectedItems={setBulkEditSelectedItems}
@@ -864,6 +892,7 @@ const SavedSetsPage: React.FC = () => {
                       onUpdate={fetchSavedSets}
                       handleRecheckItem={handleRecheckItem}
                       handleRedownloadItem={handleRedownloadItem}
+                      handleChangedImages={(action, item) => void runBulkAction(action, [item])}
                       bulkEditMode={bulkEditMode}
                       bulkEditSelectedItems={bulkEditSelectedItems}
                       setBulkEditSelectedItems={setBulkEditSelectedItems}

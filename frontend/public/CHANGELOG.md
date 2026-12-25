@@ -3,6 +3,7 @@
 ### Added
 
 - Creators' backdrops from MediUX now also show in Followed and Hidden Creators in Settings.
+- aura now checks every day whether your media servers still show the images it applied. Saved Items marks the ones that changed, where you can compare them with your saved images, apply yours again or keep the new ones.
 
 ### Updated
 
@@ -11,6 +12,11 @@
 - Favorite, followed and hidden creators moved from User Preferences to their own Creators page in Settings. The suggestions from your saved sets show the top 6, with a button to show them all.
 - File Names on the Images page in Settings is now closed until you click Edit, and says if you've customized any.
 - Each notification can now be turned on or off from the list in Settings, without opening it.
+
+### Fixed
+
+- With Silo as your main media server, downloading a title that's in more than one library now updates all of those libraries on your other media servers. Before, only the library you downloaded it for got the new images.
+- Saved Items could show every item when you opened it with a filter on. It now always uses the filter.
 
 ## [1.3.2] - 2026-12-23
 

@@ -1,3 +1,4 @@
+import { changedSetImages } from "@/helper/changed-images";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ArrowBigUpDash, CloudDownload, Edit, Loader, MoreHorizontal, RefreshCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { ChangedImagesDialog, ChangedImagesMenuItems, changedImagesIcon } from "@/components/shared/changed-images";
 import { ItemCardIcons, ItemCardSetLine } from "@/components/shared/item-card";
 import { savedSetIcons } from "@/components/shared/saved-sets-cards";
 import {
@@ -34,6 +36,7 @@ import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
+import type { ChangedImagesAction } from "@/types/media-and-posters/changed-image";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 
 const SavedSetsTableRow: React.FC<{
@@ -41,6 +44,7 @@ const SavedSetsTableRow: React.FC<{
   onUpdate: () => void;
   handleRecheckItem: (title: string, item: DBSavedItem) => void;
   handleRedownloadItem: (item: DBSavedItem) => void;
+  handleChangedImages: (action: ChangedImagesAction, item: DBSavedItem) => void;
   bulkEditMode: boolean;
   bulkEditSelectedItems: Set<string>;
   setBulkEditSelectedItems: React.Dispatch<React.SetStateAction<Set<string>>>;
@@ -49,6 +53,7 @@ const SavedSetsTableRow: React.FC<{
   onUpdate,
   handleRecheckItem,
   handleRedownloadItem,
+  handleChangedImages,
   bulkEditMode,
   bulkEditSelectedItems,
   setBulkEditSelectedItems,
@@ -65,6 +70,7 @@ const SavedSetsTableRow: React.FC<{
   // State to track Modal visibility
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
 
   // State to track any error messages during updates.
   const [updateError, setUpdateError] = useState<APIResponse<unknown> | null>(null);
@@ -101,6 +107,7 @@ const SavedSetsTableRow: React.FC<{
     isSelected ? "bg-[var(--primary-dynamic)]/10" : "group-hover:bg-secondary/40"
   );
   const mediaItem = savedSet.media_item;
+  const changedImages = savedSet.changed_images ?? [];
 
   return (
     <>
@@ -146,7 +153,9 @@ const SavedSetsTableRow: React.FC<{
                 <span className="ml-1.5 font-normal text-muted-foreground">{mediaItem.edition}</span>
               )}
             </Link>
-            <ItemCardIcons icons={savedSetIcons(posterSets, autoUpgradeSets)} />
+            <ItemCardIcons
+              icons={[...savedSetIcons(posterSets, autoUpgradeSets), ...changedImagesIcon(changedImages)]}
+            />
           </div>
         </TableCell>
         <TableCell className={cn(rowCellClass, "text-muted-foreground")}>{mediaItem.year}</TableCell>
@@ -213,6 +222,12 @@ const SavedSetsTableRow: React.FC<{
                   Force Autodownload Recheck
                 </DropdownMenuItem>
               )}
+              {changedImages.length > 0 && (
+                <ChangedImagesMenuItems
+                  onCompare={() => setIsCompareOpen(true)}
+                  onAction={(action) => handleChangedImages(action, normalizedSavedSet)}
+                />
+              )}
               <DropdownMenuItem
                 onClick={() => {
                   handleRedownloadItem(normalizedSavedSet);
@@ -237,6 +252,16 @@ const SavedSetsTableRow: React.FC<{
           </DropdownMenu>
         </TableCell>
       </TableRow>
+
+      {/* The changed images beside the saved ones */}
+      {isCompareOpen && changedImages.length > 0 && (
+        <ChangedImagesDialog
+          item={mediaItem}
+          images={changedSetImages(normalizedSavedSet)}
+          onClose={() => setIsCompareOpen(false)}
+          onAction={(action) => handleChangedImages(action, normalizedSavedSet)}
+        />
+      )}
 
       {/* Edit Modal */}
       <SavedSetEditModal

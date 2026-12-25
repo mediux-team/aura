@@ -24,6 +24,8 @@ const (
 	ActionApplyLabelsTags = "apply_labels_tags"   // Add the labels and tags for the saved sets again
 	ActionNotifyOn        = "notify_new_sets_on"  // Notify about each new set for the saved items
 	ActionNotifyOff       = "notify_new_sets_off" // Stop notifying about new sets for the saved items
+	ActionApplyAgain      = "apply_again"         // Apply the images that changed on a media server again
+	ActionKeepCurrent     = "keep_current"        // Keep the images the media servers show now
 	ActionDelete          = "delete"              // Delete the saved sets
 )
 
@@ -40,6 +42,7 @@ func (i Item) key() string { return i.TMDB_ID + "|" + i.LibraryTitle + "|" + i.E
 type BulkResult struct {
 	Action   string    `json:"action"`
 	Done     int       `json:"done"`               // Items the action was done for
+	Skipped  int       `json:"skipped,omitempty"`  // Items without changed images, for apply_again and keep_current
 	Rechecks []Recheck `json:"rechecks,omitempty"` // The result of each item's check, for recheck
 }
 
@@ -71,6 +74,8 @@ var titles = map[string]string{
 	ActionApplyLabelsTags: "Apply labels and tags to %d saved %s",
 	ActionNotifyOn:        "Notify on new sets for %d saved %s",
 	ActionNotifyOff:       "Stop notifying on new sets for %d saved %s",
+	ActionApplyAgain:      "Apply changed images again for %d saved %s",
+	ActionKeepCurrent:     "Keep the current images of %d saved %s",
 	ActionDelete:          "Delete %d saved %s",
 }
 
@@ -118,6 +123,14 @@ func runBulk(ctx context.Context, action string, items []Item, task *tasks.Handl
 		byKey[Item{item.MediaItem.TMDB_ID, item.MediaItem.LibraryTitle, item.MediaItem.Edition}.key()] = item
 	}
 
+	changed := map[database.SavedItemKey][]database.ItemChangedImage{}
+	if action == ActionApplyAgain || action == ActionKeepCurrent {
+		var err error
+		if changed, err = changedByItem(ctx, false); err != nil {
+			return result, err
+		}
+	}
+
 	for i, chosen := range items {
 		savedItem, found := byKey[chosen.key()]
 		title := savedItem.MediaItem.Title
@@ -129,7 +142,12 @@ func runBulk(ctx context.Context, action string, items []Item, task *tasks.Handl
 			task.AddError(fmt.Sprintf("%s (%s) isn't saved anymore", chosen.TMDB_ID, chosen.LibraryTitle))
 			continue
 		}
-		if err := runAction(ctx, action, savedItem, &result); err != nil {
+		err := runAction(ctx, action, savedItem, changed[database.SavedItemKey{TMDB_ID: chosen.TMDB_ID, LibraryTitle: chosen.LibraryTitle, Edition: chosen.Edition}], &result)
+		if errors.Is(err, errNothingChanged) {
+			result.Skipped++
+			continue
+		}
+		if err != nil {
 			task.AddError(fmt.Sprintf("%s: %s", title, err))
 			continue
 		}
@@ -139,7 +157,7 @@ func runBulk(ctx context.Context, action string, items []Item, task *tasks.Handl
 	return result, nil
 }
 
-func runAction(ctx context.Context, action string, item models.DBSavedItem, result *BulkResult) error {
+func runAction(ctx context.Context, action string, item models.DBSavedItem, changed []database.ItemChangedImage, result *BulkResult) error {
 	switch action {
 	case ActionRedownload:
 		// The queue gets the sets' latest images
@@ -169,6 +187,10 @@ func runAction(ctx context.Context, action string, item models.DBSavedItem, resu
 		return infoError(watchItem(ctx, media))
 	case ActionNotifyOff:
 		return infoError(stopWatching(ctx, item.MediaItem.TMDB_ID, item.MediaItem.LibraryTitle, item.MediaItem.Edition))
+	case ActionApplyAgain:
+		return applyChangedAgain(ctx, item, changed)
+	case ActionKeepCurrent:
+		return keepCurrentImages(ctx, changed)
 	case ActionDelete:
 		return infoError(deleteSavedItem(ctx, item.MediaItem.TMDB_ID, item.MediaItem.LibraryTitle, item.MediaItem.Edition))
 	}

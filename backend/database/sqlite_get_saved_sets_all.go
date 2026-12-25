@@ -353,6 +353,17 @@ func buildSavedItemsWhere(filter models.DBFilter) (whereSQL string, args []any) 
 	if strings.TrimSpace(filter.ItemTitle) != "" {
 		add("mi.title LIKE ?", "%"+strings.TrimSpace(filter.ItemTitle)+"%")
 	}
+	if filter.ChangedOnly {
+		if servers, _ := checkedServers(); len(servers) == 0 {
+			add("0 = 1")
+		} else {
+			add(`EXISTS (
+    SELECT 1 FROM AppliedImages ai
+    WHERE ai.changed_at > 0 AND ai.tmdb_id = mi.tmdb_id AND ai.library_title = mi.library_title AND ai.edition = mi.edition
+      AND ai.server_id IN (`+placeholders(len(servers))+`) AND NOT `+changedImageIsAsset+` AND `+changedImageIsInSet+`
+)`, servers...)
+		}
+	}
 	if len(filter.LibraryTitles) > 0 {
 		// Preserve exact library title values (including intentional leading spaces).
 		inSQL, inArgs := makeInClauseNoTrim(filter.LibraryTitles)

@@ -1,0 +1,114 @@
+---
+title: API Changes in v1.4.0
+description: What changed in the aura API between v1.3.2 and v1.4.0, for apps and scripts that use it.
+sidebar:
+  label: v1.4.0
+---
+
+These are the changes since v1.3.2. No endpoint or field was removed or renamed, and existing requests keep working.
+
+## Check These in Your App
+
+- **New values:** the job `check_for_changed_images`, and the source `apply_again` in downloads, history and statistics.
+- **Downloads with Silo as the main server:** they now reach more libraries on the other media servers. See [Downloads on Silo](#downloads-on-silo).
+
+## What's New
+
+| Endpoint                        | Change                                          |
+| ------------------------------- | ----------------------------------------------- |
+| `GET /api/db`                   | `changed_images` on items, and `changed_only`   |
+| `GET /api/db/assets`            | `changed_images` on images, and `changed_only`  |
+| `POST /api/db/bulk`             | The actions `apply_again` and `keep_current`    |
+| `POST /api/db/assets/changed`   | New, the same two actions for standalone images |
+| `GET /api/images/media/current` | New, the image any media server shows now       |
+| `GET /api/jobs`                 | The job `check_for_changed_images`              |
+| Config                          | `check_for_changed_images` in `jobs`            |
+
+## Changed Images
+
+The new job `check_for_changed_images` runs every day at 3 AM, and is on by default. It checks whether each media server still shows the images aura applied. It never changes an image. To run it now, use `POST /api/jobs?job_id=check_for_changed_images`.
+
+`GET /api/db` lists what it found on each item. These are only the images from the item's saved sets:
+
+```json
+{
+  "media_item": { "tmdb_id": "530915", "title": "1917", "library_title": "Movies" },
+  "changed_images": [
+    {
+      "type": "poster",
+      "server_id": "9f8e7d6c5b4a3921",
+      "server_name": "Jellyfin",
+      "server_type": "Jellyfin",
+      "changed_at": "2026-12-24T08:00:12Z"
+    }
+  ]
+}
+```
+
+- There's one entry for each image on each media server, so the same image can be in the list more than once.
+- `season_number` and `episode_number` are there for season images and titlecards.
+- `changed_at` is when aura found the change, not when it happened.
+- `changed_images` is left out when nothing changed.
+- Media servers that are turned off are left out.
+
+`GET /api/db/assets` has the same `changed_images` on each standalone image. Add `changed_only=true` to either request to only get what changed.
+
+## Apply Again or Keep
+
+`POST /api/db/bulk` has two new actions for saved items:
+
+```json
+{
+  "action": "apply_again",
+  "items": [{ "tmdb_id": "530915", "library_title": "Movies", "edition": "" }]
+}
+```
+
+| Action         | What it does                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `apply_again`  | Adds the changed images to the Download Queue. They're applied on every media server that has the item              |
+| `keep_current` | Keeps the images the media servers show now, so they don't count as changed anymore. Nothing on the servers changes |
+
+It runs as a `saved_sets_bulk` task, like the other actions. `result` has a new `skipped`, how many items had no changed images. It's left out when it's 0.
+
+For standalone images, use `POST /api/db/assets/changed` with the `row_id` of each image:
+
+```json
+{ "action": "keep_current", "row_ids": [12, 15] }
+```
+
+It answers when it's done, without a task:
+
+```json
+{ "status": "success", "data": { "done": 2 } }
+```
+
+- `done` is how many images it was done for. Images that didn't change are skipped.
+- `warnings` lists items that couldn't be added to the Download Queue, like one that isn't on the media server anymore.
+- It fails with a 500 and `error` for an unknown action, or without `row_ids`.
+
+With `apply_again`, the images stay in `changed_images` until they're downloaded. The downloads have the source `apply_again`, and count as `reapply`. aura shows it as "Apply Again".
+
+## Current Image on Any Media Server
+
+```http
+GET /api/images/media/current?server_id=9f8e7d6c5b4a3921&tmdb_id=530915&library_title=Movies&image_type=poster
+```
+
+Returns the image a media server shows now, to show beside the saved one. `GET /api/images/media/item` still reads from the main media server only.
+
+| Query            | Required                         | Value                                                                                                  |
+| ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `server_id`      | Yes                              | The media server, like `server_id` in `changed_images`                                                 |
+| `tmdb_id`        | Yes                              | The item's TMDB ID                                                                                     |
+| `library_title`  | Yes                              | The item's library on the main media server                                                            |
+| `edition`        | No                               | The item's edition                                                                                     |
+| `image_type`     | Yes                              | `poster`, `backdrop`, `logo`, `square_art`, `thumb`, `season_poster`, `season_backdrop` or `titlecard` |
+| `season_number`  | For season images and titlecards | The season                                                                                             |
+| `episode_number` | For titlecards                   | The episode                                                                                            |
+
+It can be a JPEG or PNG, so use the response's `Content-Type`. It fails with a 500 and `error` when the media server is off, doesn't have the item, season or episode, or has no image there.
+
+## Downloads on Silo
+
+Silo has one item for a movie or show that's in more than one library, and aura saves its sets for all of them. With Silo as the main media server, a download now also applies the images and Plex labels in those libraries on the other media servers. Before, only the library in the request got them. You don't need to send anything new.

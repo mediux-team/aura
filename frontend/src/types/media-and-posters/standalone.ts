@@ -1,3 +1,4 @@
+import type { ChangedImage } from "@/types/media-and-posters/changed-image";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { ImageFile } from "@/types/media-and-posters/sets";
 
@@ -20,6 +21,7 @@ export interface SavedAsset extends StandaloneAsset {
   last_downloaded: string;
   removed: boolean; // MediUX no longer has it, the applied image is kept
   media_item?: MediaItem; // The item on the media server, when it's found
+  changed_images?: ChangedImage[]; // The media servers that now show a different image
 }
 
 // The spot of an item that an image of one of its saved sets is for

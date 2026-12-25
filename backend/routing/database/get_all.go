@@ -10,15 +10,21 @@ import (
 	"strings"
 )
 
+// savedItemResponse is a saved item with the images of its sets that changed on a media server
+type savedItemResponse struct {
+	models.DBSavedItem
+	ChangedImages []models.ChangedImage `json:"changed_images,omitempty"`
+}
+
 type getAllItemsResponse struct {
-	Items          []models.DBSavedItem `json:"items"`
-	TotalItems     int                  `json:"total_items"`
-	UniqueCreators []string             `json:"unique_creators"`
+	Items          []savedItemResponse `json:"items"`
+	TotalItems     int                 `json:"total_items"`
+	UniqueCreators []string            `json:"unique_creators"`
 }
 
 // GetAllItems godoc
 // @Summary      Get All Database Items
-// @Description  Retrieve all media items and their associated poster sets from the database, with optional filtering and pagination.
+// @Description  Retrieve all media items and their associated poster sets from the database, with optional filtering and pagination. changed_images lists the images of an item's sets that a media server now shows a different image for, found by the Check for Changed Images job.
 // @Tags         Database
 // @Accept       json
 // @Produce      json
@@ -31,6 +37,7 @@ type getAllItemsResponse struct {
 // @Param        autodownload       query     string  false  "Filter by Autodownload status (on, off, all)"
 // @Param        multiset_only      query     bool    false  "Filter to only items with multiple poster sets"
 // @Param        removed_only       query     bool    false  "Filter to only items with a set that is no longer on MediUX"
+// @Param        changed_only       query     bool    false  "Filter to only items with an image of their sets that changed on a media server"
 // @Param        creators           query     string  false  "Filter by Creators (comma-separated for multiple)"
 // @Param        items_per_page     query     int     false  "Number of items per page for pagination (default: 20, -1 for no pagination)"
 // @Param        page_number        query     int     false  "Page number for pagination (default: 1)"
@@ -107,6 +114,9 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	// Query Param - Removed from MediUX Only (Filter)
 	dbFilter.RemovedOnly = strings.ToLower(r.URL.Query().Get("removed_only")) == "true"
 
+	// Query Param - Changed on a Media Server Only (Filter)
+	dbFilter.ChangedOnly = strings.ToLower(r.URL.Query().Get("changed_only")) == "true"
+
 	// Query Param - Filtered Creators (Filter)
 	var filteredCreators []string
 	if filteredCreatorsStr := r.URL.Query().Get("creators"); filteredCreatorsStr != "" {
@@ -171,7 +181,22 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.Items = out.Items
+	// The images that changed on a media server, except the standalone ones
+	changed := map[database.SavedItemKey][]models.ChangedImage{}
+	changedImages, Err := database.ListChangedImages(ctx)
+	if Err.Message != "" {
+		logAction.AppendWarning("changed_images", Err.Message)
+	}
+	for _, image := range changedImages {
+		if !image.Standalone {
+			changed[image.Key()] = append(changed[image.Key()], image.ChangedImage)
+		}
+	}
+	response.Items = make([]savedItemResponse, 0, len(out.Items))
+	for _, item := range out.Items {
+		key := database.SavedItemKey{TMDB_ID: item.MediaItem.TMDB_ID, LibraryTitle: item.MediaItem.LibraryTitle, Edition: item.MediaItem.Edition}
+		response.Items = append(response.Items, savedItemResponse{DBSavedItem: item, ChangedImages: changed[key]})
+	}
 	response.TotalItems = totalItems
 	response.UniqueCreators = uniqueCreators
 	logAction.SetOutcomef("%d of %d items", len(out.Items), totalItems)

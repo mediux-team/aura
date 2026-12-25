@@ -30,6 +30,10 @@ interface SavedStandalone_PageStore
   filterRemovedOnly: boolean;
   setFilterRemovedOnly: (value: boolean) => void;
 
+  // Only the ones that changed on a media server
+  filterChangedOnly: boolean;
+  setFilterChangedOnly: (value: boolean) => void;
+
   filteredCreators: string[];
   setFilteredCreators: (creators: string[]) => void;
 
@@ -48,6 +52,7 @@ const defaults = {
   filterAutoDownload: "" as TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS,
   filterOnServer: "" as TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS,
   filterRemovedOnly: false,
+  filterChangedOnly: false,
   filteredCreators: [],
 };
 
@@ -64,6 +69,7 @@ export const useSavedStandalonePageStore = create<SavedStandalone_PageStore>()(
       setFilterAutoDownload: (value) => set({ filterAutoDownload: value }),
       setFilterOnServer: (value) => set({ filterOnServer: value }),
       setFilterRemovedOnly: (value) => set({ filterRemovedOnly: value }),
+      setFilterChangedOnly: (value) => set({ filterChangedOnly: value }),
       setFilteredCreators: (creators) => set({ filteredCreators: creators }),
 
       hasHydrated: false,
@@ -83,6 +89,7 @@ export const useSavedStandalonePageStore = create<SavedStandalone_PageStore>()(
         filterAutoDownload: state.filterAutoDownload,
         filterOnServer: state.filterOnServer,
         filterRemovedOnly: state.filterRemovedOnly,
+        filterChangedOnly: state.filterChangedOnly,
         filteredCreators: state.filteredCreators,
       }),
       onRehydrateStorage: () => (state) => {
@@ -102,5 +109,6 @@ syncPageView("saved_standalone", useSavedStandalonePageStore, [
   "filterAutoDownload",
   "filterOnServer",
   "filterRemovedOnly",
+  "filterChangedOnly",
   "filteredCreators",
 ]);

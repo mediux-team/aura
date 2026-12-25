@@ -160,6 +160,7 @@ type Config_Jobs struct {
 	UpgradeSavedSets                Config_JobSetting `json:"upgrade_saved_sets" yaml:"UpgradeSavedSets,omitempty"`                                 // Schedule for upgrading saved sets to higher ranked favorite creators.
 	CheckMediuxForUpdatedSets       Config_JobSetting `json:"check_mediux_for_updated_sets" yaml:"CheckMediuxForUpdatedSets,omitempty"`             // Schedule for checking MediUX's feed for updated saved sets.
 	KeepMediuxSignedIn              Config_JobSetting `json:"keep_mediux_signed_in" yaml:"KeepMediuxSignedIn,omitempty"`                            // Schedule for refreshing the MediUX sign in.
+	CheckForChangedImages           Config_JobSetting `json:"check_for_changed_images" yaml:"CheckForChangedImages,omitempty"`                      // Schedule for checking whether the media servers still show the applied images.
 }
 
 type Config_Backups struct {

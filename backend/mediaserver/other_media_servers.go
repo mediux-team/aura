@@ -14,7 +14,13 @@ import (
 var (
 	otherMediaServersMu      sync.Mutex
 	otherMediaServersPending atomic.Bool
+	otherMediaServersRunning atomic.Bool
 )
+
+// otherMediaServersLoading is whether the libraries of the other media servers are being loaded, or are about to be
+func otherMediaServersLoading() bool {
+	return otherMediaServersPending.Load() || otherMediaServersRunning.Load()
+}
 
 // RefreshOtherMediaServers loads the libraries of every enabled media server that isn't the main one into its own cache.
 // A media server that can't be reached is skipped with a warning.
@@ -25,9 +31,11 @@ func RefreshOtherMediaServers() {
 		if !otherMediaServersMu.TryLock() {
 			return
 		}
+		otherMediaServersRunning.Store(true)
 		for otherMediaServersPending.Swap(false) {
 			refreshOtherMediaServers()
 		}
+		otherMediaServersRunning.Store(false)
 		otherMediaServersMu.Unlock()
 		if !otherMediaServersPending.Load() {
 			return

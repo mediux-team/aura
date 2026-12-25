@@ -79,6 +79,7 @@ func applyImages(ctx, stop context.Context, item models.MediaItem, images []mode
 	if BeforeApplyImages != nil {
 		ctx = BeforeApplyImages(ctx, item, images)
 	}
+	ctx, applied := withAppliedImages(ctx)
 
 	// Images for the same item, season or episode are applied one after another, as media servers can lose one otherwise
 	lanes := [][]int{}
@@ -127,6 +128,7 @@ func applyImages(ctx, stop context.Context, item models.MediaItem, images []mode
 		})
 	}
 	wg.Wait()
+	applied.save(ctx)
 	return results, updated
 }
 

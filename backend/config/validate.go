@@ -305,6 +305,9 @@ func ValidateJobs(ctx context.Context, Jobs *Config_Jobs) bool {
 	if !ValidateJobSetting(ctx, &Jobs.KeepMediuxSignedIn, JobDefaults.KeepMediuxSignedIn) {
 		isValid = false
 	}
+	if !ValidateJobSetting(ctx, &Jobs.CheckForChangedImages, JobDefaults.CheckForChangedImages) {
+		isValid = false
+	}
 
 	return isValid
 }

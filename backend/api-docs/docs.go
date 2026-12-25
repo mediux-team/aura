@@ -652,7 +652,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Retrieve all media items and their associated poster sets from the database, with optional filtering and pagination.",
+                "description": "Retrieve all media items and their associated poster sets from the database, with optional filtering and pagination. changed_images lists the images of an item's sets that a media server now shows a different image for, found by the Check for Changed Images job.",
                 "consumes": [
                     "application/json"
                 ],
@@ -716,6 +716,12 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Filter to only items with a set that is no longer on MediUX",
                         "name": "removed_only",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter to only items with an image of their sets that changed on a media server",
+                        "name": "changed_only",
                         "in": "query"
                     },
                     {
@@ -996,7 +1002,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Every saved standalone image, each for its own spot of an item, with the item on the media server when it's found. With tmdb_id and library_title, only that item's.",
+                "description": "Every saved standalone image, each for its own spot of an item, with the item on the media server when it's found. With tmdb_id and library_title, only that item's. changed_images has an entry for each media server that now shows a different image, found by the Check for Changed Images job.",
                 "produces": [
                     "application/json"
                 ],
@@ -1021,6 +1027,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Only this edition, with tmdb_id",
                         "name": "edition",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only the images that changed on a media server",
+                        "name": "changed_only",
                         "in": "query"
                     }
                 ],
@@ -1101,6 +1113,72 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/routes_db.savedAssetsRequest"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/assets/changed": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "For saved standalone images that changed on a media server: apply_again adds them to the Download Queue, and keep_current keeps the images shown there now, so they no longer count as changed. Images that didn't change are skipped.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Apply Again or Keep Changed Standalone Images",
+                "parameters": [
+                    {
+                        "description": "The action and the saved standalone images",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.changedAssetsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/savedsets.AssetsResult"
                                         }
                                     }
                                 }
@@ -1300,7 +1378,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete. Follow it with GET /api/events.",
+                "description": "Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off, apply_again, keep_current or delete. apply_again adds only the images that changed on a media server to the Download Queue, and keep_current keeps the images shown there now. Items without changed images count as skipped. Follow it with GET /api/events.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4143,6 +4221,81 @@ const docTemplate = `{
                         "name": "image_type",
                         "in": "query",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Image data, JPEG or PNG",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/images/media/current": {
+            "get": {
+                "description": "Get the image any of the media servers shows now in the place of a saved image, like one in changed_images. The item is found by its TMDB ID in the main media server's library.",
+                "produces": [
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "Images"
+                ],
+                "summary": "Get Current Image",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The media server's ID",
+                        "name": "server_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The item's TMDB ID",
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The item's library on the main media server",
+                        "name": "library_title",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The item's edition",
+                        "name": "edition",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Type of image (poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard)",
+                        "name": "image_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The season, for a season image or titlecard",
+                        "name": "season_number",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The episode, for a titlecard",
+                        "name": "episode_number",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -8639,6 +8792,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "check_for_changed_images": {
+                    "description": "Schedule for checking whether the media servers still show the applied images.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.Config_JobSetting"
+                        }
+                    ]
+                },
                 "check_for_media_item_changes": {
                     "description": "Schedule for checking rating keys and metadata changes.",
                     "allOf": [
@@ -11028,6 +11189,34 @@ const docTemplate = `{
                 }
             }
         },
+        "models.ChangedImage": {
+            "type": "object",
+            "properties": {
+                "changed_at": {
+                    "description": "When aura found the different image",
+                    "type": "string"
+                },
+                "episode_number": {
+                    "type": "integer"
+                },
+                "season_number": {
+                    "type": "integer"
+                },
+                "server_id": {
+                    "type": "string"
+                },
+                "server_name": {
+                    "type": "string"
+                },
+                "server_type": {
+                    "description": "Plex, Emby, Jellyfin, Silo or Tofa",
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
         "models.CollectionItem": {
             "type": "object",
             "properties": {
@@ -12668,7 +12857,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "action": {
-                    "description": "redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete",
+                    "description": "redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off, apply_again, keep_current or delete",
                     "type": "string"
                 },
                 "items": {
@@ -12689,6 +12878,21 @@ const docTemplate = `{
                             "$ref": "#/definitions/tasks.Task"
                         }
                     ]
+                }
+            }
+        },
+        "routes_db.changedAssetsRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "apply_again or keep_current",
+                    "type": "string"
+                },
+                "row_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -12785,7 +12989,7 @@ const docTemplate = `{
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.DBSavedItem"
+                        "$ref": "#/definitions/routes_db.savedItemResponse"
                     }
                 },
                 "total_items": {
@@ -12847,6 +13051,123 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_db.savedAssetResponse": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "blurhash": {
+                    "description": "Blurhash string for preview",
+                    "type": "string"
+                },
+                "changed_images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ChangedImage"
+                    }
+                },
+                "created": {
+                    "description": "When the creator uploaded it",
+                    "type": "string"
+                },
+                "creator": {
+                    "type": "string"
+                },
+                "edition": {
+                    "type": "string"
+                },
+                "episode_number": {
+                    "description": "Present for Titlecards",
+                    "type": "integer"
+                },
+                "extension": {
+                    "description": "File extension of the original, like jpg",
+                    "type": "string"
+                },
+                "file_size": {
+                    "description": "Size of the file in bytes",
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Unique asset ID for the poster file",
+                    "type": "string"
+                },
+                "item_title": {
+                    "type": "string"
+                },
+                "item_tmdb_id": {
+                    "description": "TMDB ID of the parent item",
+                    "type": "string"
+                },
+                "item_type": {
+                    "description": "movie or show",
+                    "type": "string"
+                },
+                "item_year": {
+                    "type": "integer"
+                },
+                "language": {
+                    "description": "Language Name",
+                    "type": "string"
+                },
+                "last_downloaded": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "media_item": {
+                    "description": "The item on the media server, when it's found",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.MediaItem"
+                        }
+                    ]
+                },
+                "modified": {
+                    "description": "Last modified date",
+                    "type": "string"
+                },
+                "original_url": {
+                    "description": "The full quality image on MediUX, empty when its file type isn't known",
+                    "type": "string"
+                },
+                "removed": {
+                    "description": "MediUX no longer has it, the applied image is kept",
+                    "type": "boolean"
+                },
+                "row_id": {
+                    "type": "integer"
+                },
+                "season_number": {
+                    "description": "Present for Season Posters and Titlecards",
+                    "type": "integer"
+                },
+                "src": {
+                    "description": "Source URL (ID+Date - calculated by MediUX API)",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Present for Titlecards",
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "type": {
+                    "description": "(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)",
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
+                }
+            }
+        },
         "routes_db.savedAssetsRequest": {
             "type": "object",
             "properties": {
@@ -12867,7 +13188,7 @@ const docTemplate = `{
                 "assets": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.SavedAsset"
+                        "$ref": "#/definitions/routes_db.savedAssetResponse"
                     }
                 }
             }
@@ -12961,6 +13282,64 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/routes_db.SavedCollectionGroup"
                     }
+                }
+            }
+        },
+        "routes_db.savedItemResponse": {
+            "type": "object",
+            "properties": {
+                "assets": {
+                    "description": "Standalone images, each saved for its own spot",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.QueuedAsset"
+                    }
+                },
+                "changed_images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ChangedImage"
+                    }
+                },
+                "collection_images": {
+                    "description": "A collection's own poster and backdrop, applied to the media server collection after the sets. They aren't saved.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.QueuedCollectionImages"
+                        }
+                    ]
+                },
+                "keep_assets": {
+                    "description": "A download from the Download Window keeps the saved standalone images in the spots its sets download, instead of replacing them",
+                    "type": "boolean"
+                },
+                "media_item": {
+                    "$ref": "#/definitions/models.MediaItem"
+                },
+                "poster_sets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.DBPosterSetDetail"
+                    }
+                },
+                "replace_set_ids": {
+                    "description": "Saved sets of the item this replaces, they're removed once the new sets are saved",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "retry": {
+                    "description": "Set when the job retries a failed download, Source is still what added the download",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.RetryInfo"
+                        }
+                    ]
+                },
+                "source": {
+                    "description": "What added it to the Download Queue, empty when it was the user",
+                    "type": "string"
                 }
             }
         },
@@ -14077,6 +14456,22 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/sandbox.FailureRule"
+                    }
+                }
+            }
+        },
+        "savedsets.AssetsResult": {
+            "type": "object",
+            "properties": {
+                "done": {
+                    "description": "Standalone images it was done for",
+                    "type": "integer"
+                },
+                "warnings": {
+                    "description": "Items it couldn't be done for",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 }
             }

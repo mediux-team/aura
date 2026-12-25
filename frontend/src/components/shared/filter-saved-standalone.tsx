@@ -53,6 +53,8 @@ export function FilterSavedStandalone({ libraries, creators }: { libraries: stri
     setFilterOnServer,
     filterRemovedOnly,
     setFilterRemovedOnly,
+    filterChangedOnly,
+    setFilterChangedOnly,
     filteredCreators,
     setFilteredCreators,
   } = useSavedStandalonePageStore();
@@ -98,6 +100,9 @@ export function FilterSavedStandalone({ libraries, creators }: { libraries: stri
     ...(filterRemovedOnly
       ? [{ key: "removed", label: "Removed from MediUX", onRemove: () => apply(setFilterRemovedOnly)(false) }]
       : []),
+    ...(filterChangedOnly
+      ? [{ key: "changed", label: "Changed on a media server", onRemove: () => apply(setFilterChangedOnly)(false) }]
+      : []),
     ...filteredCreators.map((creator) => ({
       key: `creator-${creator}`,
       label: creator,
@@ -112,6 +117,7 @@ export function FilterSavedStandalone({ libraries, creators }: { libraries: stri
     setFilterAutoDownload("");
     setFilterOnServer("");
     setFilterRemovedOnly(false);
+    setFilterChangedOnly(false);
     setFilteredCreators([]);
     setCurrentPage(1);
   };
@@ -205,6 +211,12 @@ export function FilterSavedStandalone({ libraries, creators }: { libraries: stri
           description="Only items with an image that's no longer on MediUX, found when Auto Download checks it."
           checked={filterRemovedOnly}
           onCheckedChange={apply(setFilterRemovedOnly)}
+        />
+        <SwitchRow
+          label="Changed on a media server"
+          description="Only items with an image that isn't the one aura applied, found by the Check for Changed Images job."
+          checked={filterChangedOnly}
+          onCheckedChange={apply(setFilterChangedOnly)}
         />
       </FilterSection>
 

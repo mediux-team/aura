@@ -3,6 +3,8 @@ package localimage
 import (
 	"aura/logging"
 	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"maps"
@@ -52,6 +54,45 @@ func savedAt(filePath string) (at time.Time, found bool) {
 	}
 	at, err = time.Parse(auraTagTime, string(match[1]))
 	return at, err == nil
+}
+
+// PictureHash is the SHA-1 of an image file without aura's tag, so a copy aura saved has the same one as the image it applied
+func PictureHash(data []byte) string {
+	hash := sha1.Sum(withoutTag(data))
+	return hex.EncodeToString(hash[:])
+}
+
+// PictureEndSize is how much of the end of an image file PictureID needs, with room for aura's tag
+const PictureEndSize = pictureIDSize + 64
+
+const pictureIDSize = 4096
+
+// PictureID tells pictures apart by the end of the file and its size, so the whole file isn't needed. aura's tag isn't counted.
+func PictureID(end []byte, fileSize int64) string {
+	picture := withoutTag(end)
+	fileSize -= int64(len(end) - len(picture))
+	hash := sha1.Sum(picture[max(len(picture)-pictureIDSize, 0):])
+	return fmt.Sprintf("%d-%x", fileSize, hash[:10])
+}
+
+// withoutTag is an image file, or the end of it, without the tag aura adds
+func withoutTag(data []byte) []byte {
+	picture := data
+	comment := bytes.HasSuffix(picture, []byte("-->"))
+	if comment {
+		picture = bytes.TrimSuffix(picture, []byte("-->"))
+	}
+	// The tag is in the last 64 bytes
+	start := max(len(picture)-64, 0)
+	at := auraTag.FindIndex(picture[start:])
+	if at == nil {
+		return data
+	}
+	picture = picture[:start+at[0]]
+	if comment {
+		picture = bytes.TrimSuffix(picture, []byte("<!--"))
+	}
+	return picture
 }
 
 // removeOlderCopies removes aura's older copies of a saved image: the same name in the same folder with another image extension.

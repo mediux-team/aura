@@ -293,6 +293,7 @@ func startJobs() {
 		"Check Items for New Sets/Images":     jobs.StartHandleTempIgnoredItemsJob,
 		"Backup Database":                     jobs.StartBackupDatabaseJob,
 		"Check MediUX for Updated Sets":       jobs.StartCheckMediuxForUpdatedSetsJob,
+		"Check for Changed Images":            jobs.StartCheckForChangedImagesJob,
 	} {
 		if err := start(); err != nil {
 			action.AppendWarning(name, "Failed to schedule the job: "+err.Error())

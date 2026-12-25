@@ -1,5 +1,6 @@
 import type { CollectionItem } from "@/app/collections/page";
 
+import type { ChangedImage } from "@/types/media-and-posters/changed-image";
 import type { MediaItem, SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { BaseSetInfo, CollectionItemImageFile, ImageFile, SetSummary } from "@/types/media-and-posters/sets";
 import type { QueuedAsset } from "@/types/media-and-posters/standalone";
@@ -23,6 +24,7 @@ export interface DBSavedItem {
   retry?: { number: number; manual: boolean }; // Set when the job retries a failed download, source is still what added it
   assets?: QueuedAsset[]; // Standalone images, each for its own spot
   keep_assets?: boolean; // The sets skip the spots that have a saved standalone image
+  changed_images?: ChangedImage[]; // Its sets' images that changed on a media server, on the Saved Items page
 }
 
 export interface DBPosterSetDetail extends PosterSet {

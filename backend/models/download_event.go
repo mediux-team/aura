@@ -24,6 +24,7 @@ const (
 	SourceRetry          = "retry"                 // A failed download tried again, automatically or with Retry
 	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Items page
 	SourceBulkRedownload = "bulk_redownload"       // Saved sets downloaded again with Bulk Edit on the Saved Items page
+	SourceApplyAgain     = "apply_again"           // Images that changed on a media server applied again, from the Saved Items page
 	SourceSavedEdit      = "saved_edit"            // Image types picked in Edit on the Saved Items page
 	SourceBackfill       = "backfill"              // Counted from the saved sets when the statistics were added
 )
@@ -70,6 +71,7 @@ var sourceLabels = map[string]string{
 	SourceRetry:                         "Retry",
 	SourceRedownload:                    "Redownload",
 	SourceBulkRedownload:                "Bulk Redownload",
+	SourceApplyAgain:                    "Apply Again",
 }
 
 // DownloadSource is what added a Download Queue job. A job that doesn't say, from an older version or the API, and the old Add to Queue are the Download Window.

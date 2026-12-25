@@ -40,6 +40,7 @@ func (s *SQliteDB) CreateTables(ctx context.Context) (Err logging.LogErrorInfo) 
 		v32_CreateRecommendedSetsTable,
 		v34_CreateRecommendationDismissalsTable,
 		v36_CreateTofaTables,
+		v38_CreateAppliedImagesTable,
 	}
 
 	for _, step := range steps {

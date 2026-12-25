@@ -151,6 +151,7 @@ var JobDefaults = struct {
 	UpgradeSavedSets                JobSettingDefault
 	CheckMediuxForUpdatedSets       JobSettingDefault
 	KeepMediuxSignedIn              JobSettingDefault
+	CheckForChangedImages           JobSettingDefault
 }{
 	AutoDownload:                    JobSettingDefault{Enabled: true, Cron: "0 0 * * *"},
 	RefreshMediaItemsAndCollections: JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
@@ -162,6 +163,7 @@ var JobDefaults = struct {
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
 	CheckMediuxForUpdatedSets:       JobSettingDefault{Enabled: true, Cron: UpdatedSetsSchedules[0].Cron},
 	KeepMediuxSignedIn:              JobSettingDefault{Enabled: true, Cron: "0 * * * *"},
+	CheckForChangedImages:           JobSettingDefault{Enabled: true, Cron: "0 3 * * *"}, // Before Kometa's default run at 5 AM
 }
 
 // JobSchedule is a schedule a job can be set to
@@ -221,6 +223,10 @@ func DefaultJobsConfig() Config_Jobs {
 		KeepMediuxSignedIn: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.KeepMediuxSignedIn.Enabled),
 			Cron:    JobDefaults.KeepMediuxSignedIn.Cron,
+		},
+		CheckForChangedImages: Config_JobSetting{
+			Enabled: boolPtr(JobDefaults.CheckForChangedImages.Enabled),
+			Cron:    JobDefaults.CheckForChangedImages.Cron,
 		},
 	}
 }

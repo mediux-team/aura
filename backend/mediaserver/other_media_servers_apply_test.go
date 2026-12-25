@@ -3,6 +3,7 @@ package mediaserver
 import (
 	"aura/cache"
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"aura/mediaserver/artwork"
 	"aura/models"
@@ -99,7 +100,7 @@ func setupOtherMediaServersTest(t *testing.T) (calls *[]string, details *int) {
 }
 
 func applyImage(item models.MediaItem) {
-	applyToOtherMediaServers(context.Background(), item, "the poster image", nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "the poster image", nil, func(ctx context.Context, _ config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, artwork.New(models.ImageFile{Type: "poster"}))
 	})
 }
@@ -154,10 +155,10 @@ func TestRatingsAndLabelsOnOtherMediaServers(t *testing.T) {
 	calls, _ := setupOtherMediaServersTest(t)
 	item := models.MediaItem{TMDB_ID: "1", Type: "movie", LibraryTitle: "Movies"}
 
-	applyToOtherMediaServers(context.Background(), item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "the rating", supportsRating, func(ctx context.Context, _ config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.RateMediaItem(ctx, otherItem, 8)
 	})
-	applyToOtherMediaServers(context.Background(), item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "labels", isPlex, func(ctx context.Context, _ config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.AddLabelToMediaItem(ctx, *otherItem, models.SelectedTypes{}, nil)
 	})
 
@@ -165,5 +166,109 @@ func TestRatingsAndLabelsOnOtherMediaServers(t *testing.T) {
 	want := []string{"silo: rating movie-tmdb-1", "plex2: rating 998", "plex2: labels 998"}
 	if !slices.Equal(*calls, want) {
 		t.Errorf("calls = %v, want %v", *calls, want)
+	}
+}
+
+// recordingImageIDServer also records the images applied
+type recordingImageIDServer struct{ fakeImageIDServer }
+
+func (f recordingImageIDServer) DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, source *artwork.Image) logging.LogErrorInfo {
+	return f.fakeMediaServer.DownloadApplyImageToMediaItem(ctx, item, source)
+}
+
+func TestSiloAppliesToEveryLibraryOnOtherMediaServers(t *testing.T) {
+	previousMain, previousSave := newMainMediaServerClient, saveAppliedImages
+	t.Cleanup(func() {
+		newMainMediaServerClient, saveAppliedImages = previousMain, previousSave
+		cache.LibraryStore.ClearAllSections()
+	})
+	one, two := 1, 2
+	poster := models.ImageFile{ID: "p", Type: "poster"}
+	show := func(ratingKey, library string, seasons ...int) models.MediaItem {
+		item := models.MediaItem{TMDB_ID: "1", Type: "show", RatingKey: ratingKey, LibraryTitle: library, Series: &models.MediaItemSeries{}}
+		for _, season := range seasons {
+			item.Series.Seasons = append(item.Series.Seasons, models.MediaItemSeason{RatingKey: ratingKey + "-season", SeasonNumber: season})
+		}
+		return item
+	}
+
+	for _, tc := range []struct {
+		name, mainType string
+		image          models.ImageFile
+		want           []string
+		wantSaved      []string
+	}{
+		{"Silo", "Silo", poster,
+			[]string{"main: image show-1", "plex2: image 41", "silo2: image show-1", "plex2: image 10"},
+			[]string{"main 4K Series", "main Series", "plex2 4K Series", "plex2 Series", "silo2 4K Series", "silo2 Series"}},
+		{"season only one library has", "Silo", models.ImageFile{ID: "s", Type: "season_poster", SeasonNumber: &two},
+			[]string{"main: image show-1", "plex2: image 41", "silo2: image show-1"},
+			[]string{"main 4K Series", "main Series", "plex2 4K Series", "silo2 4K Series", "silo2 Series"}},
+		{"another main media server", "Jellyfin", poster,
+			[]string{"main: image show-1", "plex2: image 41", "silo2: image show-1"},
+			[]string{"main 4K Series", "plex2 4K Series", "silo2 4K Series", "silo2 Series"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls, details := setupOtherMediaServersTest(t)
+			cfg := config.DefaultConfig()
+			libraries := map[string]string{"4K Series": "4K Series", "Series": "Series"}
+			cfg.MediaServers = []config.Config_MediaServer{
+				{ID: "main", Name: "Main", Enabled: true, Type: tc.mainType, UserID: "user"},
+				{ID: "plex2", Name: "Plex 2", Enabled: true, Type: "Plex", LibraryMap: libraries},
+				{ID: "silo2", Name: "Silo 2", Enabled: true, Type: "Silo", UserID: "user", LibraryMap: libraries},
+			}
+			cfg.MainMediaServer = "main"
+			cfg.LoadMainMediaServer()
+			config.Current = cfg
+
+			cache.LibraryStore.ClearAllSections()
+			for _, library := range []string{"4K Series", "Series"} {
+				cache.LibraryStore.UpdateSection(movieSection(library, show("show-1", library, one, two)))
+				cache.ServerLibraryStore("silo2").UpdateSection(movieSection(library, show("show-1", library, one, two)))
+			}
+			cache.ServerLibraryStore("plex2").UpdateSection(movieSection("4K Series", show("41", "4K Series", one, two)))
+			cache.ServerLibraryStore("plex2").UpdateSection(movieSection("Series", show("10", "Series", one)))
+
+			reads := 0
+			client := func(server *config.Config_MediaServer) (MediaServerInterface, logging.LogErrorInfo) {
+				f := fakeMediaServer{server: *server, calls: calls, details: details, mu: &sync.Mutex{}}
+				return recordingImageIDServer{fakeImageIDServer{fakeMediaServer: f, reads: &reads}}, logging.LogErrorInfo{}
+			}
+			newMainMediaServerClient, newOtherMediaServerClient = client, client
+			saved := []string{}
+			saveAppliedImages = func(_ context.Context, images []database.AppliedImage) logging.LogErrorInfo {
+				for _, image := range images {
+					saved = append(saved, image.ServerID+" "+image.LibraryTitle)
+				}
+				return logging.LogErrorInfo{}
+			}
+
+			ApplyImages(context.Background(), context.Background(), show("show-1", "4K Series", one, two), []models.ImageFile{tc.image}, nil)
+			if !slices.Equal(*calls, tc.want) {
+				t.Errorf("calls = %q, want %q", *calls, tc.want)
+			}
+			slices.Sort(saved)
+			if !slices.Equal(saved, tc.wantSaved) {
+				t.Errorf("saved = %q, want %q", saved, tc.wantSaved)
+			}
+		})
+	}
+}
+
+func TestSiloAddsLabelsInEveryLibraryOnOtherMediaServers(t *testing.T) {
+	calls, _ := setupOtherMediaServersTest(t)
+	t.Cleanup(cache.LibraryStore.ClearAllSections)
+	config.Current.LabelsAndTags.Applications = []config.Config_LabelsAndTagsProvider{{}}
+	config.Current.MediaServer.Type = "Silo"
+	movie := models.MediaItem{TMDB_ID: "1", Type: "movie", RatingKey: "movie-1", LibraryTitle: "4K Movies"}
+	cache.LibraryStore.UpdateSection(movieSection("4K Movies", movie))
+	movie.LibraryTitle = "Movies"
+	cache.LibraryStore.UpdateSection(movieSection("Movies", movie))
+
+	// Plex 2 only has the movie in Movies
+	movie.LibraryTitle = "4K Movies"
+	AddLabelToMediaItem(context.Background(), movie, models.SelectedTypes{}, nil)
+	if want := []string{"plex2: labels 998"}; !slices.Equal(*calls, want) {
+		t.Errorf("calls = %q, want %q", *calls, want)
 	}
 }

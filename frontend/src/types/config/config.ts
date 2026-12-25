@@ -80,6 +80,7 @@ export interface AppConfigJobs {
   upgrade_saved_sets: AppConfigJobSetting; // Schedule for upgrading saved sets to higher ranked favorite creators
   check_mediux_for_updated_sets: AppConfigJobSetting; // Schedule for checking MediUX's feed for updated saved sets
   keep_mediux_signed_in: AppConfigJobSetting; // Schedule for refreshing the MediUX sign in
+  check_for_changed_images: AppConfigJobSetting; // Schedule for checking whether the media servers still show the applied images
 }
 
 export interface AppConfigBackups {

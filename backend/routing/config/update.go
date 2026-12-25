@@ -599,6 +599,7 @@ func checkConfigDifferences_Jobs(ctx context.Context, oldJobs config.Config_Jobs
 		{jobs.JobKeyUpgradeSavedSets, "UpgradeSavedSets", oldJobs.UpgradeSavedSets, &newJobs.UpgradeSavedSets, config.JobDefaults.UpgradeSavedSets},
 		{jobs.JobKeyCheckMediuxForUpdatedSets, "CheckMediuxForUpdatedSets", oldJobs.CheckMediuxForUpdatedSets, &newJobs.CheckMediuxForUpdatedSets, config.JobDefaults.CheckMediuxForUpdatedSets},
 		{jobs.JobKeyKeepMediuxSignedIn, "KeepMediuxSignedIn", oldJobs.KeepMediuxSignedIn, &newJobs.KeepMediuxSignedIn, config.JobDefaults.KeepMediuxSignedIn},
+		{jobs.JobKeyCheckForChangedImages, "CheckForChangedImages", oldJobs.CheckForChangedImages, &newJobs.CheckForChangedImages, config.JobDefaults.CheckForChangedImages},
 	}
 
 	for _, f := range fields {

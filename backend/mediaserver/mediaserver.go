@@ -222,9 +222,11 @@ func AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTyp
 		return Err
 	}
 
-	applyToOtherMediaServers(ctx, item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.AddLabelToMediaItem(ctx, *otherItem, selectedTypes, applied)
-	})
+	for _, mainItem := range itemInEveryLibrary(item) {
+		applyToOtherMediaServers(ctx, mainItem, "labels", isPlex, func(ctx context.Context, _ config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+			return msClient.AddLabelToMediaItem(ctx, *otherItem, selectedTypes, applied)
+		})
+	}
 	return logging.LogErrorInfo{}
 }
 
@@ -253,7 +255,7 @@ func RateMediaItem(ctx context.Context, item *models.MediaItem, rating float64) 
 		}
 	}
 
-	applyToOtherMediaServers(ctx, *item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(ctx, *item, "the rating", supportsRating, func(ctx context.Context, _ config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.RateMediaItem(ctx, otherItem, rating)
 	})
 	return logging.LogErrorInfo{}
@@ -271,9 +273,12 @@ func supportsRating(server config.Config_MediaServer) bool {
 
 // DownloadApplyImageToMediaItem applies an image on every media server, once a download slot is free
 func DownloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
-	return withDownloadSlot(ctx, func() logging.LogErrorInfo {
+	ctx, applied := withAppliedImages(ctx)
+	Err = withDownloadSlot(ctx, func() logging.LogErrorInfo {
 		return downloadApplyImageToMediaItem(ctx, item, imageFile)
 	})
+	applied.save(ctx)
+	return Err
 }
 
 func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
@@ -287,9 +292,26 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 		return logging.LogErrorInfo{}
 	}
 
-	applyToOtherMediaServers(ctx, *item, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, source)
-	})
+	// Another media server can also have one item for every library
+	done := map[string]bool{}
+	for i, mainItem := range itemInEveryLibrary(*item) {
+		applyToOtherMediaServers(ctx, mainItem, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, server config.Config_MediaServer, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+			key := server.ID + "|" + otherItem.RatingKey
+			if done[key] {
+				return logging.LogErrorInfo{}
+			}
+			done[key] = true
+			if ratingKey, _ := imagePlace(*otherItem, imageFile); i > 0 && ratingKey == "" {
+				logging.Event(ctx, logging.LevelDebug, "This library doesn't have the season or episode", nil)
+				return logging.LogErrorInfo{}
+			}
+			Err := msClient.DownloadApplyImageToMediaItem(ctx, otherItem, source)
+			if Err.Message == "" {
+				addAppliedImage(ctx, server, mainItem, *otherItem, source)
+			}
+			return Err
+		})
+	}
 	// Ordinary secondary server errors are warnings. A conversion failure needs
 	// to reach Download History so the user can retry the image.
 	return source.ConversionError
@@ -337,7 +359,11 @@ func applyMainImage(ctx context.Context, item *models.MediaItem, source *artwork
 		logging.Event(ctx, logging.LevelDebug, utils.NotTakenOutcome(config.Current.MediaServer.Type, imageFile, config.Current.Images.SaveImagesLocally.Enabled), nil)
 		return logging.LogErrorInfo{}
 	}
-	return msClient.DownloadApplyImageToMediaItem(ctx, item, source)
+	Err = msClient.DownloadApplyImageToMediaItem(ctx, item, source)
+	if Err.Message == "" {
+		addAppliedImage(ctx, config.Current.MediaServer, *item, *item, source)
+	}
+	return Err
 }
 
 // Only count servers that have the item in a mapped library and take this

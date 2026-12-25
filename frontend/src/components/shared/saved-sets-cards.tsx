@@ -1,3 +1,4 @@
+import { changedSetImages } from "@/helper/changed-images";
 import { makePlural } from "@/helper/make_plural";
 import {
   AlertTriangle,
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 import React, { useMemo, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { ChangedImagesDialog, ChangedImagesMenuItems, changedImagesIcon } from "@/components/shared/changed-images";
 import { ItemCard, type ItemCardIcon } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import {
@@ -41,6 +43,7 @@ import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
+import type { ChangedImagesAction } from "@/types/media-and-posters/changed-image";
 import type { SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 
@@ -138,6 +141,7 @@ const SavedSetsCard: React.FC<{
   onUpdate: () => void;
   handleRecheckItem: (title: string, item: DBSavedItem) => void;
   handleRedownloadItem: (item: DBSavedItem) => void;
+  handleChangedImages: (action: ChangedImagesAction, item: DBSavedItem) => void;
   bulkEditMode: boolean;
   bulkEditSelectedItems: Set<string>;
   setBulkEditSelectedItems: React.Dispatch<React.SetStateAction<Set<string>>>;
@@ -146,6 +150,7 @@ const SavedSetsCard: React.FC<{
   onUpdate,
   handleRecheckItem,
   handleRedownloadItem,
+  handleChangedImages,
   bulkEditMode,
   bulkEditSelectedItems,
   setBulkEditSelectedItems,
@@ -162,6 +167,7 @@ const SavedSetsCard: React.FC<{
   // State to track Modal visibility
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
 
   // State to track any error messages during updates.
   const [updateError, setUpdateError] = useState<APIResponse<unknown> | null>(null);
@@ -180,6 +186,7 @@ const SavedSetsCard: React.FC<{
   const allToDelete = editSets.every((set) => set.to_delete);
 
   const mediaItem = normalizedSavedSet.media_item;
+  const changedImages = savedSet.changed_images ?? [];
   const itemKey = `${mediaItem.tmdb_id}|||${mediaItem.library_title}`;
   const isSelected = bulkEditSelectedItems.has(itemKey);
 
@@ -263,6 +270,12 @@ const SavedSetsCard: React.FC<{
                 Force Autodownload Recheck
               </DropdownMenuItem>
             )}
+            {changedImages.length > 0 && (
+              <ChangedImagesMenuItems
+                onCompare={() => setIsCompareOpen(true)}
+                onAction={(action) => handleChangedImages(action, normalizedSavedSet)}
+              />
+            )}
             <DropdownMenuItem
               onClick={() => {
                 handleRedownloadItem(normalizedSavedSet);
@@ -286,10 +299,18 @@ const SavedSetsCard: React.FC<{
           </DropdownMenuContent>
         </DropdownMenu>
       }
-      icons={savedSetIcons(posterSets, autoUpgradeSets)}
+      icons={[...savedSetIcons(posterSets, autoUpgradeSets), ...changedImagesIcon(changedImages)]}
       sets={savedSetLines(normalizedSavedSet)}
       downloaded={latestDownload}
     >
+      {isCompareOpen && changedImages.length > 0 && (
+        <ChangedImagesDialog
+          item={mediaItem}
+          images={changedSetImages(normalizedSavedSet)}
+          onClose={() => setIsCompareOpen(false)}
+          onAction={(action) => handleChangedImages(action, normalizedSavedSet)}
+        />
+      )}
       <SavedSetEditModal
         open={isEditModalOpen}
         onClose={() =>

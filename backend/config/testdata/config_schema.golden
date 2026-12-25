@@ -35,6 +35,8 @@ Jobs.AutoDownload.Cron: string
 Jobs.AutoDownload.Enabled: *bool
 Jobs.BackupDatabase.Cron: string
 Jobs.BackupDatabase.Enabled: *bool
+Jobs.CheckForChangedImages.Cron: string
+Jobs.CheckForChangedImages.Enabled: *bool
 Jobs.CheckForMediaItemChanges.Cron: string
 Jobs.CheckForMediaItemChanges.Enabled: *bool
 Jobs.CheckForNewMediaItems.Cron: string

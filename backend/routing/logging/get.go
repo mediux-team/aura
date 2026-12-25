@@ -203,6 +203,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Delete Saved Standalone Images",
 		Section: "DATABASE",
 	},
+	"POST:/api/db/assets/changed": {
+		Label:   "Changed Standalone Images",
+		Section: "DATABASE",
+	},
 	"PATCH:/api/db/collections/types": {
 		Label:   "Change Saved Collection Image Types",
 		Section: "DATABASE",
@@ -331,6 +335,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 	"GET:/api/images/media/collection": {
 		Label:   "Get Collection Image",
+		Section: "IMAGES",
+	},
+	"GET:/api/images/media/current": {
+		Label:   "Get Current Image",
 		Section: "IMAGES",
 	},
 	"GET:/api/images/mediux/item": {

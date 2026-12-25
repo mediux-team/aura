@@ -133,6 +133,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/assets", routes_db.GetSavedAssets)
 			r.Patch("/assets", routes_db.UpdateSavedAssets)
 			r.Post("/assets/delete", routes_db.DeleteSavedAssets)
+			r.Post("/assets/changed", routes_db.ChangedSavedAssets)
 			r.Post("/force-check", routes_db.AutoDownloadForceCheck)
 			r.Post("/bulk", routes_db.BulkEditSavedSets)
 			r.Post("/items/bulk", routes_db.BulkEditMediaItems)
@@ -178,6 +179,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Use(routes_images.Resize) // ?w= sends a smaller copy for the web UI
 			r.Get("/media/item", routes_images.GetMediaItemImage)
 			r.Get("/media/collection", routes_images.GetCollectionItemImage)
+			r.Get("/media/current", routes_images.GetCurrentImage)
 			r.Get("/mediux/item", routes_images.GetMediuxImage)
 			r.Get("/mediux/avatar", routes_images.GetMediuxAvatarImage)
 			r.Get("/mediux/creator-backdrop", routes_images.GetMediuxCreatorBackdropImage)

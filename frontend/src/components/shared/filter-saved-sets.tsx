@@ -47,6 +47,9 @@ type SavedSetsFilterProps = {
   filterRemovedOnly: boolean;
   setFilterRemovedOnly: (val: boolean) => void;
 
+  filterChangedOnly: boolean;
+  setFilterChangedOnly: (val: boolean) => void;
+
   searchTMDBID?: string;
   searchLibrary?: string;
   searchYear?: number;
@@ -87,6 +90,8 @@ export function FilterSavedSets({
   setFilterMediaItemOnServer,
   filterRemovedOnly,
   setFilterRemovedOnly,
+  filterChangedOnly,
+  setFilterChangedOnly,
 
   sortOption,
   setSortOption,
@@ -149,6 +154,9 @@ export function FilterSavedSets({
     ...(filterRemovedOnly
       ? [{ key: "removed", label: "Removed from MediUX", onRemove: () => apply(setFilterRemovedOnly)(false) }]
       : []),
+    ...(filterChangedOnly
+      ? [{ key: "changed", label: "Changed on a media server", onRemove: () => apply(setFilterChangedOnly)(false) }]
+      : []),
     ...filteredCreators.map((creator) => ({
       key: `creator-${creator}`,
       label: creatorLabel(creator),
@@ -164,6 +172,7 @@ export function FilterSavedSets({
     setFilterMediaItemOnServer("");
     setFilterMultiSetOnly(false);
     setFilterRemovedOnly(false);
+    setFilterChangedOnly(false);
     setFilteredCreators([]);
     setCurrentPage(1);
   };
@@ -271,6 +280,12 @@ export function FilterSavedSets({
           description="Only items with a set that's no longer on MediUX, found when Auto Download checks it."
           checked={filterRemovedOnly}
           onCheckedChange={apply(setFilterRemovedOnly)}
+        />
+        <SwitchRow
+          label="Changed on a media server"
+          description="Only items with an image that isn't the one aura applied, found by the Check for Changed Images job."
+          checked={filterChangedOnly}
+          onCheckedChange={apply(setFilterChangedOnly)}
         />
       </FilterSection>
 

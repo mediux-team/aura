@@ -47,6 +47,7 @@ export const defaultAppConfig = (): AppConfig =>
       upgrade_saved_sets: { enabled: true, cron: "0 4 * * *" },
       check_mediux_for_updated_sets: { enabled: true, cron: "0 * * * *" },
       keep_mediux_signed_in: { enabled: true, cron: "0 * * * *" },
+      check_for_changed_images: { enabled: true, cron: "0 3 * * *" },
     },
     backups: {
       keep: 7,

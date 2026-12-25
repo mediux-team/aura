@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -138,7 +139,7 @@ func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaS
 // applyToOtherMediaServers runs apply for the item on every other media server that has it.
 // It is logged on its own, so problems on another media server are warnings and don't change the result for the main one.
 func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, what string, supported func(server config.Config_MediaServer) bool,
-	apply func(ctx context.Context, msClient MediaServerInterface, item *models.MediaItem) logging.LogErrorInfo) {
+	apply func(ctx context.Context, server config.Config_MediaServer, msClient MediaServerInterface, item *models.MediaItem) logging.LogErrorInfo) {
 	servers := otherMediaServers(supported)
 	if len(servers) == 0 {
 		return
@@ -170,7 +171,7 @@ func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, wh
 
 		msClient, Err := newOtherMediaServerClient(&server)
 		if Err.Message == "" {
-			Err = apply(ctx, msClient, &item)
+			Err = apply(ctx, server, msClient, &item)
 		}
 		if Err.Message != "" {
 			warnOtherMediaServer(logAction, server, mainItem, what, Err.Message)
@@ -178,6 +179,22 @@ func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, wh
 		}
 		logAction.AppendResult(server.Name, "applied")
 	}
+}
+
+// itemInEveryLibrary is the main media server's item, and when that is Silo, the same item in its other libraries,
+// as Silo has one item for all of them and shows its images in each
+func itemInEveryLibrary(item models.MediaItem) []models.MediaItem {
+	items := []models.MediaItem{item}
+	if config.Current.MediaServer.Type != "Silo" || item.RatingKey == "" {
+		return items
+	}
+	for _, other := range cache.LibraryStore.GetMediaItemsByRatingKey(item.RatingKey) {
+		if other.LibraryTitle != item.LibraryTitle {
+			items = append(items, other)
+		}
+	}
+	slices.SortFunc(items[1:], func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
+	return items
 }
 
 func warnOtherMediaServer(logAction *logging.LogAction, server config.Config_MediaServer, item models.MediaItem, what, message string) {

@@ -65,25 +65,27 @@ type SiloCatalogItem struct {
 }
 
 type SiloCatalogItemDetailResponse struct {
-	ContentID     string   `json:"content_id"`
-	Type          string   `json:"type"`
-	Title         string   `json:"title"`
-	Year          int      `json:"year"`
-	ContentRating string   `json:"content_rating"`
-	Overview      string   `json:"overview"`
-	TMDB_ID       string   `json:"tmdb_id"`
-	IMDB_ID       string   `json:"imdb_id"`
-	TVDB_ID       string   `json:"tvdb_id"`
-	ReleaseDate   string   `json:"release_date"`
-	FirstAirDate  string   `json:"first_air_date"`
-	SeasonCount   int      `json:"season_count"`
-	EpisodeCount  int      `json:"episode_count"`
-	PosterURL     string   `json:"poster_url"`
-	BackdropURL   string   `json:"backdrop_url"`
-	LogoURL       string   `json:"logo_url"` // Signed path, empty when none
-	FolderPaths   []string `json:"folder_paths"`
-	UserRating    int      `json:"user_rating"`
-	Ratings       []struct {
+	ContentID         string   `json:"content_id"`
+	Type              string   `json:"type"`
+	Title             string   `json:"title"`
+	Year              int      `json:"year"`
+	ContentRating     string   `json:"content_rating"`
+	Overview          string   `json:"overview"`
+	TMDB_ID           string   `json:"tmdb_id"`
+	IMDB_ID           string   `json:"imdb_id"`
+	TVDB_ID           string   `json:"tvdb_id"`
+	ReleaseDate       string   `json:"release_date"`
+	FirstAirDate      string   `json:"first_air_date"`
+	SeasonCount       int      `json:"season_count"`
+	EpisodeCount      int      `json:"episode_count"`
+	PosterURL         string   `json:"poster_url"`
+	BackdropURL       string   `json:"backdrop_url"`
+	LogoURL           string   `json:"logo_url"` // Signed path, empty when none
+	PosterThumbhash   string   `json:"poster_thumbhash"`
+	BackdropThumbhash string   `json:"backdrop_thumbhash"`
+	FolderPaths       []string `json:"folder_paths"`
+	UserRating        int      `json:"user_rating"`
+	Ratings           []struct {
 		Source string  `json:"source"`
 		Score  float64 `json:"score"`
 	} `json:"ratings"`
@@ -98,20 +100,23 @@ type SiloCatalogItemDetailResponse struct {
 
 type SiloSeasonsResponse struct {
 	Items []struct {
-		ContentID    string `json:"content_id"`
-		SeasonNumber int    `json:"season_number"`
-		Title        string `json:"title"`
+		ContentID       string `json:"content_id"`
+		SeasonNumber    int    `json:"season_number"`
+		Title           string `json:"title"`
+		PosterThumbhash string `json:"poster_thumbhash"`
 	} `json:"items"`
 }
 
 type SiloEpisodesResponse struct {
 	Items []struct {
-		ContentID     string `json:"content_id"`
-		SeasonNumber  int    `json:"season_number"`
-		EpisodeNumber int    `json:"episode_number"`
-		Title         string `json:"title"`
-		Runtime       int64  `json:"runtime"`
-		Files         []struct {
+		ContentID           string `json:"content_id"`
+		SeasonNumber        int    `json:"season_number"`
+		EpisodeNumber       int    `json:"episode_number"`
+		Title               string `json:"title"`
+		Runtime             int64  `json:"runtime"`
+		StillThumbhash      string `json:"still_thumbhash"`
+		StillIsEpisodeStill *bool  `json:"still_is_episode_still"` // False when Silo shows the show's image instead
+		Files               []struct {
 			FileID   string `json:"file_id"`
 			FileSize int64  `json:"file_size"`
 		} `json:"files"`
@@ -137,6 +142,14 @@ type SiloImageApplyRequest struct {
 type SiloImageApplyResponse struct {
 	ContentID  string `json:"content_id"`
 	StoredPath string `json:"stored_path"`
+}
+
+// SiloCurrentImagesResponse is the stored paths of the images an item has now
+type SiloCurrentImagesResponse struct {
+	Current struct {
+		LogoURL     string `json:"logo_url"`
+		BackdropURL string `json:"backdrop_url"`
+	} `json:"current"`
 }
 
 type SiloRefreshRequest struct {

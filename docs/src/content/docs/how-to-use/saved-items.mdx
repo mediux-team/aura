@@ -44,6 +44,7 @@ The search bar filters the collections by title.
 The **Standalone** tab lists the items you've saved [standalone images](/aura/how-to-use/media-item/#standalone-images) for, with each image's spot and creator, and when they were last downloaded. Open an item's menu to:
 
 - Turn **Auto Download** on or off for its standalone images. When it's on, the **Auto Download** job downloads an image again when the creator updates it on MediUX, or replaces it with a new one for the same spot.
+- **Compare Changed Images**, **Apply Again** and **Keep Current Image**, when a media server [shows a different image](#images-changed-on-a-media-server).
 - **Delete** removes the standalone images from your saved items. They stay on your media server, and your sets can use their spots again.
 
 A cloud with a warning means MediUX no longer has one of the images. The applied image stays on your media server.
@@ -52,11 +53,11 @@ A cloud with a warning means MediUX no longer has one of the images. The applied
 
 - **Sort by** **Title**, **Date downloaded**, **Year** or **Library**.
 - **Per page**: how many items to show on each page.
-- **Libraries**, **Image types**, **Auto-download**, **On the media server**, **Removed from MediUX** and **Creators**.
+- **Libraries**, **Image types**, **Auto-download**, **On the media server**, **Removed from MediUX**, **Changed on a media server** and **Creators**.
 
 The search bar filters the items by title.
 
-**Bulk Edit** picks items to change at once. **Disable Autodownload** turns Auto Download off for all of their standalone images, and **Delete Selected Images** removes them from your saved items.
+**Bulk Edit** picks items to change at once. **Disable Autodownload** turns Auto Download off for all of their standalone images, **Apply Again** and **Keep Current Images** are for images that [changed on a media server](#images-changed-on-a-media-server), and **Delete Selected Images** removes them from your saved items.
 
 ## Views
 
@@ -76,7 +77,7 @@ Several sets can wait for the same **Future** image type. The first set with a m
 - **Image types**: only sets with any of these image types, or with **No Selected Types**.
 - **Auto-download**: only sets with Auto Download on, or off.
 - **On the media server**: only items that are, or aren't, still on your media server.
-- **Sets**: **Multi set only** shows only items with more than one saved set. **Removed from MediUX** shows only items with a [set that's no longer on MediUX](#sets-removed-from-mediux).
+- **Sets**: **Multi set only** shows only items with more than one saved set. **Removed from MediUX** shows only items with a [set that's no longer on MediUX](#sets-removed-from-mediux). **Changed on a media server** shows only items with an [image that isn't the one aura applied](#images-changed-on-a-media-server).
 - **Creators**: only sets by these creators, or with **No creator**.
 
 Clicking **Saved Items** in the navbar while you're on the page clears the search and the filters on every tab.
@@ -86,6 +87,25 @@ Clicking **Saved Items** in the navbar while you're on the page clears the searc
 A creator can delete or hide a set after you've saved it. Your images stay on your media server, but the set can't get new or updated images anymore. A cloud with a warning on the item's card or row shows when one of its sets is gone, and **Removed from MediUX** in **Sort & Filter** lists them all. To replace one, open the item and download another set, or delete the saved set to stop aura checking it.
 
 aura finds these sets when the **Auto Download** job or **Force Autodownload Recheck** checks them, so sets with Auto Download off aren't marked. The mark goes away if the set comes back.
+
+## Images Changed on a Media Server
+
+A media server can replace an image aura applied, like after a metadata refresh, or when someone picks another one there. The **Check for Changed Images** [job](/aura/how-to-use/jobs/) looks for these every day on all of your media servers. It never changes an image itself.
+
+An amber icon on the item's card or row says what changed and where, like **Changed on Plex: Poster**. **Changed on a media server** in **Sort & Filter** lists them all. Open the item's menu to:
+
+- **Compare Changed Images** shows what each media server has now beside the image saved in aura.
+- **Apply Again** adds the changed images to the [Download Queue](/aura/how-to-use/download-queue/). Your saved images are put back on every media server that has the item.
+- **Keep Current Image** leaves the new image on the media server, and stops marking it. The saved set stays the same, so a later download can still replace the image.
+
+To do it for several items at once, use **Apply Again** or **Keep Current Images** in Bulk Edit. Items without changed images are skipped.
+
+Good to know:
+
+- The first time it runs, the job saves what your media servers show then as correct, for images you downloaded before v1.4.0. It finds changes from then on.
+- When a server only switches to the copy aura [saved next to your media](/aura/settings/images/#save-images-locally), it's the same picture, so it isn't marked.
+- On Plex, posters, season posters and titlecards with [Kometa's overlays](/aura/kometa/#changed-images) aren't checked.
+- Collection images aren't checked, and nothing is checked while [Apply Images to Media Server](/aura/settings/user-preferences/#apply-images-to-media-server) is off.
 
 ## Editing a Set
 
@@ -109,6 +129,8 @@ Select items with their checkboxes, or **Select All**, then choose an action:
 | **Disable Autodownload**         | Turns Auto Download off.                                                                                             |
 | **Force Redownload**             | Downloads and applies every image in the sets again.                                                                 |
 | **Upgrade to Favorite Creators** | Replaces sets with sets from higher ranked [favorite creators](/aura/settings/creators/#automatically-upgrade-sets). |
+| **Apply Again**                  | Applies the images that [changed on a media server](#images-changed-on-a-media-server) again.                        |
+| **Keep Current Images**          | Keeps the images your media servers show now, and stops marking them as changed.                                     |
 | **Apply Labels/Tags**            | Applies your [labels and tags](/aura/settings/labels-and-tags/) to the items again.                                  |
 | **Delete Selected Sets**         | Deletes the sets. Their images stay on your media server.                                                            |
 

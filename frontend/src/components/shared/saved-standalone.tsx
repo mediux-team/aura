@@ -1,13 +1,35 @@
+import { changedAssetImages } from "@/helper/changed-images";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { makePlural } from "@/helper/make_plural";
-import { DeleteSavedAssets, GetSavedAssets, SetSavedAssetsAutoDownload } from "@/services/database/saved-assets";
-import { CloudAlert, CloudCheck, CloudOff, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
+import {
+  ChangedSavedAssets,
+  DeleteSavedAssets,
+  GetSavedAssets,
+  SetSavedAssetsAutoDownload,
+} from "@/services/database/saved-assets";
+import {
+  Check,
+  CloudAlert,
+  CloudCheck,
+  CloudOff,
+  MoreHorizontal,
+  RefreshCcw,
+  RefreshCwOff,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { type BulkActionGroup, BulkActionSelect } from "@/components/shared/bulk-action-select";
+import {
+  ChangedImagesDialog,
+  ChangedImagesMenuItems,
+  changedImagesIcon,
+  useAppliedAgain,
+} from "@/components/shared/changed-images";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import {
   ConfirmDestructiveDialog,
@@ -38,6 +60,7 @@ import { useSavedStandalonePageStore } from "@/lib/stores/page-store-saved-stand
 import { searchItems } from "@/hooks/search-query";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { ChangedImagesAction } from "@/types/media-and-posters/changed-image";
 import type { SavedAsset } from "@/types/media-and-posters/standalone";
 
 // An item's saved standalone images
@@ -75,11 +98,22 @@ const lastDownloadedOf = (item: SavedStandaloneItem) =>
     ""
   );
 
+// The images of an item that changed on a media server
+const changedOf = (item: SavedStandaloneItem) => item.assets.flatMap((asset) => asset.changed_images ?? []);
+
 // The Bulk Edit actions
-const BULK_ACTION_GROUPS: BulkActionGroup<"auto_download_off" | "delete">[] = [
+type StandaloneBulkAction = "auto_download_off" | "delete" | ChangedImagesAction;
+const BULK_ACTION_GROUPS: BulkActionGroup<StandaloneBulkAction>[] = [
   {
     group: "Autodownload",
     actions: [{ value: "auto_download_off", label: "Disable Autodownload", icon: CloudOff }],
+  },
+  {
+    group: "Changed Images",
+    actions: [
+      { value: "apply_again", label: "Apply Again", icon: RotateCcw, iconClassName: "text-green-400" },
+      { value: "keep_current", label: "Keep Current Images", icon: Check },
+    ],
   },
   {
     group: "Danger Zone",
@@ -106,6 +140,9 @@ export function SavedStandalone() {
     void load();
   }, [load]);
 
+  // The icon goes away once the images are applied again
+  useAppliedAgain(() => void load());
+
   const items = useMemo(() => {
     const byItem = new Map<string, SavedAsset[]>();
     for (const asset of assets ?? []) {
@@ -130,6 +167,7 @@ export function SavedStandalone() {
     filterAutoDownload,
     filterOnServer,
     filterRemovedOnly,
+    filterChangedOnly,
     filteredCreators,
   } = useSavedStandalonePageStore();
 
@@ -153,6 +191,7 @@ export function SavedStandalone() {
         (filterAutoDownload === "" || hasAutoDownload(item) === (filterAutoDownload === "on")) &&
         (filterOnServer === "" || !!item.assets[0].media_item === (filterOnServer === "true")) &&
         (!filterRemovedOnly || item.assets.some((asset) => asset.removed)) &&
+        (!filterChangedOnly || changedOf(item).length > 0) &&
         (filteredCreators.length === 0 || item.assets.some((asset) => filteredCreators.includes(asset.creator)))
     );
     const searched = searchItems(filtered, searchQuery, {
@@ -180,6 +219,7 @@ export function SavedStandalone() {
     filterAutoDownload,
     filterOnServer,
     filterRemovedOnly,
+    filterChangedOnly,
     filteredCreators,
   ]);
 
@@ -210,10 +250,37 @@ export function SavedStandalone() {
     setAssets((current) => (current ?? []).filter((asset) => !rows.includes(asset.row_id)));
   };
 
+  // Applies the items' changed images again, or keeps the current ones
+  const runChangedImages = async (action: ChangedImagesAction, list: SavedStandaloneItem[]) => {
+    const changed = list.filter((item) => changedOf(item).length > 0);
+    if (changed.length === 0) {
+      toast.info("No images changed on a media server");
+      return;
+    }
+    const response = await ChangedSavedAssets(
+      action,
+      changed.flatMap((item) => item.assets.map((asset) => asset.row_id))
+    );
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't change the standalone images");
+      return;
+    }
+    for (const warning of response.data?.warnings ?? []) toast.warning(warning);
+    const label = changed.length === 1 ? `'${changed[0].assets[0].item_title}'` : `${changed.length} items`;
+    if (response.data?.done) {
+      toast.success(
+        action === "apply_again"
+          ? `Added the changed images of ${label} to the Download Queue`
+          : `Kept the current images of ${label}`
+      );
+    }
+    void load();
+  };
+
   // Bulk Edit picks items to change at once
   const [bulkEditMode, setBulkEditMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<"auto_download_off" | "delete" | "">("");
+  const [bulkAction, setBulkAction] = useState<StandaloneBulkAction | "">("");
   const [bulkRunning, setBulkRunning] = useState(false);
   const picked = items.filter((item) => selected.has(item.key));
   const pickedRows = picked.flatMap((item) => item.assets.map((asset) => asset.row_id));
@@ -311,6 +378,7 @@ export function SavedStandalone() {
               item={item}
               onAutoDownload={(on) => void setAutoDownload(item, on)}
               onDelete={() => void remove(item)}
+              onChangedImages={(action) => void runChangedImages(action, [item])}
               selected={bulkEditMode ? selected.has(item.key) : undefined}
               onSelect={bulkEditMode ? () => selectItems([item], !selected.has(item.key)) : undefined}
             />
@@ -347,6 +415,22 @@ export function SavedStandalone() {
                 <CloudOff className="h-4 w-4" />
               </Button>
             )}
+            {(bulkAction === "apply_again" || bulkAction === "keep_current") && (
+              <Button
+                size="icon"
+                aria-label={bulkAction === "apply_again" ? "Apply Again" : "Keep Current Images"}
+                className="h-8 w-8 shrink-0 cursor-pointer rounded-full"
+                disabled={picked.length === 0 || bulkRunning}
+                onClick={async () => {
+                  setBulkRunning(true);
+                  await runChangedImages(bulkAction, picked);
+                  setBulkRunning(false);
+                  setSelected(new Set());
+                }}
+              >
+                {bulkAction === "apply_again" ? <RotateCcw className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+              </Button>
+            )}
             {bulkAction === "delete" && (
               <ConfirmDestructiveDialogActionButton
                 onConfirm={removeSelected}
@@ -372,17 +456,21 @@ function SavedStandaloneCard({
   item,
   onAutoDownload,
   onDelete,
+  onChangedImages,
   selected,
   onSelect,
 }: {
   item: SavedStandaloneItem;
   onAutoDownload: (on: boolean) => void;
   onDelete: () => void;
+  onChangedImages: (action: ChangedImagesAction) => void;
   selected?: boolean;
   onSelect?: () => void; // Set in Bulk Edit
 }) {
   const { setMediaItem } = useMediaStore();
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const changed = changedOf(item);
   const first = item.assets[0];
   const mediaItem = first.media_item;
   const autoDownload = hasAutoDownload(item);
@@ -421,6 +509,9 @@ function SavedStandaloneCard({
               {autoDownload ? <CloudOff className="ml-2" /> : <CloudCheck className="ml-2 text-green-400" />}
               {autoDownload ? "Turn Auto Download Off" : "Turn Auto Download On"}
             </DropdownMenuItem>
+            {changed.length > 0 && (
+              <ChangedImagesMenuItems onCompare={() => setIsCompareOpen(true)} onAction={onChangedImages} />
+            )}
             <DropdownMenuItem onClick={() => setIsDeleteOpen(true)} className="text-destructive cursor-pointer">
               <Trash2 className="ml-2 text-destructive" />
               Delete
@@ -452,6 +543,7 @@ function SavedStandaloneCard({
               },
             ]
           : []),
+        ...changedImagesIcon(changed),
       ]}
       sets={creators.map((creator) => ({
         key: creator,
@@ -462,6 +554,19 @@ function SavedStandaloneCard({
       selected={selected}
       onSelect={onSelect}
     >
+      {isCompareOpen && changed.length > 0 && (
+        <ChangedImagesDialog
+          item={{
+            title: first.item_title,
+            tmdb_id: first.tmdb_id,
+            library_title: first.library_title,
+            edition: first.edition,
+          }}
+          images={changedAssetImages(item.assets)}
+          onClose={() => setIsCompareOpen(false)}
+          onAction={onChangedImages}
+        />
+      )}
       <ConfirmDestructiveDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}

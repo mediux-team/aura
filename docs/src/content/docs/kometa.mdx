@@ -139,6 +139,12 @@ Kometa has no image like aura's **Thumb**, so it won't apply one.
 - Kometa applies images to the collections it manages. For other collections, also add `assets_for_all_collections: true` to the library's `operations`.
 - A collection's folder must have the same name as the collection in Kometa. If Kometa's names don't end in "Collection", turn on [Remove Collection Suffix](/aura/settings/user-preferences/#remove-collection-suffix) before aura creates any.
 
+## Changed Images
+
+aura's **Check for Changed Images** job marks images in [Saved Items](/aura/how-to-use/saved-items/#images-changed-on-a-media-server) that aren't the ones aura applied. It skips posters, season posters and titlecards with the `Overlay` label in Plex, as Kometa changed those on purpose. Other images, like backdrops, are still checked.
+
+If Kometa applies an image you didn't pick in aura, and there's no overlay on it, it shows as changed. Choose **Keep Current Image** to leave it.
+
 ## Settings to Check
 
 - Turn off the [Plex Websocket Listener](/aura/settings/media-servers/#enable-plex-websocket-listener-plex-only). A Kometa run makes Plex refresh items, and aura would put its images back over the overlays.

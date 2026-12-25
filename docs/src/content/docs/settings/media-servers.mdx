@@ -101,6 +101,7 @@ Which main media server library each of this server's libraries matches. Images 
 
 - Items are matched by their TMDB ID, in the libraries that match the item's library on the main media server.
 - If the other media server has no matching edition of a movie, the image is applied to its base movie.
+- When Silo is the main media server, a title in more than one library is one item there. A download for it is applied in all of those libraries on the other media servers.
 - Collection images are only applied on the main media server.
 - Ratings are applied on every Plex and Silo media server, and labels on every Plex media server. Tofa has neither.
 - Only the main media server saves images locally, and listens for Plex refreshes.

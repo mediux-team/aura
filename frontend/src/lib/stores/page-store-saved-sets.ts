@@ -49,6 +49,10 @@ interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>
   filterRemovedOnly: boolean;
   setFilterRemovedOnly: (value: boolean) => void;
 
+  // Changed on a Media Server Filter
+  filterChangedOnly: boolean;
+  setFilterChangedOnly: (value: boolean) => void;
+
   // Hydration and Clear
   hasHydrated: boolean;
   hydrate: () => void;
@@ -100,6 +104,9 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
       filterRemovedOnly: false,
       setFilterRemovedOnly: (value) => set({ filterRemovedOnly: value }),
 
+      filterChangedOnly: false,
+      setFilterChangedOnly: (value) => set({ filterChangedOnly: value }),
+
       // Hydration and Clear
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
@@ -119,6 +126,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
           filterMultiSetOnly: false,
           filterMediaItemOnServer: "",
           filterRemovedOnly: false,
+          filterChangedOnly: false,
           hasHydrated: false,
         }),
     }),
@@ -139,6 +147,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
         filterMultiSetOnly: state.filterMultiSetOnly,
         filterMediaItemOnServer: state.filterMediaItemOnServer,
         filterRemovedOnly: state.filterRemovedOnly,
+        filterChangedOnly: state.filterChangedOnly,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -161,4 +170,5 @@ syncPageView("saved_sets", useSavedSetsPageStore, [
   "filterMultiSetOnly",
   "filterMediaItemOnServer",
   "filterRemovedOnly",
+  "filterChangedOnly",
 ]);

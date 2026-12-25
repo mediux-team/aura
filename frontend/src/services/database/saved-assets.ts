@@ -4,6 +4,7 @@ import { ReturnErrorMessage } from "@/services/api-error-return";
 import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { ChangedImagesAction } from "@/types/media-and-posters/changed-image";
 import type { SavedAsset } from "@/types/media-and-posters/standalone";
 
 interface SavedAssetsChange {
@@ -65,5 +66,25 @@ export const DeleteSavedAssets = async (rowIDs: number[]): Promise<APIResponse<S
   } catch (error) {
     log("ERROR", "API - DB", "Saved Standalone Images", "Failed to delete the saved standalone images", error);
     return ReturnErrorMessage<SavedAssetsChange>(error);
+  }
+};
+
+// ChangedSavedAssets applies the standalone images that changed on a media server again, or keeps the current images
+export const ChangedSavedAssets = async (
+  action: ChangedImagesAction,
+  rowIDs: number[]
+): Promise<APIResponse<{ done: number; warnings?: string[] }>> => {
+  try {
+    const response = await apiClient.post<APIResponse<{ done: number; warnings?: string[] }>>(`/db/assets/changed`, {
+      action,
+      row_ids: rowIDs,
+    });
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error changing the standalone images");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - DB", "Saved Standalone Images", `Failed to run ${action}`, error);
+    return ReturnErrorMessage<{ done: number; warnings?: string[] }>(error);
   }
 };

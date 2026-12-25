@@ -6,6 +6,8 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"strings"
 )
@@ -70,6 +72,19 @@ func (i *Image) Bytes(ctx context.Context, servers ...string) ([]byte, string, l
 		return i.png, "image/png", i.ConversionError
 	}
 	return i.download.Data, i.download.ContentType, logging.LogErrorInfo{}
+}
+
+// UploadedHash is the SHA-1 of the file Bytes gave for the server, empty when it wasn't fetched
+func (i *Image) UploadedHash(server string) string {
+	data := i.download.Data
+	if data != nil && !SupportsImageFormat(server, i.download.ContentType) {
+		data = i.png
+	}
+	if data == nil {
+		return ""
+	}
+	hash := sha1.Sum(data)
+	return hex.EncodeToString(hash[:])
 }
 
 // Remote keeps URL imports for compatible sources. Converted images have to

@@ -175,6 +175,7 @@ type DBFilter struct {
 	Creators          []string `json:"creators"`
 	MediaItemOnServer string   `json:"media_item_on_server"`
 	RemovedOnly       bool     `json:"removed_only"` // Only items with a set that's no longer on MediUX
+	ChangedOnly       bool     `json:"changed_only"` // Only items with an image that changed on a media server
 	ItemsPerPage      int      `json:"items_per_page"`
 	PageNumber        int      `json:"page_number"`
 	SortOption        string   `json:"sort_option"`

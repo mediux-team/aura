@@ -10,7 +10,7 @@ import (
 )
 
 type bulkRequest struct {
-	Action string           `json:"action"` // redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete
+	Action string           `json:"action"` // redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off, apply_again, keep_current or delete
 	Items  []savedsets.Item `json:"items"`
 }
 
@@ -20,7 +20,7 @@ type bulkResponse struct {
 
 // BulkEditSavedSets godoc
 // @Summary      Bulk Edit Saved Sets
-// @Description  Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete. Follow it with GET /api/events.
+// @Description  Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off, apply_again, keep_current or delete. apply_again adds only the images that changed on a media server to the Download Queue, and keep_current keeps the images shown there now. Items without changed images count as skipped. Follow it with GET /api/events.
 // @Tags         Database
 // @Accept       json
 // @Produce      json

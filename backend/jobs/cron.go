@@ -29,6 +29,7 @@ const (
 	JobKeyUpgradeSavedSets                JobKey = "upgrade_saved_sets"
 	JobKeyCheckMediuxForUpdatedSets       JobKey = "check_mediux_for_updated_sets"
 	JobKeyKeepMediuxSignedIn              JobKey = "keep_mediux_signed_in"
+	JobKeyCheckForChangedImages           JobKey = "check_for_changed_images"
 )
 
 type jobDefinition struct {
@@ -126,6 +127,16 @@ var jobDefinitions = []jobDefinition{
 		Schedules:   config.UpdatedSetsSchedules,
 		Start:       StartCheckMediuxForUpdatedSetsJob,
 		RunNow:      RunCheckMediuxForUpdatedSetsJobNow,
+	},
+	{
+		Key:         JobKeyCheckForChangedImages,
+		Name:        "Check for Changed Images",
+		LogName:     "Check for Changed Images",
+		Description: "Checks whether your media servers still show the images aura applied from your saved sets and standalone images. It only looks, and never changes an image. The first run saves the images your media servers show now, so later runs can tell when one changes.",
+		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckForChangedImages },
+		Default:     config.JobDefaults.CheckForChangedImages,
+		Start:       StartCheckForChangedImagesJob,
+		RunNow:      RunCheckForChangedImagesJobNow,
 	},
 	{
 		Key:         JobKeyBackupDatabase,

@@ -108,16 +108,17 @@ export function CompareSwitch() {
 }
 
 // useNoCurrentText is why there's no current image to show, and whether the server has a place for the type
-const useNoCurrentText = (type: string) => {
-  const serverType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type) ?? "";
+const useNoCurrentText = (type: string, otherServerType?: string) => {
+  const mainServerType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type) ?? "";
+  const serverType = otherServerType ?? mainServerType;
   const unused = !serverTakesImage(serverType, type);
   return { unused, text: unused ? `Not used by ${serverType}` : "No image now" };
 };
 
 // CurrentImage is the image on the media server now, or why there's none
-function CurrentImage({ type, src }: { type: string; src: string }) {
+function CurrentImage({ type, src, serverType }: { type: string; src: string; serverType?: string }) {
   const aspect = imageAspect(type);
-  const { unused, text } = useNoCurrentText(type);
+  const { unused, text } = useNoCurrentText(type, serverType);
   const missing = (
     <span className="flex size-full items-center justify-center bg-muted/40 p-2 text-center text-[11px] text-muted-foreground">
       {text}
@@ -151,6 +152,9 @@ export function CompareTile({
   toggleLabel,
   toggleTitle,
   label,
+  serverType,
+  nowLabel = "Now",
+  newLabel = "New",
 }: {
   image: ImageFile;
   currentSrc: string; // The image on the media server now, empty when there's none to show
@@ -162,12 +166,15 @@ export function CompareTile({
   toggleLabel?: string;
   toggleTitle?: string;
   label?: string;
+  serverType?: string; // The type of the media server the current image is on, the main one without it
+  nowLabel?: string;
+  newLabel?: string;
 }) {
   const [larger, setLarger] = useState(false);
   const content = (
     <>
       <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5">
-        <CurrentImage type={image.type} src={currentSrc} />
+        <CurrentImage type={image.type} src={currentSrc} serverType={serverType} />
         <ArrowRight className="h-4 w-4 text-muted-foreground" />
         <AssetImage
           image={image}
@@ -177,9 +184,9 @@ export function CompareTile({
           frameClassName="border-primary-dynamic"
           captions={false}
         />
-        <span className="text-[11px] text-muted-foreground">Now</span>
+        <span className="text-[11px] text-muted-foreground">{nowLabel}</span>
         <span />
-        <span className="text-[11px] font-medium text-foreground/80">New</span>
+        <span className="text-[11px] font-medium text-foreground/80">{newLabel}</span>
       </span>
       {label && (
         <span className="block truncate text-[11px] text-muted-foreground" title={label}>
@@ -221,6 +228,9 @@ export function CompareTile({
           title={title}
           creator={creator}
           libraryTitle={libraryTitle}
+          serverType={serverType}
+          nowLabel={nowLabel === "Now" ? "Now on your media server" : nowLabel}
+          newLabel={newLabel}
           onClose={() => setLarger(false)}
         />
       )}
@@ -235,6 +245,9 @@ function LargerCompare({
   title,
   creator,
   libraryTitle,
+  serverType,
+  nowLabel,
+  newLabel,
   onClose,
 }: {
   image: ImageFile;
@@ -242,11 +255,14 @@ function LargerCompare({
   title: string;
   creator: string;
   libraryTitle?: string;
+  serverType?: string;
+  nowLabel: string;
+  newLabel: string;
   onClose: () => void;
 }) {
   const aspect = imageAspect(image.type);
   const tall = aspect === "poster" || aspect === "square";
-  const { unused, text } = useNoCurrentText(image.type);
+  const { unused, text } = useNoCurrentText(image.type, serverType);
   const [failed, setFailed] = useState(false);
   const frameClass = cn(
     "w-full overflow-hidden rounded-md",
@@ -281,13 +297,15 @@ function LargerCompare({
                 </span>
               )}
             </div>
-            <figcaption className="mt-1 text-xs text-muted-foreground">Now on your media server</figcaption>
+            <figcaption className="mt-1 text-xs text-muted-foreground">{nowLabel}</figcaption>
           </figure>
           <figure className="min-w-0">
             <div className={frameClass}>
-              <img src={mediuxImageURL(image, "original", libraryTitle)} alt="New" className={imageClass} />
+              <img src={mediuxImageURL(image, "original", libraryTitle)} alt={newLabel} className={imageClass} />
             </div>
-            <figcaption className="mt-1 text-xs font-medium">{["New", creator].filter(Boolean).join(" · ")}</figcaption>
+            <figcaption className="mt-1 text-xs font-medium">
+              {[newLabel, creator].filter(Boolean).join(" · ")}
+            </figcaption>
           </figure>
         </div>
       </DialogContent>
