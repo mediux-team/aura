@@ -176,7 +176,8 @@ export function RecommendedSetCard({ set }: { set: HomeRecommendedSet }) {
       {/* The creator, opening their page */}
       <Link
         to={`/creator/${set.set_creator}`}
-        className="flex min-w-0 items-center gap-1.5 self-start px-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
+        title={set.set_creator}
+        className="flex max-w-full min-w-0 items-center gap-1.5 self-start px-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
       >
         <Avatar className="h-4 w-4 shrink-0">
           <AvatarImage src={`/api/images/mediux/avatar?username=${set.set_creator}`} />

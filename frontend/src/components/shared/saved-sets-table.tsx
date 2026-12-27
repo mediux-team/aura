@@ -167,7 +167,8 @@ const SavedSetsTableRow: React.FC<{
           <div className="divide-y divide-white/15">
             {savedSetLines(normalizedSavedSet).map((set) => (
               <div key={set.key} className="py-1.5 first:pt-0 last:pb-0">
-                <ItemCardSetLine set={set} />
+                {/* A long name is cut off, so it doesn't widen the column */}
+                <ItemCardSetLine set={set} creatorClassName="max-w-40" />
               </div>
             ))}
           </div>

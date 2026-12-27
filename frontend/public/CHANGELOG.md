@@ -1,3 +1,11 @@
+## [1.4.1] - 2026-12-27
+
+### Fixed
+
+- Fixed issue where long creator names would overlap with the next card.
+
+---
+
 ## [1.4.0] - 2026-12-24
 
 ### Added
@@ -19,6 +27,8 @@
 - On Emby and Jellyfin, a new backdrop now replaces the one that was showing. Before, every download added another backdrop and kept the old ones. Extra backdrops from earlier downloads stay until you remove them.
 - Saved Items could show every item when you opened it with a filter on. It now always uses the filter.
 
+---
+
 ## [1.3.2] - 2026-12-23
 
 ### Added
@@ -28,6 +38,8 @@
 ### Updated
 
 - Opening a set from the Dashboard or New Sets now sends a light around it twice, so it's easier to spot among the other sets.
+
+---
 
 ## [1.3.1] - 2026-12-23
 
@@ -46,6 +58,8 @@
 
 - Kometa's `Overlay` label is now removed from the exact movie, show, season or episode that got a new image. Before, new season posters and titlecards could change back to the old ones after a Kometa run, and downloading only titlecards could remove the label from the show.
 - Posters now keep their rounded corners while they glide between a list and an item's page. Before, the corners turned square on the way.
+
+---
 
 ## [1.3.0] - 2026-12-23
 

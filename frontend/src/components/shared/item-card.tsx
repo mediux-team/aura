@@ -172,7 +172,7 @@ export function DownloadedDate({ date }: { date: string }) {
 }
 
 // ItemCardSetLine is a set's creator and ID, with the types selected from it under them
-export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
+export function ItemCardSetLine({ set, creatorClassName }: { set: ItemCardSet; creatorClassName?: string }) {
   // The set ID sits at the right end of the line
   const idClass = "ml-auto shrink-0 tabular-nums text-[var(--primary-dynamic)]";
   const line = (
@@ -184,7 +184,11 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </AvatarFallback>
       </Avatar>
       {set.creator && (
-        <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+        <Link
+          to={`/creator/${set.creator}`}
+          title={set.creator}
+          className={cn("truncate text-foreground/90 hover:underline", creatorClassName)}
+        >
           {set.creator}
         </Link>
       )}
