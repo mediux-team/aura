@@ -15,7 +15,7 @@ import (
 // Set in tests
 var (
 	getSavedSets = database.GetAllSavedSets
-	getItemSets  = itemSets
+	getItemSets  = mediux.GetItemSetList
 )
 
 // itemLookupLimit is the most items looked up one by one. More than that, each favorite creator's sets are got instead.
@@ -91,7 +91,11 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 	// A few items are quicker to look up on their own than every favorite creator's sets
 	var setsByRank []map[string][]models.SetRef
 	if len(only) > 0 && len(items) <= itemLookupLimit {
-		setsByRank = itemSetsByRank(ctx, logAction, favorites, items)
+		mediaItems := []models.MediaItem{}
+		for _, item := range items {
+			mediaItems = append(mediaItems, item.MediaItem)
+		}
+		setsByRank = withSetImages(ctx, logAction, favorites, itemSetsByRank(ctx, logAction, favorites, mediaItems), items)
 		logAction.AppendResult("lookup", "by item")
 	} else if len(items) > 0 {
 		setsByRank = withSetImages(ctx, logAction, favorites, favoriteSetsByRank(ctx, logAction, favorites), items)
@@ -133,30 +137,9 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 	return result, logging.LogErrorInfo{}
 }
 
-// itemSets is the item's sets on MediUX, with the collection sets for a movie
-func itemSets(ctx context.Context, item models.MediaItem) ([]models.SetRef, logging.LogErrorInfo) {
-	switch item.Type {
-	case "show":
-		sets, _, Err := mediux.GetShowItemSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition)
-		return sets, Err
-	case "movie":
-		setItems := map[string]models.IncludedItem{}
-		sets, Err := mediux.GetMovieItemSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, &setItems)
-		if Err.Message != "" {
-			return nil, Err
-		}
-		collectionSets, Err := mediux.GetMovieItemCollectionSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, &setItems)
-		if Err.Message != "" {
-			return nil, Err
-		}
-		return append(sets, collectionSets...), logging.LogErrorInfo{}
-	}
-	return nil, logging.LogErrorInfo{}
-}
-
 // itemSetsByRank is like favoriteSetsByRank, but from the items' own sets on MediUX, so only their sets are got.
 // Items with the same TMDB ID and type have the same sets, so they're looked up once.
-func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites []string, items []models.DBSavedItem) []map[string][]models.SetRef {
+func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites []string, items []models.MediaItem) []map[string][]models.SetRef {
 	rankOf := map[string]int{}
 	for rank, username := range favorites {
 		if _, found := rankOf[strings.ToLower(username)]; !found {
@@ -167,10 +150,10 @@ func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites
 	lookups := []models.MediaItem{}
 	seen := map[string]bool{}
 	for _, item := range items {
-		key := item.MediaItem.Type + "|" + item.MediaItem.TMDB_ID
+		key := item.Type + "|" + item.TMDB_ID
 		if !seen[key] {
 			seen[key] = true
-			lookups = append(lookups, item.MediaItem)
+			lookups = append(lookups, item)
 		}
 	}
 	found := make([][]models.SetRef, len(lookups))

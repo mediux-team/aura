@@ -49,17 +49,7 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 		return sets, logging.LogErrorInfo{}
 	}
 	// An item's own sets are every creator's sets that have it
-	getItemSets = func(ctx context.Context, item models.MediaItem) ([]models.SetRef, logging.LogErrorInfo) {
-		sets := []models.SetRef{}
-		for _, creatorSets := range creatorSets {
-			for _, set := range slices.Concat(creatorSets.MovieSets, creatorSets.ShowSets, creatorSets.CollectionSets) {
-				if slices.Contains(set.ItemIDs, item.TMDB_ID) {
-					sets = append(sets, set)
-				}
-			}
-		}
-		return sets, logging.LogErrorInfo{}
-	}
+	getItemSets = setsOfItem(creatorSets)
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
 	}

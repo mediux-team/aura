@@ -4,6 +4,10 @@
 
 - Added logging for when MediUX told aura to wait.
 
+### Fixed
+
+- Fixed issue where refreshing your libraries took much longer when there's was a new item and 'Automatically Download Images for New Items' was on.
+
 ---
 
 ## [1.4.2] - 2026-12-28

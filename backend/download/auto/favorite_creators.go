@@ -58,13 +58,27 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 		return result, logging.LogErrorInfo{}
 	}
 
-	setsByRank := favoriteSetsByRank(ctx, logAction, favorites)
+	// The items without a saved set, and without the ones waiting in the Download Queue
 	queued := queuedItems(ctx)
-
+	unsaved := []models.MediaItem{}
 	for _, item := range items {
 		if item.TMDB_ID == "" || len(item.DBSavedSets) > 0 || item.IgnoredInDB || queued[item.TMDB_ID+"|"+item.LibraryTitle+"|"+item.Edition] {
 			continue
 		}
+		unsaved = append(unsaved, item)
+	}
+
+	// A few items are quicker to look up on their own than every favorite creator's sets
+	var setsByRank []map[string][]models.SetRef
+	if len(unsaved) > itemLookupLimit {
+		setsByRank = favoriteSetsByRank(ctx, logAction, favorites)
+		logAction.AppendResult("lookup", "by creator")
+	} else if len(unsaved) > 0 {
+		setsByRank = itemSetsByRank(ctx, logAction, favorites, unsaved)
+		logAction.AppendResult("lookup", "by item")
+	}
+
+	for _, item := range unsaved {
 		result.Checked++
 
 		sets := setsForTypes(ctx, logAction, item, order, favorites, setsByRank, selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)))

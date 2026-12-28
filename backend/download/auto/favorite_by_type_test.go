@@ -51,12 +51,15 @@ func TestDownloadFromFavoriteCreatorsByType(t *testing.T) {
 		follow func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo)
 		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
+		items  func(context.Context, models.MediaItem) ([]models.SetRef, logging.LogErrorInfo)
 		prefs  config.Config_UserPreferences
-	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, config.Current.UserPreferences}
+	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getItemSets, config.Current.UserPreferences}
 	t.Cleanup(func() {
 		getCreatorSets, getFollowing, getQueueJobs, addToQueue = previous.sets, previous.follow, previous.jobs, previous.add
+		getItemSets = previous.items
 		config.Current.UserPreferences = previous.prefs
 	})
+	getItemSets = setsOfItem(creatorSets)
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
 	}
