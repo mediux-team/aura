@@ -49,7 +49,8 @@ type apiEnvelope struct {
 // When MediUX asked aura to stop for a while, requests fail until then
 var paused = struct {
 	sync.Mutex
-	until time.Time
+	until  time.Time
+	logged map[string]bool // The runs that logged this pause, by run ID
 }{}
 
 // getAPI reads a public MediUX API path into data, and meta when given. It returns the HTTP status.
@@ -275,22 +276,47 @@ func slowDown(resp *http.Response) time.Time {
 	return pausedUntil()
 }
 
-// waitForPause waits out a short pause, a long one fails the request
+// waitForPause waits out a short pause, a long one fails the request. Each run logs the wait once.
 func waitForPause(ctx context.Context) logging.LogErrorInfo {
+	start := time.Now()
+	waited := false
 	for {
 		until := pausedUntil()
 		if until.IsZero() {
+			if waited && firstToLogPause(ctx) {
+				logging.Event(ctx, logging.LevelWarn, "MediUX asked aura to slow down",
+					map[string]any{"waited": time.Since(start).Round(100 * time.Millisecond).String()})
+			}
 			return logging.LogErrorInfo{}
 		}
 		if time.Until(until) > maxRetryAfterWait {
 			return slowDownError(until)
 		}
+		waited = true
 		select {
 		case <-time.After(time.Until(until)):
 		case <-ctx.Done():
 			return logging.LogErrorInfo{Message: "Stopped waiting for MediUX"}
 		}
 	}
+}
+
+// firstToLogPause is whether ctx's run hasn't logged this pause yet, and notes that it has
+func firstToLogPause(ctx context.Context) bool {
+	runID := ""
+	if run := logging.LogDataFromContext(ctx); run != nil {
+		runID = run.ID
+	}
+	paused.Lock()
+	defer paused.Unlock()
+	if paused.logged[runID] {
+		return false
+	}
+	if paused.logged == nil {
+		paused.logged = map[string]bool{}
+	}
+	paused.logged[runID] = true
+	return true
 }
 
 // slowDownError is the error while MediUX asks aura to wait
@@ -318,6 +344,10 @@ func pausedUntil() time.Time {
 func pauseUntil(until time.Time) {
 	paused.Lock()
 	defer paused.Unlock()
+	// A new pause is logged again
+	if time.Now().After(paused.until) {
+		paused.logged = nil
+	}
 	if until.After(paused.until) {
 		paused.until = until
 	}

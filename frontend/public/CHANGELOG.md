@@ -1,3 +1,11 @@
+## [1.4.3] - 2026-12-28
+
+### Added
+
+- Added logging for when MediUX told aura to wait.
+
+---
+
 ## [1.4.2] - 2026-12-28
 
 ### Fixed

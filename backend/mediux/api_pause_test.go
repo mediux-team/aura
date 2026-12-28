@@ -1,8 +1,11 @@
 package mediux
 
 import (
+	"aura/logging"
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -112,5 +115,34 @@ func TestSlowDownWaits(t *testing.T) {
 		if wait := time.Until(slowDown(test.resp)); wait > test.want || wait < test.want-2*time.Second {
 			t.Errorf("%d %q waits %v, want %v", test.resp.StatusCode, test.resp.Header.Get("Retry-After"), wait, test.want)
 		}
+	}
+}
+
+func TestEachRunLogsThePauseOnce(t *testing.T) {
+	pauseServer(t, "1", http.StatusTooManyRequests)
+	ctx, run := logging.CreateLoggingContext(context.Background(), "test")
+	action := run.AddAction("test", logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, action)
+
+	forEachLimited(3, 3, func(i int) {
+		if _, Err := getAPI(ctx, "/movies/"+strconv.Itoa(i+1), nil, nil); Err.Message != "" {
+			t.Errorf("error = %q", Err.Message)
+		}
+	})
+
+	// One of the requests says it, with how long it waited
+	logged := 0
+	for _, request := range action.SubActions {
+		for _, step := range request.SubActions {
+			if step.Name == "MediUX asked aura to slow down" {
+				logged++
+				if step.Level != logging.LevelWarn || step.Result["waited"] == nil {
+					t.Errorf("step = %+v, want a warning with the wait", step)
+				}
+			}
+		}
+	}
+	if logged != 1 {
+		t.Errorf("logged %d times, want once", logged)
 	}
 }
