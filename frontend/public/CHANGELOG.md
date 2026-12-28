@@ -1,3 +1,11 @@
+## [1.4.2] - 2026-12-28
+
+### Fixed
+
+- Images from Silo now show when Silo keeps its artwork on S3 or a CDN. [#168](https://github.com/mediux-team/aura/issues/168)
+
+---
+
 ## [1.4.1] - 2026-12-27
 
 ### Fixed
