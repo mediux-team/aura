@@ -87,6 +87,9 @@ type DB interface {
 	// Update Media Item
 	UpdateMediaItem(ctx context.Context, updatedItem models.MediaItem) (Err logging.LogErrorInfo)
 
+	// Update a Media Item's file info, without adding or removing seasons and episodes
+	UpdateMediaItemFiles(ctx context.Context, item models.MediaItem) (Err logging.LogErrorInfo)
+
 	// Delete Media Item and Ignored Item entries for a given TMDB ID and Library Title
 	DeleteMediaItemAndIgnoredStatus(ctx context.Context, TMDB_ID, libraryTitle, edition string) (Err logging.LogErrorInfo)
 
@@ -443,6 +446,14 @@ func UpdateMediaItem(ctx context.Context, updatedItem models.MediaItem) (Err log
 		return logging.Error_DBClientNotInitialized()
 	}
 	return Client.UpdateMediaItem(ctx, updatedItem)
+}
+
+// UpdateMediaItemFiles saves the item's IDs, paths, sizes and lengths, for the seasons and episodes it was saved with
+func UpdateMediaItemFiles(ctx context.Context, item models.MediaItem) (Err logging.LogErrorInfo) {
+	if Client == nil {
+		return logging.Error_DBClientNotInitialized()
+	}
+	return Client.UpdateMediaItemFiles(ctx, item)
 }
 
 func DeleteMediaItemAndIgnoredStatus(ctx context.Context, TMDB_ID, libraryTitle, edition string) (Err logging.LogErrorInfo) {

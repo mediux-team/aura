@@ -13,6 +13,7 @@ import (
 	"maps"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"time"
 )
@@ -33,25 +34,85 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	// The image extension must match the actual downloaded content type
 	ext := utils.GetExtensionFromContentType(imageType)
 
-	newFilePath := ""
-	newFileName := ""
-
-	getFilePathAction := logAction.AddSubAction(fmt.Sprintf("Determining File Path for %s ('%s')", imageFile.Type, item.Title), logging.LevelTrace)
-
 	// If the item does not have its file info, get the full details from the media server
 	if (item.Type == "movie" && item.Movie == nil) || (item.Type == "show" && item.Series == nil) {
 		_, Err = getMediaItemDetails(ctx, item)
 		if Err.Message != "" {
 			return Err
 		}
-		getFilePathAction.AppendResult("fetched_item_from_server", true)
+		logAction.AppendResult("fetched_item_from_server", true)
 	}
+	location, Err := findImageLocation(logAction, *item, imageFile, ext)
+	if Err.Message != "" {
+		return Err
+	}
+	savedFilePath := location.Path
+	newFilePath := path.Dir(savedFilePath)
+
+	createFileAction := logAction.AddSubAction("Saving Image to New File Path", logging.LevelDebug)
+
+	// Ensure the directory exists
+	err := os.MkdirAll(newFilePath, os.ModePerm)
+	if err != nil {
+		createFileAction.SetError("Failed to create directory", "Ensure the directory can be created",
+			map[string]any{
+				"error": err.Error(),
+				"path":  newFilePath,
+			})
+		return *createFileAction.Error
+	}
+
+	// Create the new file
+	newFile, err := os.Create(savedFilePath)
+	if err != nil {
+		createFileAction.SetError("Failed to create file", "Ensure the file can be created",
+			map[string]any{
+				"error": err.Error(),
+				"path":  savedFilePath,
+			})
+		return *createFileAction.Error
+	}
+	defer newFile.Close()
+
+	// Write the image data to the new file
+	_, err = newFile.Write(imageData)
+	if err != nil {
+		createFileAction.SetError("Failed to write image data to file", "Ensure the file is writable",
+			map[string]any{
+				"error": err.Error(),
+				"path":  savedFilePath,
+			})
+		return *createFileAction.Error
+	}
+	createFileAction.AppendResult("saved_file_path", savedFilePath)
+	createFileAction.Complete()
+
+	if makeFileBytesUnique(savedFilePath) == nil {
+		cleanUpInBackground(savedFilePath, location.Titlecard, location.EpisodeFileName)
+	}
+
+	return Err
+}
+
+// imageLocation is where an image is saved
+type imageLocation struct {
+	Path            string
+	Titlecard       *titlecardName // Set for a titlecard named from its episode file
+	EpisodeFileName string
+}
+
+// findImageLocation is where an image is saved for an item that has its file info
+func findImageLocation(logAction *logging.LogAction, item models.MediaItem, imageFile models.ImageFile, ext string) (location imageLocation, Err logging.LogErrorInfo) {
+	serverType := config.Current.MediaServer.Type
+	newFilePath := ""
+	getFilePathAction := logAction.AddSubAction(fmt.Sprintf("Determining File Path for %s ('%s')", imageFile.Type, item.Title), logging.LevelTrace)
+
 	if item.Type == "movie" && (item.Movie == nil || item.Movie.File.Path == "") {
 		getFilePathAction.SetError("Failed to determine file path for movie", fmt.Sprintf("%s did not return a file for this movie", serverType),
 			map[string]any{
 				"rating_key": item.RatingKey,
 			})
-		return *getFilePathAction.Error
+		return imageLocation{}, *getFilePathAction.Error
 	}
 
 	// The folder the image is saved in, its name comes from its name template
@@ -65,7 +126,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 		getFilePathAction.AppendResult("series_location", newFilePath)
 		// Titlecards are saved next to their episode
 		if imageFile.Type == "titlecard" {
-			episodePath = getEpisodePathFromImageFile(*item, imageFile)
+			episodePath = getEpisodePathFromImageFile(item, imageFile)
 			getFilePathAction.AppendResult("episode_path_lookup", episodePath)
 			if episodePath == "" {
 				getFilePathAction.SetError("Failed to determine file path for titlecard",
@@ -73,7 +134,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 					map[string]any{
 						"rating_key": item.RatingKey,
 					})
-				return *getFilePathAction.Error
+				return imageLocation{}, *getFilePathAction.Error
 			}
 			newFilePath = path.Dir(episodePath)
 		}
@@ -83,7 +144,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 			map[string]any{
 				"item_type": item.Type,
 			})
-		return *getFilePathAction.Error
+		return imageLocation{}, *getFilePathAction.Error
 	}
 	getFilePathAction.AppendResult("newFilePath", newFilePath)
 	getFilePathAction.Complete()
@@ -122,7 +183,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 							"item_path":     itemPath,
 							"library_paths": libSection.Paths,
 						})
-					return *newPathAction.Error
+					return imageLocation{}, *newPathAction.Error
 				}
 			} else {
 				libraryRoot = libSection.Paths[0]
@@ -186,7 +247,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 						"type":  item.Type,
 						"file":  imageFile.Type,
 					})
-				return *newPathAction.Error
+				return imageLocation{}, *newPathAction.Error
 			}
 		}
 		newPathAction.Complete()
@@ -203,7 +264,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	if section, ok := cache.LibraryStore.GetSectionByTitle(item.LibraryTitle); ok {
 		libraryID, libraryFolder, libraryPaths = section.ID, libraryFolderName(section.Paths, itemPath), section.Paths
 	}
-	vars := nameTemplateVars(*item, imageFile, libraryID, episodePath)
+	vars := nameTemplateVars(item, imageFile, libraryID, episodePath)
 	vars["LibraryFolderName"] = libraryFolder
 	vars["FolderName"] = itemFolderName(item.Type, itemPath, libraryPaths)
 	template, standard := nameTemplate(imageFile)
@@ -215,7 +276,7 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 	}
 	if templated == "" {
 		logAction.SetError("Failed to name the image file", "Check the file names in Settings > Images", map[string]any{"image_type": imageFile.Type})
-		return *logAction.Error
+		return imageLocation{}, *logAction.Error
 	}
 
 	// A titlecard named from its episode file also removes aura's titlecards for the episode file it replaced
@@ -229,55 +290,29 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 			titlecard = &name
 		}
 	}
-	newFilePath, newFileName = path.Dir(templated), path.Base(templated)
 	logAction.AppendResult("name_template", template)
+	return imageLocation{Path: convertWindowsPathToDockerPath(templated), Titlecard: titlecard, EpisodeFileName: vars["EpisodeFileName"]}, logging.LogErrorInfo{}
+}
 
-	createFileAction := logAction.AddSubAction("Saving Image to New File Path", logging.LevelDebug)
-	savedFilePath := path.Join(newFilePath, newFileName)
-	newFilePath = convertWindowsPathToDockerPath(newFilePath)
-	savedFilePath = convertWindowsPathToDockerPath(savedFilePath)
-
-	// Ensure the directory exists
-	err := os.MkdirAll(newFilePath, os.ModePerm)
-	if err != nil {
-		createFileAction.SetError("Failed to create directory", "Ensure the directory can be created",
-			map[string]any{
-				"error": err.Error(),
-				"path":  newFilePath,
-			})
-		return *createFileAction.Error
+// SavedInSamePlace is whether aura already saved the image where it would save it for the item now.
+// before is the item as it was when the image was saved.
+func SavedInSamePlace(before, now models.MediaItem, imageFile models.ImageFile) bool {
+	if !config.Current.Images.SaveImagesLocally.Enabled || (now.Type == "show" && (before.Series == nil || now.Series == nil)) {
+		return false
 	}
-
-	// Create the new file
-	newFile, err := os.Create(savedFilePath)
-	if err != nil {
-		createFileAction.SetError("Failed to create file", "Ensure the file can be created",
-			map[string]any{
-				"error": err.Error(),
-				"path":  savedFilePath,
-			})
-		return *createFileAction.Error
+	// Not logged, as nothing is saved
+	oldLocation, Err := findImageLocation(&logging.LogAction{}, before, imageFile, "")
+	if Err.Message != "" {
+		return false
 	}
-	defer newFile.Close()
-
-	// Write the image data to the new file
-	_, err = newFile.Write(imageData)
-	if err != nil {
-		createFileAction.SetError("Failed to write image data to file", "Ensure the file is writable",
-			map[string]any{
-				"error": err.Error(),
-				"path":  savedFilePath,
-			})
-		return *createFileAction.Error
+	newLocation, Err := findImageLocation(&logging.LogAction{}, now, imageFile, "")
+	if Err.Message != "" || newLocation.Path != oldLocation.Path {
+		return false
 	}
-	createFileAction.AppendResult("saved_file_path", savedFilePath)
-	createFileAction.Complete()
-
-	if makeFileBytesUnique(savedFilePath) == nil {
-		cleanUpInBackground(savedFilePath, titlecard, vars["EpisodeFileName"])
-	}
-
-	return Err
+	return slices.ContainsFunc(imageExtensions, func(ext string) bool {
+		_, found := savedAt(newLocation.Path + ext)
+		return found
+	})
 }
 
 func convertWindowsPathToDockerPath(windowsPath string) string {

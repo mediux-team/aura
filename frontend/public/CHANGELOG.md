@@ -1,3 +1,11 @@
+## [1.4.4] - 2026-12-29
+
+### Updated
+
+- With 'Apply Images to Media Server' off, Auto Download no longer downloads images again when only the movie or episode file changed and the image is already saved in the same place.
+
+---
+
 ## [1.4.3] - 2026-12-28
 
 ### Added

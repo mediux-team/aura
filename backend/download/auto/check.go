@@ -6,6 +6,7 @@ import (
 	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
+	"aura/mediaserver/localimage"
 	"aura/mediux"
 	"aura/models"
 	"aura/utils"
@@ -24,6 +25,8 @@ type AutoDownloadResult struct {
 	Sets           []AutoDownloadSetResult `json:"sets"`
 	OverallResult  string                  `json:"overall_result"`
 	OverallMessage string                  `json:"overall_message"`
+
+	fileChangeSkipped bool // An image wasn't downloaded for a file change, as it's already saved in the same place
 }
 
 type AutoDownloadSetResult struct {
@@ -375,8 +378,27 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 			result.OverallResult = "error"
 			result.OverallMessage = fmt.Sprintf("Failed to add the changed images to the Download Queue: %s", Err.Message)
 		}
+	} else if result.fileChangeSkipped && result.OverallResult == "skipped" {
+		// Nothing is downloaded, so the new file info is saved here. A set that couldn't be checked still needs the old one.
+		if Err := updateMediaItemFiles(ctx, *mediaItem); Err.Message != "" {
+			logging.Event(ctx, logging.LevelWarn, "Failed to save the item's new file info", map[string]any{"error": Err.Message})
+		}
 	}
 	return result
+}
+
+// Set in tests
+var (
+	updateMediaItemFiles = database.UpdateMediaItemFiles
+	savedInSamePlace     = localimage.SavedInSamePlace
+)
+
+const alreadySavedReason = "The media file changed, but the image is already saved in the same place"
+
+// alreadySavedInPlace is whether a file change doesn't matter for the image: with Apply Images off,
+// it would only be saved to the same place again
+func alreadySavedInPlace(before, now models.MediaItem, image models.ImageFile) bool {
+	return !config.AppliesImages() && savedInSamePlace(before, now, image)
 }
 
 // checkSets checks the item's sets against MediUX, and returns each set with the images to download again

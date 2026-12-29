@@ -254,8 +254,14 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 			// If there are changes that indicate we should re-download, we add it to the list.
 			// If there are no relevant changes, we check to see if the image has changed based on the dates and add it to the list if it has
 			handled := false
+			showChanged := changes.RatingKeyChanged || changes.PathChanged
+			episodeChanged := false
+			if image.Type == "titlecard" {
+				_, episodeChanged = changedEpisodeSet[episodeKey(*image.SeasonNumber, *image.EpisodeNumber)]
+			}
+			alreadySaved := (showChanged || episodeChanged) && alreadySavedInPlace(dbItem.MediaItem, mediaItem, image)
 
-			if changes.RatingKeyChanged || changes.PathChanged {
+			if showChanged && !alreadySaved {
 				check.Outcome = "redownload"
 				check.Reason = getShowInfoChangeReason(changes)
 				imagesToRedownload = append(imagesToRedownload, ImageFileWithReason{
@@ -292,9 +298,8 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 
 				_, seasonAdded := addedSeasonSet[sn]
 				_, episodeAdded := addedEpisodeSet[episodeKey(sn, en)]
-				_, episodeChanged := changedEpisodeSet[episodeKey(sn, en)]
 
-				if seasonAdded || episodeAdded || episodeChanged {
+				if seasonAdded || episodeAdded || (episodeChanged && !alreadySaved) {
 					reasonTitle := ""
 					reason := ""
 					var episodeChanges []string
@@ -337,6 +342,10 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 
 			if !handled {
 				checkImageDates(image, &dbSet, oldImageByKey, &imagesToRedownload, &check)
+				if alreadySaved && check.Outcome == "skipped" {
+					check.Reason = alreadySavedReason
+					result.fileChangeSkipped = true
+				}
 			}
 			actionImageChecks.AppendResult(imageName, check)
 		}

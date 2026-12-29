@@ -187,7 +187,9 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			// If there are changes that indicate we should re-download, we add it to the list.
 			// If there are no relevant changes, we check to see if the image has changed based on the dates and add it to the list if it has
 			handled := false
-			if changes.RatingKeyChanged || changes.PathChanged || changes.DurationChanged || changes.SizeChanged {
+			fileChanged := changes.RatingKeyChanged || changes.PathChanged || changes.DurationChanged || changes.SizeChanged
+			alreadySaved := fileChanged && alreadySavedInPlace(dbItem.MediaItem, mediaItem, image)
+			if fileChanged && !alreadySaved {
 				check.Outcome = "redownload"
 				check.Reason = getMovieInfoReasons(changes)
 				imagesToRedownload = append(imagesToRedownload, ImageFileWithReason{
@@ -200,6 +202,10 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			}
 			if !handled {
 				checkImageDates(image, &dbSet, oldImageByKey, &imagesToRedownload, &check)
+				if alreadySaved && check.Outcome == "skipped" {
+					check.Reason = alreadySavedReason
+					result.fileChangeSkipped = true
+				}
 			}
 			actionCheckChanges.AppendResult(imageName, check)
 		}
