@@ -3,6 +3,7 @@
 ### Updated
 
 - The search bar now searches the New Sets and Recommended Sets pages.
+- Empty Dashboard sections are shorter, and no longer show 'See all'.
 
 ### Fixed
 

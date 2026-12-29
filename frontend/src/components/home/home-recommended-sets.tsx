@@ -199,9 +199,7 @@ export function HomeRecommendedSets({
   setApi: (api: CarouselApi) => void;
 }) {
   if (recommendedSets.sets.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">No sets have the image types your saved items are missing yet.</p>
-    );
+    return <p className="text-sm text-muted-foreground">Nothing to recommend yet.</p>;
   }
   return (
     <HomeCarousel setApi={setApi}>

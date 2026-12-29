@@ -275,6 +275,12 @@ export default function DashboardPage() {
     );
   }
 
+  // An empty section only shows its title and a short line
+  const noNewSets = newSets?.sets.length === 0;
+  const noNewCreators = newCreators?.sets.length === 0;
+  const noRecommendedSets = recommendedSets?.sets.length === 0;
+  const noRecentlyAdded = home?.recently_added.length === 0;
+
   const sections: Record<HomeSection, ReactNode> = {
     // The numbers
     stats: home ? (
@@ -309,12 +315,14 @@ export default function DashboardPage() {
                 ariaLabel="New Sets to show"
                 className="w-52"
               />
-              <Link
-                to={`/new-sets?scope=${newSetsScope}`}
-                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-              >
-                See all
-              </Link>
+              {!noNewSets && (
+                <Link
+                  to={`/new-sets?scope=${newSetsScope}`}
+                  className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  See all
+                </Link>
+              )}
               {newSets && newSets.sets.length > 0 && <CarouselArrows api={newSetsApi} />}
             </div>
           }
@@ -336,20 +344,24 @@ export default function DashboardPage() {
           href="/new-sets?scope=library"
           onClick={showNewToYou}
           description={
-            <>
-              Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
-              creators you haven't used yet.
-            </>
+            noNewCreators ? undefined : (
+              <>
+                Sets for your items made or updated on <MediuxLink /> in the last {newCreators?.days ?? 7} days, by
+                creators you haven't used yet.
+              </>
+            )
           }
           action={
             <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/new-sets?scope=library"
-                onClick={showNewToYou}
-                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-              >
-                See all
-              </Link>
+              {!noNewCreators && (
+                <Link
+                  to="/new-sets?scope=library"
+                  onClick={showNewToYou}
+                  className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  See all
+                </Link>
+              )}
               {newCreators && newCreators.sets.length > 0 && <CarouselArrows api={newCreatorsApi} />}
             </div>
           }
@@ -358,7 +370,7 @@ export default function DashboardPage() {
           <HomeNewSets
             newSets={newCreators}
             setApi={setNewCreatorsApi}
-            emptyText={`No sets by new creators in the last ${newCreators.days} days.`}
+            emptyText={`Nothing in the last ${newCreators.days} days.`}
           />
         ) : (
           <CarouselSkeleton />
@@ -372,18 +384,22 @@ export default function DashboardPage() {
           title="Recommended Sets"
           href="/recommended-sets"
           description={
-            <>
-              Sets on <MediuxLink /> with image types your saved items are missing.
-            </>
+            noRecommendedSets ? undefined : (
+              <>
+                Sets on <MediuxLink /> with image types your saved items are missing.
+              </>
+            )
           }
           action={
             <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/recommended-sets"
-                className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-              >
-                See all
-              </Link>
+              {!noRecommendedSets && (
+                <Link
+                  to="/recommended-sets"
+                  className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  See all
+                </Link>
+              )}
               {recommendedSets && recommendedSets.sets.length > 0 && <CarouselArrows api={recommendedApi} />}
             </div>
           }
@@ -405,9 +421,11 @@ export default function DashboardPage() {
           href="/media-items"
           onClick={() => showMediaItems("notInDB", "hasSetsAvailable", "not_ignored")}
           description={
-            <>
-              New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
-            </>
+            noRecentlyAdded ? undefined : (
+              <>
+                New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
+              </>
+            )
           }
           action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
         />
