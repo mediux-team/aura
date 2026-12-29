@@ -3,6 +3,7 @@
 ### Fixed
 
 - Fixed issue where titles with accents or special characters weren't found when you typed them with plain letters.
+- Fixed issue where Compare on a creator's page could show 'No image now' for season posters you already have. [#169](https://github.com/mediux-team/aura/issues/169) (Thanks to [Healzangels](https://github.com/Healzangels) for the detailed report!)
 
 ---
 

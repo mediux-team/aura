@@ -55,7 +55,6 @@ export const RenderShowAndCollectionDisplay = ({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isInView, setIsInView] = useState(false);
-  const hasFetchedRef = useRef(false);
 
   // Keep localIncludedItems in sync with prop
   useEffect(() => {
@@ -82,9 +81,9 @@ export const RenderShowAndCollectionDisplay = ({
     return () => observer.disconnect();
   }, []);
 
+  // Load the show's seasons when in view; retried next time if cancelled or failed
   useEffect(() => {
     if (!isInView) return;
-    if (hasFetchedRef.current) return;
 
     if (
       mediaItem &&
@@ -94,32 +93,26 @@ export const RenderShowAndCollectionDisplay = ({
       localIncludedItems &&
       localIncludedItems[initialMediaKey]
     ) {
-      hasFetchedRef.current = true;
       let cancelled = false;
 
-      GetMediaItemDetails(mediaItem.title, mediaItem.rating_key, mediaItem.library_title, "item")
-        .then((details) => {
-          if (!cancelled && details.data?.media_item?.series) {
-            setMediaItem((prev) => (prev ? { ...prev, series: details?.data?.media_item?.series } : prev));
-            setLocalIncludedItems((prev) => {
-              if (!prev) return prev;
-              return {
-                ...prev,
-                [initialMediaKey]: {
-                  ...prev[initialMediaKey],
-                  media_item: {
-                    ...prev[initialMediaKey].media_item,
-                    series: details.data?.media_item?.series,
-                  },
+      GetMediaItemDetails(mediaItem.title, mediaItem.rating_key, mediaItem.library_title, "item").then((details) => {
+        if (!cancelled && details.data?.media_item?.series) {
+          setMediaItem((prev) => (prev ? { ...prev, series: details?.data?.media_item?.series } : prev));
+          setLocalIncludedItems((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              [initialMediaKey]: {
+                ...prev[initialMediaKey],
+                media_item: {
+                  ...prev[initialMediaKey].media_item,
+                  series: details.data?.media_item?.series,
                 },
-              };
-            });
-          }
-        })
-        .catch(() => {
-          // allow retry if needed
-          hasFetchedRef.current = false;
-        });
+              },
+            };
+          });
+        }
+      });
 
       return () => {
         cancelled = true;
