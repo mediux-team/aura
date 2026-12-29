@@ -34,7 +34,11 @@ export interface CollectionItem {
   child_count: number;
   media_items: MediaItem[];
   library_title?: string;
+  added_at?: number; // When it was added to the media server, not on Tofa
+  newest_movie_added_at?: number; // When its newest movie was added, only in the list of collections
 }
+
+const SORT_OPTIONS = ["title", "numberOfItems", "dateAdded", "newestMovie"];
 
 export default function CollectionsPage() {
   const isMounted = useRef(false);
@@ -88,13 +92,17 @@ export default function CollectionsPage() {
   const totalPages = Math.ceil(filteredAndSortedCollectionItems.length / itemsPerPage);
   const hasCollections = collectionItems.some((item) => item.child_count > 0);
 
-  // Set sortOption to "title" if its not title, numberOfItems
+  // Tofa doesn't say when a collection was added
+  const hasAddedDates = collectionItems.some((item) => item.added_at);
+
+  // Sort by title when the page doesn't have the sort option
   useEffect(() => {
-    if (sortOption !== "title" && sortOption !== "numberOfItems") {
+    const noDates = sortOption === "dateAdded" && collectionItems.length > 0 && !hasAddedDates;
+    if (!SORT_OPTIONS.includes(sortOption) || noDates) {
       setSortOption("title");
-      setSortOrder("desc");
+      setSortOrder("asc");
     }
-  }, [sortOption, setSortOption, setSortOrder]);
+  }, [sortOption, setSortOption, setSortOrder, collectionItems.length, hasAddedDates]);
 
   // Get the collections, keeping the old ones showing during a refresh
   const fetchCollections = useCallback(async (keepShowing: boolean) => {
@@ -177,6 +185,15 @@ export default function CollectionsPage() {
         } else if (sortOrder === "desc") {
           items.sort((a, b) => b.child_count - a.child_count);
         }
+      } else if (sortOption === "dateAdded" || sortOption === "newestMovie") {
+        const date = (item: CollectionItem) =>
+          (sortOption === "dateAdded" ? item.added_at : item.newest_movie_added_at) ?? 0;
+        items.sort((a, b) => {
+          // The ones without a date are last both ways
+          if (!date(a) !== !date(b)) return date(a) ? -1 : 1;
+          const byDate = sortOrder === "asc" ? date(a) - date(b) : date(b) - date(a);
+          return byDate || a.title.localeCompare(b.title);
+        });
       }
 
       // Filter by Libraries
@@ -234,6 +251,7 @@ export default function CollectionsPage() {
               setSortOption={setSortOption}
               sortOrder={sortOrder}
               setSortOrder={setSortOrder}
+              hasAddedDates={hasAddedDates}
               setCurrentPage={setCurrentPage}
               itemsPerPage={itemsPerPage}
               setItemsPerPage={setItemsPerPage}

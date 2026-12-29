@@ -3,6 +3,7 @@
 ### Added
 
 - Added 'Auto Download Summary' notification. One message for a whole Auto Download run.
+- The Collections page can now be sorted by 'Date added' and 'Newest movie'.
 
 ### Updated
 

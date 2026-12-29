@@ -30,6 +30,7 @@ type CollectionsFilterProps = {
   setSortOption: (option: string) => void;
   sortOrder: "asc" | "desc";
   setSortOrder: (order: "asc" | "desc") => void;
+  hasAddedDates: boolean; // Whether the media server says when a collection was added
 
   // Items Per Page
   setCurrentPage: (page: number) => void;
@@ -47,6 +48,7 @@ export function FilterCollections({
   setSortOption,
   sortOrder,
   setSortOrder,
+  hasAddedDates,
   setCurrentPage,
   itemsPerPage,
   setItemsPerPage,
@@ -101,6 +103,8 @@ export function FilterCollections({
           options={[
             { value: "title", label: "Title", type: "string" },
             { value: "numberOfItems", label: "Number of movies", type: "number" },
+            ...(hasAddedDates ? [{ value: "dateAdded", label: "Date added", type: "date" as const }] : []),
+            { value: "newestMovie", label: "Newest movie", type: "date" },
           ]}
           sortOption={sortOption}
           sortOrder={sortOrder}

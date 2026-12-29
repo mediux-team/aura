@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"time"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -19,13 +20,14 @@ import (
 
 // SiloCollection is a collection in Silo's admin collection list
 type SiloCollection struct {
-	ID           string `json:"id"`
-	Title        string `json:"title"`
-	Description  string `json:"description"`
-	ItemCount    int    `json:"item_count"`
-	LibraryID    string `json:"library_id"`
-	PosterURL    string `json:"poster_url"`   // Signed path, empty when none
-	BackdropURL  string `json:"backdrop_url"` // Signed path, empty when none
+	ID           string    `json:"id"`
+	Title        string    `json:"title"`
+	Description  string    `json:"description"`
+	ItemCount    int       `json:"item_count"`
+	LibraryID    string    `json:"library_id"`
+	CreatedAt    time.Time `json:"created_at"`
+	PosterURL    string    `json:"poster_url"`   // Signed path, empty when none
+	BackdropURL  string    `json:"backdrop_url"` // Signed path, empty when none
 	SourceConfig struct {
 		Mode         string      `json:"mode"`
 		CollectionID json.Number `json:"collection_id"` // The TMDB collection, for a TMDB collection
@@ -109,6 +111,9 @@ func (s *Silo) GetMovieCollections(ctx context.Context, library models.LibrarySe
 			Summary:      siloCollection.Description,
 			ChildCount:   siloCollection.ItemCount,
 			LibraryTitle: library.Title,
+		}
+		if !siloCollection.CreatedAt.IsZero() {
+			collectionItem.AddedAt = siloCollection.CreatedAt.Unix()
 		}
 		if siloCollection.SourceConfig.Mode == "tmdb_collection" {
 			collectionItem.TMDB_ID = siloCollection.SourceConfig.CollectionID.String()

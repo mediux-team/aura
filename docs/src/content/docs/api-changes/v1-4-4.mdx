@@ -18,6 +18,7 @@ These are the changes since v1.4.0. No endpoint or field was removed or renamed,
 | Config                             | `autodownload_summary` in `notifications.templates`               |
 | `POST /api/validate/notifications` | The `template_type` `autodownload_summary`                        |
 | Download Queue jobs                | `auto_download_run` in `payload`, on jobs from Auto Download runs |
+| `GET /api/mediaserver/collections` | `added_at` and `newest_movie_added_at` on each collection         |
 
 ## Auto Download Summary
 
@@ -38,3 +39,12 @@ Its variables are listed with the other templates' in `template_variables`.
 ## Download Queue Jobs
 
 `auto_download_run` in a job's `payload` is an ID shared by the jobs of the same run. It's left out for other jobs. aura sets it, so a value you send is ignored.
+
+## Collection Dates
+
+Each collection from `GET /api/mediaserver/collections` has two new dates, as Unix seconds:
+
+- `added_at`: when the collection was added to the media server. Tofa doesn't have it.
+- `newest_movie_added_at`: when the newest movie in the collection was added to the media server.
+
+A date aura doesn't have is left out. `newest_movie_added_at` is only in this list. Other responses with a collection can have `added_at`.

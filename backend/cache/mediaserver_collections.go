@@ -544,3 +544,16 @@ func (msc *MediaServerCollectionsCache) FindLibraryCollection(libraryTitle, rati
 	}
 	return models.CollectionItem{}, false
 }
+
+// SetNewestMovies sets when the newest movie of each collection was added, from the main media server's libraries
+func SetNewestMovies(collections []models.CollectionItem) {
+	addedAt := map[string]int64{}
+	LibraryStore.ForEachMediaItem(func(_ models.LibrarySectionBase, item *models.MediaItem) {
+		addedAt[item.RatingKey] = max(addedAt[item.RatingKey], item.AddedAt)
+	})
+	for i := range collections {
+		for _, movie := range collections[i].MediaItems {
+			collections[i].NewestMovieAddedAt = max(collections[i].NewestMovieAddedAt, addedAt[movie.RatingKey])
+		}
+	}
+}

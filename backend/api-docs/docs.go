@@ -11228,6 +11228,10 @@ const docTemplate = `{
         "models.CollectionItem": {
             "type": "object",
             "properties": {
+                "added_at": {
+                    "description": "When the collection was added to the media server, 0 on Tofa",
+                    "type": "integer"
+                },
                 "child_count": {
                     "type": "integer"
                 },
@@ -11243,6 +11247,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.MediaItem"
                     }
+                },
+                "newest_movie_added_at": {
+                    "description": "When the newest of its movies was added to the media server, only in the list of collections",
+                    "type": "integer"
                 },
                 "rating_key": {
                     "type": "string"

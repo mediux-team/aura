@@ -246,3 +246,27 @@ func TestFindLibraryCollection(t *testing.T) {
 		}
 	}
 }
+
+// The newest movie comes from the libraries, as a collection's movies can be saved without their dates
+func TestSetNewestMovies(t *testing.T) {
+	previous := LibraryStore
+	t.Cleanup(func() { LibraryStore = previous })
+	LibraryStore = Cache_NewLibraryCache()
+	LibraryStore.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{ID: "1", Title: "Movies", Type: "movie"},
+		MediaItems: []models.MediaItem{
+			{RatingKey: "m1", TMDB_ID: "1", LibraryTitle: "Movies", AddedAt: 100},
+			{RatingKey: "m2", TMDB_ID: "2", LibraryTitle: "Movies", AddedAt: 300},
+			{RatingKey: "m3", TMDB_ID: "3", LibraryTitle: "Movies", AddedAt: 900},
+		},
+	})
+	collections := []models.CollectionItem{
+		{RatingKey: "c1", MediaItems: []models.MediaItem{{RatingKey: "m1"}, {RatingKey: "m2"}}},
+		{RatingKey: "c2", MediaItems: []models.MediaItem{{RatingKey: "gone"}}},
+		{RatingKey: "c3"},
+	}
+	SetNewestMovies(collections)
+	if collections[0].NewestMovieAddedAt != 300 || collections[1].NewestMovieAddedAt != 0 || collections[2].NewestMovieAddedAt != 0 {
+		t.Errorf("collections = %+v", collections)
+	}
+}

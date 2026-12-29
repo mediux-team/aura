@@ -1,6 +1,7 @@
 package routes_ms
 
 import (
+	"aura/cache"
 	"aura/config"
 	"aura/logging"
 	"aura/mediaserver"
@@ -57,6 +58,7 @@ func GetMovieCollections(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	cache.SetNewestMovies(response.Collections)
 	httpx.SendResponse(w, ld, response)
 }
 

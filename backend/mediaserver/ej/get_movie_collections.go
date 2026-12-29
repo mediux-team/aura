@@ -102,6 +102,7 @@ func (e *EJ) GetMovieCollections(ctx context.Context, library models.LibrarySect
 		collectionItem.Summary = itemDetail.Overview
 		collectionItem.ChildCount = itemDetail.ChildCount
 		collectionItem.LibraryTitle = library.Title
+		collectionItem.AddedAt = unixSeconds(itemDetail.DateCreated)
 
 		// Update the collections cache
 		cache.CollectionsStore.UpsertCollection(&collectionItem)

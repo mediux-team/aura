@@ -112,14 +112,16 @@ func (s SelectedTypes) ForSetType(setType string) SelectedTypes {
 }
 
 type CollectionItem struct {
-	RatingKey    string      `json:"rating_key"`
-	Index        string      `json:"index"` // Unique identifier for the collection in Plex
-	TMDB_ID      string      `json:"tmdb_id,omitempty"`
-	Title        string      `json:"title"`
-	Summary      string      `json:"summary,omitempty"`
-	ChildCount   int         `json:"child_count"`
-	MediaItems   []MediaItem `json:"media_items"`
-	LibraryTitle string      `json:"library_title,omitempty"`
+	RatingKey          string      `json:"rating_key"`
+	Index              string      `json:"index"` // Unique identifier for the collection in Plex
+	TMDB_ID            string      `json:"tmdb_id,omitempty"`
+	Title              string      `json:"title"`
+	Summary            string      `json:"summary,omitempty"`
+	ChildCount         int         `json:"child_count"`
+	MediaItems         []MediaItem `json:"media_items"`
+	LibraryTitle       string      `json:"library_title,omitempty"`
+	AddedAt            int64       `json:"added_at,omitempty"`              // When the collection was added to the media server, 0 on Tofa
+	NewestMovieAddedAt int64       `json:"newest_movie_added_at,omitempty"` // When the newest of its movies was added to the media server, only in the list of collections
 }
 
 // Clone is a copy of the item that can be changed without changing the item
