@@ -6,6 +6,7 @@
 
 ### Updated
 
+- The download window no longer selects image types you've already downloaded from another set. When that leaves nothing selected, there's a 'Select All' button.
 - With 'Apply Images to Media Server' off, Auto Download no longer downloads images again when only the movie or episode file changed and the image is already saved in the same place.
 
 ---

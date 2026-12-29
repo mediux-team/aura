@@ -16,6 +16,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowRightLeft,
   Check,
+  CheckCheck,
   ChevronDown,
   Clock,
   Database,
@@ -374,6 +375,13 @@ function otherSetKind(set: { image_types?: string[] }, assetType: string, isFutu
   const otherWaits = !set.image_types?.includes(assetType);
   return !otherWaits ? "" : isFuture ? "shared" : "takes";
 }
+
+// savedElsewhere is whether another saved set has the type, so it starts off here.
+// A type this set has an image of starts on when the other set is still waiting for one.
+const savedElsewhere = (item: FormItemDisplay, type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, isFuture: boolean) =>
+  !!item.MediaItem?.db_saved_sets?.some(
+    (set) => set.id !== item.Set.id && set.selected_types?.[type] && otherSetKind(set, type, isFuture) !== "takes"
+  );
 
 // Each kind has its own icon and color, the same on the type chip and its line
 const otherSetStyles: Record<OtherSetKind, { Icon: LucideIcon; color: string }> = {
@@ -780,21 +788,30 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     return supportedTypes.filter((type) => !existingTypes.has(type));
   };
 
-  // The selections the window opens with, from the download defaults
+  const isDownloadDefault = (item: FormItemDisplay, type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS) =>
+    downloadDefaultsFor({ downloadDefaults, libraryDownloadDefaults }, item.MediaItem.library_title).includes(type);
+
+  // Whether other saved sets have every type this set would download for the item
+  const hasNothingNew = (item: FormItemDisplay) => {
+    if (allSavedWithSet([item])) return false;
+    const types = computeAssetTypes(item).filter((type) => isDownloadDefault(item, type));
+    return types.length > 0 && types.every((type) => savedElsewhere(item, type, false));
+  };
+
+  // Whether the type starts off for the item, as another saved set has it.
+  // Possible future types do too when the set has nothing new, so it isn't saved only to wait for them.
+  const startsOff = (item: FormItemDisplay, type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS) => {
+    const isFuture = !computeAssetTypes(item).includes(type);
+    return savedElsewhere(item, type, isFuture) || (isFuture && hasNothingNew(item));
+  };
+
+  // The selections the window opens with, from the download defaults without the types another saved set has
   const defaultFormValues = (): z.infer<typeof formSchema> => ({
     selectedOptionsByItem: allFormItems.reduce(
       (acc, item) => {
         acc[getItemFormKey(item.MediaItem)] = {
-          types: [
-            ...computeAssetTypes(item),
-            // Possible future types too, unless another saved set already downloads them
-            ...getPossibleFutureAssetTypes(item).filter(
-              (type) => !item.MediaItem?.db_saved_sets?.some((s) => s.id !== item.Set.id && s.selected_types?.[type])
-            ),
-          ].filter((type) =>
-            downloadDefaultsFor({ downloadDefaults, libraryDownloadDefaults }, item.MediaItem.library_title).includes(
-              type
-            )
+          types: [...computeAssetTypes(item), ...getPossibleFutureAssetTypes(item)].filter(
+            (type) => isDownloadDefault(item, type) && !startsOff(item, type)
           ),
           autodownload: autoDownloadDefault,
           autoupgrade: defaultAutoUpgrade,
@@ -823,11 +840,16 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     control: form.control,
     name: "collectionTypes",
   });
+  // A collection set's own images can be downloaded without any of its movies
+  const collectionPicked = !!collectionImages && (watchCollectionTypes?.length ?? 0) > 0;
 
   useEffect(() => {
     // If all the form items are set to "Add to Database Only", change button text
     let download = "Add to Database";
-    if (!Object.values(watchSelectedOptions).every((option) => option.addToDBOnly || option.types?.length === 0)) {
+    if (
+      collectionPicked ||
+      !Object.values(watchSelectedOptions).every((option) => option.addToDBOnly || option.types?.length === 0)
+    ) {
       // The items to download are all saved with this set
       const downloading = allFormItems.filter((item) => {
         const option = watchSelectedOptions[getItemFormKey(item.MediaItem)];
@@ -838,7 +860,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     setButtonTexts((prev) => (prev.download === download ? prev : { ...prev, download }));
     // Only when the selections change, so a download that marks the items saved keeps its text
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchSelectedOptions]);
+  }, [watchSelectedOptions, collectionPicked]);
 
   // The window's items, which stay the same when a download marks an item saved
   const formItemsKey = allFormItems
@@ -1488,7 +1510,10 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       const isOn = (item: FormItemDisplay) => optionsOf(item)?.types?.includes(type) ?? false;
       const on = holders.filter(isOn).length;
       const future = holders.every((item) => getPossibleFutureAssetTypes(item).includes(type));
-      return [{ type, future, holders, on, majority: on * 2 >= holders.length, isOn }];
+      // The items the type starts off for don't count
+      const free = holders.filter((item) => !startsOff(item, type));
+      const majority = free.length > 0 ? free.filter(isOn).length * 2 >= free.length : on * 2 >= holders.length;
+      return [{ type, future, holders, on, majority, isOn }];
     });
     // The switches are only for the items with types picked
     const picked = items.filter((item) => (optionsOf(item)?.types?.length ?? 0) > 0);
@@ -1503,15 +1528,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     return { items, types, switches };
   };
 
-  // Whether another saved set downloads the type for the item, so it starts off here
-  const takenElsewhere = (item: FormItemDisplay, type: string) =>
-    !!item.MediaItem.db_saved_sets?.some(
-      (set) => set.id !== item.Set.id && set.selected_types?.[type as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS]
-    );
-
-  // Whether the item's options differ from most of the other items, leaving out types another saved set has
+  // Whether the item's options differ from most of the other items, leaving out types that start off
   const isCustom = (item: FormItemDisplay, settings: ReturnType<typeof allSettings>) =>
-    [...settings.types.filter((setting) => !takenElsewhere(item, setting.type)), ...settings.switches].some(
+    [...settings.types.filter((setting) => !startsOff(item, setting.type)), ...settings.switches].some(
       (setting) =>
         setting.on > 0 &&
         setting.on < setting.holders.length &&
@@ -1524,7 +1543,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const value = optionsOf(item);
     const newTypes = settings.types
       .filter((setting) =>
-        setting.holders.includes(item) && !takenElsewhere(item, setting.type) ? setting.majority : setting.isOn(item)
+        setting.holders.includes(item) && !startsOff(item, setting.type) ? setting.majority : setting.isOn(item)
       )
       .map((setting) => setting.type);
     const next = withTypes(item, value, newTypes, newTypes.length > 0);
@@ -1532,6 +1551,29 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       for (const setting of settings.switches) next[setting.name] = setting.majority;
     }
     setItemOptions(item, next);
+  };
+
+  // Whether the window opened with nothing picked, so resetting it wouldn't pick anything
+  const opensEmpty = () => {
+    const defaults = defaultFormValues().selectedOptionsByItem;
+    return (
+      defaultCollectionTypes.length === 0 &&
+      formItems.every((item) => !defaults[getItemFormKey(item.MediaItem)]?.types.length)
+    );
+  };
+
+  // Picks every type the sets have images of, to replace what other saved sets have, and the future types no set has
+  const selectAll = () => {
+    const defaults = defaultFormValues().selectedOptionsByItem;
+    for (const item of allCardItems()) {
+      const future = getPossibleFutureAssetTypes(item).filter(
+        (type) => isDownloadDefault(item, type) && !savedElsewhere(item, type, true)
+      );
+      setItemOptions(item, {
+        ...defaults[getItemFormKey(item.MediaItem)],
+        types: [...computeAssetTypes(item), ...future],
+      });
+    }
   };
 
   // What the items are called on the All card
@@ -2547,7 +2589,15 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
                     !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                 ) &&
-                  !watchCollectionTypes?.length && <NothingPicked />}
+                  !watchCollectionTypes?.length &&
+                  (opensEmpty() && formItems.some(hasNothingNew) ? (
+                    <p className="text-sm text-muted-foreground">
+                      Your other saved sets already have every image type in this set. Pick the ones to replace, or
+                      Select All.
+                    </p>
+                  ) : (
+                    <NothingPicked />
+                  ))}
 
                 {/* Auto Add New Collection Items 
 									Only show this button if the set is a collection and all of the items are movies that have Autodownload enabled and not set to Add to DB Only
@@ -2704,17 +2754,19 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
                   {/* Download button to display download info */}
                   {
-                    // Only show if at least one item has types selected or is set to "Add to DB Only"
-                    formItems.some(
-                      (item) =>
-                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length > 0 ||
-                        watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                    ) && (
+                    // Only show if at least one item has types selected or is set to "Add to DB Only", or a collection image is
+                    (collectionPicked ||
+                      formItems.some(
+                        (item) =>
+                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length > 0 ||
+                          watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                      )) && (
                       <Button
                         className="cursor-pointer"
                         disabled={
                           // Disable if no items are selected and nothing is set to "Add to DB Only"
                           (selectedSizes.fileCount === 0 &&
+                            !collectionPicked &&
                             formItems.every(
                               (item) =>
                                 !watchSelectedOptions[getItemFormKey(item.MediaItem)].types.length &&
@@ -2768,32 +2820,49 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     (item) =>
                       !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
                       !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
-                  ) && (
-                    <Button
-                      className="cursor-pointer"
-                      variant="secondary"
-                      onClick={() => {
-                        form.reset();
-                        setSelectedSizes({
-                          fileCount: 0,
-                          downloadSize: 0,
-                          poster: 0,
-                          backdrop: 0,
-                          logo: 0,
-                          square_art: 0,
-                          thumb: 0,
-                          season_poster: 0,
-                          season_backdrop: 0,
-                          titlecard: 0,
-                        });
-                        resetProgress();
-                        setDuplicates({});
-                      }}
-                    >
-                      <OctagonMinus className="h-4 w-4" />
-                      Reset Form
-                    </Button>
-                  )}
+                  ) &&
+                    !collectionPicked &&
+                    !opensEmpty() && (
+                      <Button
+                        className="cursor-pointer"
+                        variant="secondary"
+                        onClick={() => {
+                          form.reset();
+                          setSelectedSizes({
+                            fileCount: 0,
+                            downloadSize: 0,
+                            poster: 0,
+                            backdrop: 0,
+                            logo: 0,
+                            square_art: 0,
+                            thumb: 0,
+                            season_poster: 0,
+                            season_backdrop: 0,
+                            titlecard: 0,
+                          });
+                          resetProgress();
+                          setDuplicates({});
+                        }}
+                      >
+                        <OctagonMinus className="h-4 w-4" />
+                        Reset Form
+                      </Button>
+                    )}
+
+                  {/* Select All button: If the window opened with nothing picked, as other saved sets have every type */}
+                  {!collectionPicked &&
+                    opensEmpty() &&
+                    allCardItems().some((item) => computeAssetTypes(item).length > 0) &&
+                    formItems.every(
+                      (item) =>
+                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.types?.length &&
+                        !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
+                    ) && (
+                      <Button type="button" className="cursor-pointer" onClick={selectAll}>
+                        <CheckCheck className="h-4 w-4" />
+                        Select All
+                      </Button>
+                    )}
                 </div>
               </DialogFooter>
             </form>
