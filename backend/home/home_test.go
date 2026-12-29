@@ -205,6 +205,10 @@ func TestNewSetsEverything(t *testing.T) {
 	if byCreator.Total != 1 || byCreator.Sets[0].SetID != "ignored" {
 		t.Errorf("by creator = %+v", byCreator.Sets)
 	}
+	bySearch := newSets(context.Background(), now, NewSetsQuery{All: true, Search: " dúne "})
+	if bySearch.Total != 1 || bySearch.Sets[0].SetID != "missing" {
+		t.Errorf("by search = %+v", bySearch.Sets)
+	}
 	page := newSets(context.Background(), now, NewSetsQuery{All: true, Page: 2, PerPage: 2})
 	if page.Total != 5 || len(page.Sets) != 2 || page.Sets[0].SetID != "ignored" || page.Page != 2 {
 		t.Errorf("page 2 = %+v", page)

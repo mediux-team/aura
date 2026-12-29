@@ -5,7 +5,7 @@ sidebar:
   label: v1.4.5
 ---
 
-These are the changes since v1.4.4. No endpoint or field was added, removed or renamed, but searches can return more results.
+These are the changes since v1.4.4. No endpoint or field was removed or renamed. Searches can return more results, and two endpoints take a new `search` parameter.
 
 ## Searching Without Accents
 
@@ -16,3 +16,13 @@ Searches now ignore accents and special characters, so `shogun` and `shōgun` bo
 - `item_title` in the list of saved sets
 
 Requests and responses have the same fields as before.
+
+## Searching New and Recommended Sets
+
+`GET /api/home/new-sets` and `GET /api/home/recommended-sets` take an optional `search` parameter. It returns only the sets whose item title or set title has that text, ignoring case and accents. `total` and the pages count the matching sets.
+
+```
+GET /api/home/recommended-sets?search=shogun
+```
+
+Without `search`, both answer as before.

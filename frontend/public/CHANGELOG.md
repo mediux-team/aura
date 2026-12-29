@@ -1,5 +1,9 @@
 ## [1.4.5] - 2026-12-29
 
+### Updated
+
+- The search bar now searches the New Sets and Recommended Sets pages.
+
 ### Fixed
 
 - Fixed issue where titles with accents or special characters weren't found when you typed them with plain letters.

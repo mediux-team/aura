@@ -20,8 +20,11 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { type RecommendedSetsSort, useRecommendedSetsPageStore } from "@/lib/stores/page-store-recommended-sets";
 
+import { extractInfoFromSearchQuery } from "@/hooks/search-query";
+import { useFirstPageOnSearch } from "@/hooks/use-paged-load";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { HomeRecommendedSets, HomeRecommendedSetsQuery } from "@/types/home";
@@ -84,6 +87,10 @@ function RecommendedSetsPage() {
   useEffect(() => {
     void GetLibrarySummaries().then(setLibraries);
   }, []);
+  // What's typed in the search bar
+  const searchQuery = useSearchQueryStore((state) => state.searchQuery);
+  const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
+  useFirstPageOnSearch(search, setPage);
   const [creatorText, setCreatorText] = useState(creator);
   const [sets, setSets] = useState<HomeRecommendedSets | null>(null);
   const [error, setError] = useState("");
@@ -107,6 +114,7 @@ function RecommendedSetsPage() {
       type,
       library,
       creator,
+      search,
       favorites: favoritesOnly,
       watched: watchedOnly,
       dismissed,
@@ -131,7 +139,7 @@ function RecommendedSetsPage() {
       setSets(response.data);
     }
     return true;
-  }, [imageType, type, library, creator, favoritesOnly, watchedOnly, dismissed, sort, page, setPage]);
+  }, [imageType, type, library, creator, search, favoritesOnly, watchedOnly, dismissed, sort, page, setPage]);
 
   useEffect(() => {
     setLoading(true);
@@ -276,11 +284,13 @@ function RecommendedSetsPage() {
           </div>
         ) : sets.sets.length === 0 ? (
           <p className="mt-6 text-center text-muted-foreground">
-            {dismissed && activeFilters.length === 1
-              ? "No dismissed sets"
-              : activeFilters.length > 0
-                ? "No recommended sets with these filters"
-                : "No sets have the image types your saved items are missing yet"}
+            {search
+              ? `No recommended sets matching "${search}"`
+              : dismissed && activeFilters.length === 1
+                ? "No dismissed sets"
+                : activeFilters.length > 0
+                  ? "No recommended sets with these filters"
+                  : "No sets have the image types your saved items are missing yet"}
           </p>
         ) : (
           <>

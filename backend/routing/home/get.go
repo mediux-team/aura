@@ -40,6 +40,7 @@ func GetHome(w http.ResponseWriter, r *http.Request) {
 // @Param        refresh         query  bool    false  "Read MediUX's feed now instead of using the kept copy"
 // @Param        scope           query  string  false  "library (default) for your items, all for every set"  Enums(library, all)
 // @Param        type            query  string  false  "Only sets of this type"  Enums(movie, show, collection)
+// @Param        search          query  string  false  "Only sets whose item or set title has this text"
 // @Param        not_in_library  query  bool    false  "Only sets for items not on the main media server"
 // @Param        creator         query  string  false  "Only creators whose username has this text"
 // @Param        saved           query  string  false  "Only sets saved for the item, for items saved with another set, or not saved"  Enums(saved, other_set, not_saved)
@@ -70,6 +71,7 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 		Type:          params.Get("type"),
 		NotInLibrary:  params.Get("not_in_library") == "true",
 		Creator:       params.Get("creator"),
+		Search:        params.Get("search"),
 		Saved:         params.Get("saved"),
 		Status:        params.Get("status"),
 		Favorites:     params.Get("favorites") == "true",
@@ -92,6 +94,7 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 // @Param        image_type  query  string  false  "Only sets that fill this image type"  Enums(poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop, titlecard)
 // @Param        type        query  string  false  "Only sets of this type"  Enums(movie, show, collection)
 // @Param        creator     query  string  false  "Only creators whose username has this text"
+// @Param        search      query  string  false  "Only sets whose item or set title has this text"
 // @Param        favorites   query  bool    false  "Only sets by favorite creators"
 // @Param        watched     query  bool    false  "Only items with Notify on New Sets on"
 // @Param        dismissed   query  bool    false  "Only the dismissed sets, which are otherwise left out"
@@ -117,6 +120,7 @@ func GetHomeRecommendedSets(w http.ResponseWriter, r *http.Request) {
 		ImageType: params.Get("image_type"),
 		SetType:   params.Get("type"),
 		Creator:   params.Get("creator"),
+		Search:    params.Get("search"),
 		Favorites: params.Get("favorites") == "true",
 		Watched:   params.Get("watched") == "true",
 		Dismissed: params.Get("dismissed") == "true",

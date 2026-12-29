@@ -56,6 +56,7 @@ type RecommendedSetsQuery struct {
 	ImageType string // Only sets that fill this image type
 	SetType   string // Only movie, show or collection sets
 	Creator   string // Only creators whose username has this text
+	Search    string // Part of the item's or set's title
 	Favorites bool   // Only sets by favorite creators
 	Watched   bool   // Only items you're notified about new sets for
 	Dismissed bool   // Only the dismissed sets, instead of leaving them out
@@ -221,7 +222,7 @@ func GetRecommendedSets(ctx context.Context, query RecommendedSetsQuery) (result
 			continue
 		}
 		item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(set.LibraryTitle, set.TMDB_ID, set.Edition)
-		if !found {
+		if !found || !matchesSearch(query.Search, set.SetTitle, item.Title) {
 			continue
 		}
 		missing := mediaserver.MissingTypes(*item, itemSets)

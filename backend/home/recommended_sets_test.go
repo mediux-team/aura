@@ -142,6 +142,10 @@ func TestGetRecommendedSets(t *testing.T) {
 		t.Errorf("creator search = %v", ids)
 	}
 
+	if ids, _ := get(RecommendedSetsQuery{Search: "breaking"}); !slices.Equal(ids, []string{"Series|titlecards"}) {
+		t.Errorf("title search = %v", ids)
+	}
+
 	// Pages
 	ids, result = get(RecommendedSetsQuery{Page: 2, PerPage: 4})
 	if !slices.Equal(ids, want[4:]) || result.Total != len(want) || result.Page != 2 || result.PerPage != 4 {

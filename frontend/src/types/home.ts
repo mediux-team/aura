@@ -124,6 +124,7 @@ export interface HomeNewSetsQuery {
   type?: "" | "movie" | "show" | "collection";
   not_in_library?: boolean; // Only sets for items not on the main media server
   creator?: string; // Part of the creator's username
+  search?: string; // Part of the item's or set's title
   saved?: "" | "saved" | "other_set" | "not_saved"; // Saved for the item, the item saved with another set, or not saved
   status?: "" | "new" | "updated"; // Made in the last days, or older and updated
   favorites?: boolean; // Only sets by favorite creators
@@ -165,6 +166,7 @@ export interface HomeRecommendedSetsQuery {
   image_type?: string; // Only sets that fill this image type
   type?: "" | "movie" | "show" | "collection"; // Only sets of this type
   creator?: string; // Part of the creator's username
+  search?: string; // Part of the item's or set's title
   favorites?: boolean; // Only sets by favorite creators
   watched?: boolean; // Only items with Notify on New Sets on
   dismissed?: boolean; // Only the dismissed sets, which are otherwise left out

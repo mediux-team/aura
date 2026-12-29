@@ -6,6 +6,7 @@ import (
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
+	"aura/searchtext"
 	"context"
 	"slices"
 	"sort"
@@ -37,6 +38,7 @@ type NewSetsQuery struct {
 	Type          string // movie, show or collection, empty for every type
 	NotInLibrary  bool   // Only sets for items not on the main media server
 	Creator       string // Part of the creator's username
+	Search        string // Part of the item's or set's title
 	Saved         string // saved for sets saved for the item, other_set for items saved with another set, not_saved for the rest, empty for all
 	Status        string // new for sets made in the last days, updated for older sets that changed, empty for both
 	Favorites     bool   // Only sets by favorite creators
@@ -273,6 +275,13 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 		if query.Saved != "" && savedStatus(item, set.ID) != query.Saved {
 			continue
 		}
+		itemTitle := ""
+		if item != nil {
+			itemTitle = item.Title
+		}
+		if !matchesSearch(query.Search, set.Title, set.ItemTitle, itemTitle) {
+			continue
+		}
 		seen[set.ID] = true
 		newSet := NewSet{
 			InLibrary:     item != nil,
@@ -317,6 +326,12 @@ func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
 	result.Sets = result.Sets[start:min(start+query.PerPage, result.Total)]
 	addCovers(ctx, result.Sets, feed)
 	return result
+}
+
+// matchesSearch is true when there's no search, or one of the titles has it
+func matchesSearch(search string, titles ...string) bool {
+	search = searchtext.Fold(strings.TrimSpace(search))
+	return search == "" || slices.ContainsFunc(titles, func(title string) bool { return strings.Contains(searchtext.Fold(title), search) })
 }
 
 // setItem is the movie or show the set is for. With all, an item that has the set saved or is always ignored is used too.

@@ -3853,6 +3853,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Only sets whose item or set title has this text",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
                         "type": "boolean",
                         "description": "Only sets for items not on the main media server",
                         "name": "not_in_library",
@@ -4012,6 +4018,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Only creators whose username has this text",
                         "name": "creator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only sets whose item or set title has this text",
+                        "name": "search",
                         "in": "query"
                     },
                     {

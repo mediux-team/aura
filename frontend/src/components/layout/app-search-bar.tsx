@@ -927,6 +927,8 @@ const FILTER_LABELS: Record<SearchTypeFilter, { label: string; Icon: LucideIcon 
 // The page the search bar also filters, if it does
 const pageFilteredBySearch = (pathname: string): string | null => {
   if (pathname.startsWith("/media-items")) return "Media Items";
+  if (pathname.startsWith("/new-sets")) return "New Sets";
+  if (pathname.startsWith("/recommended-sets")) return "Recommended Sets";
   if (pathname.startsWith("/saved-items")) return "Saved Items";
   if (pathname.startsWith("/collections")) return "Collections";
   if (pathname.startsWith("/creator/")) return "this creator's sets";

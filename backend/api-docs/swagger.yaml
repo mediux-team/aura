@@ -7088,6 +7088,10 @@ paths:
         in: query
         name: type
         type: string
+      - description: Only sets whose item or set title has this text
+        in: query
+        name: search
+        type: string
       - description: Only sets for items not on the main media server
         in: query
         name: not_in_library
@@ -7204,6 +7208,10 @@ paths:
       - description: Only creators whose username has this text
         in: query
         name: creator
+        type: string
+      - description: Only sets whose item or set title has this text
+        in: query
+        name: search
         type: string
       - description: Only sets by favorite creators
         in: query

@@ -20,9 +20,12 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 import { useNewSetsPageStore } from "@/lib/stores/page-store-new-sets";
 
+import { extractInfoFromSearchQuery } from "@/hooks/search-query";
+import { useFirstPageOnSearch } from "@/hooks/use-paged-load";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { HomeNewSets, HomeNewSetsQuery, HomeNewSetsScope } from "@/types/home";
@@ -102,6 +105,10 @@ function NewSetsPage() {
   useEffect(() => {
     void GetLibrarySummaries().then(setLibraries);
   }, []);
+  // What's typed in the search bar
+  const searchQuery = useSearchQueryStore((state) => state.searchQuery);
+  const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
+  useFirstPageOnSearch(search, firstPages);
   const [creatorText, setCreatorText] = useState(creator);
   const [newSets, setNewSets] = useState<HomeNewSets | null>(null);
   // A change keeps the sets showing, dimmed, until the new ones are in
@@ -127,6 +134,7 @@ function NewSetsPage() {
       not_in_library: forScope === "all" && library === MISSING_LIBRARY,
       library: libraryTitle(library),
       creator,
+      search,
       saved,
       status,
       favorites: favoritesOnly,
@@ -135,7 +143,7 @@ function NewSetsPage() {
       page: forPage,
       per_page: PER_PAGE,
     }),
-    [type, library, creator, saved, status, favoritesOnly, newToYou, favoritesFirst]
+    [type, library, creator, search, saved, status, favoritesOnly, newToYou, favoritesFirst]
   );
 
   // Only the last answer asked for is shown
@@ -332,7 +340,9 @@ function NewSetsPage() {
         ) : newSets.error ? (
           <NewSetsError error={newSets.error} />
         ) : newSets.sets.length === 0 ? (
-          <p className="mt-6 text-center text-muted-foreground">No new sets with these filters</p>
+          <p className="mt-6 text-center text-muted-foreground">
+            {search ? `No new sets matching "${search}"` : "No new sets with these filters"}
+          </p>
         ) : (
           <>
             <div className={GRID}>
