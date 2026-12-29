@@ -1,10 +1,10 @@
 package library
 
 import (
+	"aura/searchtext"
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 // The search works like searchItems in the frontend, with Y:2020:, L:4K Movies: and ID:603: filters
@@ -36,7 +36,7 @@ func parseSearch(query string) search {
 		s.year, _ = strconv.Atoi(m[1])
 	}
 	if m := libraryFilterRe.FindStringSubmatch(query); m != nil {
-		s.library = normalize(strings.TrimSpace(m[1]))
+		s.library = searchtext.Normalize(strings.TrimSpace(m[1]))
 	}
 	if m := idFilterRe.FindStringSubmatch(query); m != nil {
 		s.id = strings.TrimSpace(m[1])
@@ -48,11 +48,11 @@ func parseSearch(query string) search {
 	title = strings.TrimSpace(replaceFirst(idFilterRe, title))
 
 	if inner, quoted := unquote(title); quoted {
-		s.exactTitle = normalize(inner)
+		s.exactTitle = searchtext.Normalize(inner)
 		return s
 	}
 	if title != "" {
-		s.titleWords = strings.Fields(normalize(title))
+		s.titleWords = strings.Fields(searchtext.Normalize(title))
 	}
 	return s
 }
@@ -61,7 +61,7 @@ func (s search) matches(item Item) bool {
 	if s.empty {
 		return true
 	}
-	title := normalize(item.Title)
+	title := searchtext.Normalize(item.Title)
 	if s.exactTitle != "" && title != s.exactTitle {
 		return false
 	}
@@ -73,7 +73,7 @@ func (s search) matches(item Item) bool {
 	if s.year != 0 && item.Year != s.year {
 		return false
 	}
-	if s.library != "" && !strings.Contains(normalize(item.LibraryTitle), s.library) {
+	if s.library != "" && !strings.Contains(searchtext.Normalize(item.LibraryTitle), s.library) {
 		return false
 	}
 	if s.id != "" {
@@ -86,20 +86,6 @@ func (s search) matches(item Item) bool {
 		}
 	}
 	return true
-}
-
-// normalize keeps ASCII letters, digits, underscores and spaces, in lower case, like the frontend
-func normalize(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case r < unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'):
-			b.WriteRune(unicode.ToLower(r))
-		case unicode.IsSpace(r):
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
 }
 
 // unquote returns the text inside matching quotes

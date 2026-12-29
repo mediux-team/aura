@@ -351,7 +351,7 @@ func buildSavedItemsWhere(filter models.DBFilter) (whereSQL string, args []any) 
 		add("mi.year = ?", filter.ItemYear)
 	}
 	if strings.TrimSpace(filter.ItemTitle) != "" {
-		add("mi.title LIKE ?", "%"+strings.TrimSpace(filter.ItemTitle)+"%")
+		add(`search_text(mi.title) LIKE ? ESCAPE '\'`, likeContains(filter.ItemTitle))
 	}
 	if filter.ChangedOnly {
 		if servers, _ := checkedServers(); len(servers) == 0 {

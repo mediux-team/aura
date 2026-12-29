@@ -6,6 +6,7 @@ import (
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
+	"aura/searchtext"
 	"aura/utils/httpx"
 	"fmt"
 	"net/http"
@@ -108,11 +109,11 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 				if hasIDFilter && (item.TMDB_ID != idFilter && item.RatingKey != idFilter) {
 					continue
 				}
-				queryWords := strings.Fields(strings.ToLower(cleanedQuery))
-				titleLower := strings.ToLower(item.Title)
+				queryWords := strings.Fields(searchtext.Fold(cleanedQuery))
+				title := searchtext.Fold(item.Title)
 				allWordsMatch := true
 				for _, word := range queryWords {
-					if !strings.Contains(titleLower, word) {
+					if !strings.Contains(title, word) {
 						allWordsMatch = false
 						break
 					}
@@ -136,11 +137,11 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 			if hasLibraryFilter && !strings.EqualFold(collection.LibraryTitle, libraryFilter) {
 				continue
 			}
-			queryWords := strings.Fields(strings.ToLower(cleanedQuery))
-			titleLower := strings.ToLower(collection.Title)
+			queryWords := strings.Fields(searchtext.Fold(cleanedQuery))
+			title := searchtext.Fold(collection.Title)
 			allWordsMatch := true
 			for _, word := range queryWords {
-				if !strings.Contains(titleLower, word) {
+				if !strings.Contains(title, word) {
 					allWordsMatch = false
 					break
 				}

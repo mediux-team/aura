@@ -27,9 +27,9 @@ const queueJobColumns = `id, tmdb_id, library_title, edition, media_item_title, 
 
 // queueJobMatches matches a job whose item, library, set title or set creator contains the search, or every job when it's empty.
 // The sets are only searched in a payload that reads, as json_each can fail the whole query on a damaged one.
-const queueJobMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\' OR CASE WHEN json_valid(payload) THEN EXISTS (
+const queueJobMatches = `(? = '' OR search_text(media_item_title) LIKE ? ESCAPE '\' OR search_text(library_title) LIKE ? ESCAPE '\' OR CASE WHEN json_valid(payload) THEN EXISTS (
 	SELECT 1 FROM json_each(payload, '$.poster_sets')
-	WHERE json_extract(value, '$.title') LIKE ? ESCAPE '\' OR json_extract(value, '$.creator') LIKE ? ESCAPE '\') ELSE 0 END)`
+	WHERE search_text(json_extract(value, '$.title')) LIKE ? ESCAPE '\' OR search_text(json_extract(value, '$.creator')) LIKE ? ESCAPE '\') ELSE 0 END)`
 
 // queueJobMatchArgs are the arguments of queueJobMatches
 func queueJobMatchArgs(search string) []any {

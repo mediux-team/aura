@@ -5,6 +5,7 @@ import (
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
+	"aura/searchtext"
 	"context"
 	"maps"
 	"slices"
@@ -559,20 +560,20 @@ func (f filter) savedFromCreator(item models.MediaItem) bool {
 }
 
 func (f filter) matchesSearch(title string, set models.SetRef) bool {
-	search := strings.ToLower(strings.TrimSpace(f.query.Search))
-	if search == "" || strings.Contains(strings.ToLower(title), search) {
+	search := searchtext.Fold(strings.TrimSpace(f.query.Search))
+	if search == "" || strings.Contains(searchtext.Fold(title), search) {
 		return true
 	}
 	items := f.lib.itemsFor(set.Type)
 	return slices.ContainsFunc(set.ItemIDs, func(id string) bool {
 		item, ok := items[id]
-		return ok && strings.Contains(strings.ToLower(item.Title), search)
+		return ok && strings.Contains(searchtext.Fold(item.Title), search)
 	})
 }
 
 func (f filter) boxsetMatchesSearch(boxset Boxset) bool {
-	search := strings.ToLower(strings.TrimSpace(f.query.Search))
-	if search == "" || strings.Contains(strings.ToLower(boxset.Title), search) {
+	search := searchtext.Fold(strings.TrimSpace(f.query.Search))
+	if search == "" || strings.Contains(searchtext.Fold(boxset.Title), search) {
 		return true
 	}
 	return slices.ContainsFunc(boxset.Sets, func(set models.SetRef) bool { return f.matchesSearch(set.Title, set) })

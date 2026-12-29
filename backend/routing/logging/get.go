@@ -2,6 +2,7 @@ package routes_logging
 
 import (
 	"aura/logging"
+	"aura/searchtext"
 	"aura/utils/httpx"
 	"bufio"
 	"cmp"
@@ -735,7 +736,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Query Param - Search
-	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
+	search := searchtext.Fold(strings.TrimSpace(r.URL.Query().Get("search")))
 
 	// Query Params - Kind and Page Loads
 	kind := r.URL.Query().Get("kind")
@@ -774,7 +775,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 		// A file cleared by older versions can start with zero bytes
 		line = strings.TrimLeft(line, "\x00")
 		// The quick check first, then the values, so a search doesn't match the names of the fields
-		if search != "" && (!strings.Contains(strings.ToLower(line), search) || !logLineHasText([]byte(line), search)) {
+		if search != "" && (!strings.Contains(searchtext.Fold(line), search) || !logLineHasText([]byte(line), search)) {
 			continue
 		}
 		var entry logging.LogData
@@ -1014,7 +1015,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 }
 
 // Recursively filter sub-actions by log level
-// logLineHasText reports whether one of a log line's values contains the lowercase text
+// logLineHasText reports whether one of a log line's values contains the folded text
 // taskName is the background task's name to filter by. An item run goes with its job, found by run ID when it has no job name.
 func taskName(entry *logging.LogData, runNames map[string]string) string {
 	if entry.ParentID == "" {
@@ -1032,7 +1033,7 @@ func logLineHasText(line []byte, text string) bool {
 	has = func(value any) bool {
 		switch v := value.(type) {
 		case string:
-			return strings.Contains(strings.ToLower(v), text)
+			return strings.Contains(searchtext.Fold(v), text)
 		case map[string]any:
 			for _, child := range v {
 				if has(child) {

@@ -1,8 +1,6 @@
-// --- Helper functions ---
-function normalizeString(str: string): string {
-  return str.replace(/[^\w\s]/g, "").toLowerCase();
-}
+import { normalizeText } from "@/lib/search-text";
 
+// --- Helper functions ---
 function extractYearFromQuery(query: string): number | null {
   const yearMatch = query.match(/[Yy]:(\d{4}):/);
   return yearMatch ? parseInt(yearMatch[1], 10) : null;
@@ -54,13 +52,13 @@ export function searchItems<T>(items: T[], query: string, extractors: Extractors
     (partialQuery.startsWith("“") && partialQuery.endsWith("”"))
   ) {
     const rawQuery = partialQuery.slice(1, partialQuery.length - 1);
-    const normalizedQuery = normalizeString(rawQuery);
-    filteredItems = filteredItems.filter((item) => normalizeString(extractors.getTitle(item)) === normalizedQuery);
+    const normalizedQuery = normalizeText(rawQuery);
+    filteredItems = filteredItems.filter((item) => normalizeText(extractors.getTitle(item)) === normalizedQuery);
   } else if (partialQuery !== "") {
-    const normalizedQuery = normalizeString(partialQuery);
+    const normalizedQuery = normalizeText(partialQuery);
     const queryWords = normalizedQuery.split(/\s+/);
     filteredItems = filteredItems.filter((item) => {
-      const normalizedTitle = normalizeString(extractors.getTitle(item));
+      const normalizedTitle = normalizeText(extractors.getTitle(item));
       return queryWords.every((word) => normalizedTitle.includes(word));
     });
   }
@@ -70,9 +68,9 @@ export function searchItems<T>(items: T[], query: string, extractors: Extractors
   }
 
   if (libraryFilter && extractors.getLibraryTitle) {
-    const normalizedLibrary = normalizeString(libraryFilter);
+    const normalizedLibrary = normalizeText(libraryFilter);
     filteredItems = filteredItems.filter((item) =>
-      normalizeString(extractors.getLibraryTitle!(item) || "").includes(normalizedLibrary)
+      normalizeText(extractors.getLibraryTitle!(item) || "").includes(normalizedLibrary)
     );
   }
 

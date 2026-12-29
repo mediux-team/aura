@@ -60,7 +60,9 @@ func TestFindFiltersAndSorts(t *testing.T) {
 		{"search exact title", Query{Search: `"the matrix"`, Sort: "title", Order: "asc"}, []string{"1", "5"}},
 		{"search library", Query{Search: "L:series:"}, []string{"10"}},
 		{"search ID", Query{Search: "ID:604:"}, []string{"2"}},
-		{"search ignores punctuation", Query{Search: "amelie"}, []string{}},
+		{"search without the accent", Query{Search: "amelie"}, []string{"3"}},
+		{"search with the accent", Query{Search: "Amélie"}, []string{"3"}},
+		{"search exact title without the accent", Query{Search: `"amelie"`}, []string{"3"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

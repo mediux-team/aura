@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"aura/models"
+	"aura/searchtext"
 	"context"
 	"sort"
 	"strings"
@@ -27,10 +28,10 @@ func SearchCreatorsByUsername(ctx context.Context, query string) (matchedCreator
 		return matchedCreators, *logAction.Error
 	}
 
-	// Every creator whose username contains the query, ignoring case
-	query = strings.ToLower(query)
+	// Every creator whose username contains the query, ignoring case and accents
+	query = searchtext.Fold(query)
 	for _, creator := range allCreators {
-		if strings.Contains(strings.ToLower(creator.Username), query) {
+		if strings.Contains(searchtext.Fold(creator.Username), query) {
 			matchedCreators = append(matchedCreators, creator)
 		}
 	}

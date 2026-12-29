@@ -121,6 +121,7 @@ func TestFindMatchesSetsToTheLibrary(t *testing.T) {
 		{"not saved", Query{Library: "Series", Tab: TabShowSets, InDB: "notInDB"}, []string{"showB"}},
 		{"saved with another creator's set", Query{Library: "Movies", Tab: TabMovieSets, InDB: "otherSetInDB"}, []string{"movieM"}},
 		{"search by item title", Query{Library: "Series", Tab: TabShowSets, Search: "saul"}, []string{"showB"}},
+		{"search by item title with an accent", Query{Library: "Series", Tab: TabShowSets, Search: "sául"}, []string{"showB"}},
 		{"search and filter together", Query{Library: "Series", Tab: TabShowSets, Search: "b", InDB: "notInDB"}, []string{"showB"}},
 		{"boxset search by an item in it", Query{Library: "Series", Tab: TabBoxSets, Search: "breaking"}, []string{"box", "  showA"}},
 	}

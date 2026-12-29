@@ -93,6 +93,7 @@ func TestGetDownloadQueuePageSearch(t *testing.T) {
 		}},
 		{MediaItem: models.MediaItem{TMDB_ID: "3", LibraryTitle: "4K Movies", Title: "Heat"}, Source: models.SourcePlexRefresh},
 		{MediaItem: models.MediaItem{TMDB_ID: "4", LibraryTitle: "Movies", Title: "100% Wolf"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "5", LibraryTitle: "Series", Title: "Shōgun"}},
 	}
 	for _, item := range items {
 		if _, Err := db.EnqueueDownloadQueueJob(testContext(), item); Err.Message != "" {
@@ -115,8 +116,8 @@ func TestGetDownloadQueuePageSearch(t *testing.T) {
 		t.Errorf("star = %v, total %d, want [1 2] and 2", got, page.Total)
 	}
 	// The sources and all total are still of the whole queue
-	if page.AllTotal != 4 || page.Sources[models.SourcePlexRefresh] != 1 {
-		t.Errorf("all total = %d, sources = %v, want 4 with Plex refresh", page.AllTotal, page.Sources)
+	if page.AllTotal != 5 || page.Sources[models.SourcePlexRefresh] != 1 {
+		t.Errorf("all total = %d, sources = %v, want 5 with Plex refresh", page.AllTotal, page.Sources)
 	}
 
 	// The library, with a source
@@ -129,5 +130,13 @@ func TestGetDownloadQueuePageSearch(t *testing.T) {
 	page, _ = db.GetDownloadQueuePage(testContext(), "", "0%", -1, 0)
 	if got := ids(page.Jobs); !slices.Equal(got, []int64{4}) {
 		t.Errorf("0%% = %v, want [4]", got)
+	}
+
+	// With and without the accent
+	for _, search := range []string{"shogun", "Shōgun", "SHŌGUN"} {
+		page, _ = db.GetDownloadQueuePage(testContext(), "", search, -1, 0)
+		if got := ids(page.Jobs); !slices.Equal(got, []int64{5}) {
+			t.Errorf("%s = %v, want [5]", search, got)
+		}
 	}
 }

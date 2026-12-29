@@ -12,6 +12,11 @@ func TestLogLineHasText(t *testing.T) {
 			t.Errorf("logLineHasText(%q) = %v, want %v", text, got, want)
 		}
 	}
+
+	// Without the accent
+	if !logLineHasText([]byte(`{"message":"Downloading Shōgun"}`), "shogun") {
+		t.Error("logLineHasText(shogun) = false, want true")
+	}
 }
 
 func TestLogEntryKinds(t *testing.T) {

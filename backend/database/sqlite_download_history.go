@@ -166,8 +166,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NU
 }
 
 // downloadHistoryMatches matches an entry whose item, library, set title or set creator contains the search, or every entry when it's empty
-const downloadHistoryMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\'
-	OR set_title LIKE ? ESCAPE '\' OR set_creator LIKE ? ESCAPE '\')`
+const downloadHistoryMatches = `(? = '' OR search_text(media_item_title) LIKE ? ESCAPE '\' OR search_text(library_title) LIKE ? ESCAPE '\'
+	OR search_text(set_title) LIKE ? ESCAPE '\' OR search_text(set_creator) LIKE ? ESCAPE '\')`
 
 // GetDownloadHistory gets a page of the failed downloads, newest first. search shows only the entries matching it.
 // DownloadRetryScheduled is whether the set's failed download is tried again automatically

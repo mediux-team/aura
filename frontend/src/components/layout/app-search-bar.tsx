@@ -38,6 +38,7 @@ import AuraSpinner from "@/components/ui/mediux-spinner";
 import { cn } from "@/lib/cn";
 import { resizedImage } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
+import { splitByWords } from "@/lib/search-text";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useHasCollections } from "@/lib/stores/global-store-onboarding";
@@ -941,13 +942,9 @@ const mediaSectionTitle = (items: MediaItem[]) => {
   return hasMovies ? "Movies" : "Shows";
 };
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 // Highlight shows the words of the search in the text
 const Highlight: React.FC<{ text: string; query: string }> = ({ text, query }) => {
-  const words = query.trim().split(/\s+/).filter(Boolean).map(escapeRegExp);
-  if (words.length === 0) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+  const parts = splitByWords(text, query);
   return (
     <>
       {parts.map((part, i) =>

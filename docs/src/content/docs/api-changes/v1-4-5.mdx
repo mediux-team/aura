@@ -1,0 +1,18 @@
+---
+title: API Changes in v1.4.5
+description: What changed in the aura API between v1.4.4 and v1.4.5, for apps and scripts that use it.
+sidebar:
+  label: v1.4.5
+---
+
+These are the changes since v1.4.4. No endpoint or field was added, removed or renamed, but searches can return more results.
+
+## Searching Without Accents
+
+Searches now ignore accents and special characters, so `shogun` and `shōgun` both find "Shōgun". This applies to:
+
+- `query` in `GET /api/search`
+- `search` in the lists of media items, a creator's sets, the Download Queue, the download history and the logs
+- `item_title` in the list of saved sets
+
+Requests and responses have the same fields as before.

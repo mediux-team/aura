@@ -11,6 +11,7 @@ import { SheetHandle } from "@/components/ui/sheet-handle";
 import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
+import { foldText } from "@/lib/search-text";
 
 import { usePhone } from "@/hooks/use-media-query";
 
@@ -546,8 +547,8 @@ export function CheckList({
   const showSearch = options.length > 8;
 
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const matches = q ? options.filter((option) => option.label.toLowerCase().includes(q)) : options;
+    const q = foldText(query.trim());
+    const matches = q ? options.filter((option) => foldText(option.label).includes(q)) : options;
     if (!sortSelectedFirst) return matches;
     return [...matches].sort((a, b) => Number(selected.includes(b.value)) - Number(selected.includes(a.value)));
   }, [options, query, selected, sortSelectedFirst]);
