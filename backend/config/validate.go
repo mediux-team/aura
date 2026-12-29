@@ -455,6 +455,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 		{"AppStartup", TemplateTypeAppStartup, &templates.AppStartup, defaults.AppStartup},
 		{"TestNotification", TemplateTypeTestNotification, &templates.TestNotification, defaults.TestNotification},
 		{"Autodownload", TemplateTypeAutodownload, &templates.Autodownload, defaults.Autodownload},
+		{"AutoDownloadSummary", TemplateTypeAutodownloadSummary, &templates.AutodownloadSummary, defaults.AutodownloadSummary},
 		{"DownloadQueue", TemplateTypeDownloadQueue, &templates.DownloadQueue, defaults.DownloadQueue},
 		{"NewItemAutoDownload", TemplateTypeNewItemAutoDownload, &templates.NewItemAutoDownload, defaults.NewItemAutoDownload},
 		{"NewSetsAvailableForIgnoredItems", TemplateTypeNewSetsAvailableForIgnoredItems, &templates.NewSetsAvailableForIgnoredItems, defaults.NewSetsAvailableForIgnoredItems},

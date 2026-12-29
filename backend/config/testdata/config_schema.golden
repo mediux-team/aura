@@ -87,6 +87,10 @@ Notifications.NotificationTemplate.AutoDownload.Enabled: bool
 Notifications.NotificationTemplate.AutoDownload.IncludeImage: bool
 Notifications.NotificationTemplate.AutoDownload.Message: string
 Notifications.NotificationTemplate.AutoDownload.Title: string
+Notifications.NotificationTemplate.AutoDownloadSummary.Enabled: bool
+Notifications.NotificationTemplate.AutoDownloadSummary.IncludeImage: bool
+Notifications.NotificationTemplate.AutoDownloadSummary.Message: string
+Notifications.NotificationTemplate.AutoDownloadSummary.Title: string
 Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Enabled: bool
 Notifications.NotificationTemplate.CheckForMediaItemChangesJob.IncludeImage: bool
 Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Message: string

@@ -9011,6 +9011,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "autodownload_summary": {
+                    "description": "Custom notification settings for the summary of an auto-download run.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.Config_CustomNotification"
+                        }
+                    ]
+                },
                 "check_for_media_item_changes_job": {
                     "description": "Custom notification settings for the media item changes job.",
                     "allOf": [
@@ -11377,6 +11385,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/models.QueuedAsset"
                     }
                 },
+                "auto_download_run": {
+                    "description": "The Auto Download run that queued the job, set by the Download Queue for the run's summary",
+                    "type": "string"
+                },
                 "collection_images": {
                     "description": "A collection's own poster and backdrop, applied to the media server collection after the sets. They aren't saved.",
                     "allOf": [
@@ -13294,6 +13306,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.QueuedAsset"
                     }
+                },
+                "auto_download_run": {
+                    "description": "The Auto Download run that queued the job, set by the Download Queue for the run's summary",
+                    "type": "string"
                 },
                 "changed_images": {
                     "type": "array",

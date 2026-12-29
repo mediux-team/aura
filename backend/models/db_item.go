@@ -21,6 +21,8 @@ type DBSavedItem struct {
 	Assets []QueuedAsset `json:"assets,omitempty"`
 	// A download from the Download Window keeps the saved standalone images in the spots its sets download, instead of replacing them
 	KeepAssets bool `json:"keep_assets,omitempty"`
+	// The Auto Download run that queued the job, set by the Download Queue for the run's summary
+	AutoDownloadRun string `json:"auto_download_run,omitempty"`
 }
 
 // RetryInfo is which retry of a failed download a job is

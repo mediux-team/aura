@@ -23,6 +23,8 @@ func SendNotification(
 	source string,
 	retry *models.RetryInfo,
 ) {
+	addAutoRunOutcome(ctx, mediaItem, posterSet, outcome)
+
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
 		return

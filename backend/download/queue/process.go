@@ -118,6 +118,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	defer subAction.Complete()
 
 	queueItem := job.Payload
+	ctx, runOutcomes := withAutoRunOutcomes(ctx, job)
 
 	fileErrors := []string{}
 	fileWarnings := []string{}
@@ -150,6 +151,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		// Clear the job from the queue regardless of outcome. Download History
 		// is now the permanent record, so the queue only shows active jobs.
 		_ = database.DeleteDownloadQueueJob(ctx, job.ID)
+		finishAutoRunJob(job, *runOutcomes, fileErrors)
 	}
 
 	// The job was removed or the queue was cleared. The images already applied stay applied, but the sets aren't saved.
@@ -157,6 +159,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		_, _, _, title := queueItem.QueueEntry()
 		subAction.SetOutcomef("stopped, '%s' was removed from the Download Queue after %d images", title, appliedCount)
 		_ = database.DeleteDownloadQueueJob(ctx, job.ID)
+		removeAutoRunJobs(func(id int64) bool { return id == job.ID })
 		QueueBroadcaster.Publish(QueueEvent{Type: "job_removed", Job: &database.DownloadQueueJob{ID: job.ID}})
 	}
 

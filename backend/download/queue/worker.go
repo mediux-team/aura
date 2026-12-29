@@ -54,6 +54,7 @@ func StartWorker(ctx context.Context) {
 
 		// Jobs that were processing when aura last stopped run again, then the queue starts
 		resetInterruptedJobs(ctx)
+		continueAutoRuns(ctx)
 		retryDueDownloads(ctx)
 		startJobs(ctx)
 
@@ -106,9 +107,14 @@ func startJobs(ctx context.Context) {
 			runningMu.Unlock()
 			return
 		}
+		checkedRuns := checkedAutoRuns()
 		job, found := claimJob(ctx)
 		if !found {
+			idle := len(runningJobs) == 0
 			runningMu.Unlock()
+			if idle {
+				endLeftAutoRuns(checkedRuns)
+			}
 			return
 		}
 		stopCtx, stop := context.WithCancel(ctx)
@@ -143,6 +149,17 @@ func stopJob(jobID int64) bool {
 	return ok
 }
 
+// runningJobIDs are the jobs running now
+func runningJobIDs() map[int64]bool {
+	runningMu.Lock()
+	defer runningMu.Unlock()
+	ids := map[int64]bool{}
+	for id := range runningJobs {
+		ids[id] = true
+	}
+	return ids
+}
+
 // stopAllJobs stops every running job
 func stopAllJobs() {
 	runningMu.Lock()
@@ -150,6 +167,20 @@ func stopAllJobs() {
 	for _, stop := range runningJobs {
 		stop()
 	}
+}
+
+// continueAutoRuns finds the Auto Download runs that still have jobs in the queue
+func continueAutoRuns(ctx context.Context) {
+	ctx, ld := logging.CreateLoggingContext(logging.WithQuiet(ctx), "Download Queue Worker")
+	logAction := ld.AddAction("Continue Auto Download Runs", logging.LevelDebug)
+	jobs, Err := getQueueJobs(logging.WithCurrentAction(ctx, logAction))
+	if Err.Message != "" {
+		ld.Show()
+		ld.Log()
+		return
+	}
+	ld.Discard()
+	restoreAutoRuns(jobs)
 }
 
 func resetInterruptedJobs(ctx context.Context) {

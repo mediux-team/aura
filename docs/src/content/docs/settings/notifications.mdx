@@ -70,6 +70,7 @@ The **Footer** is the line at the bottom of every notification. By default it's 
 | **App Startup**                          | aura starts. It lists your media servers, the main one first.                                                                                                                                                                                                                                                                                                                                            |
 | **Test Notification**                    | You test a provider.                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Auto Download**                        | Auto Download downloads the new and updated images of one of your saved sets, with the reason for each. `{{Source}}` is Auto Download, Updated Sets Job, New Episodes or Auto Download Recheck.                                                                                                                                                                                                          |
+| **Auto Download Summary**                | Off by default. An Auto Download run is done and its downloads have finished. See [Auto Download Summary](#auto-download-summary).                                                                                                                                                                                                                                                                       |
 | **Download Queue**                       | A set in the [Download Queue](/aura/how-to-use/download-queue/) finishes downloading. `{{Source}}` is what added it, like Download Window or Retry.                                                                                                                                                                                                                                                      |
 | **Auto Download from Favorite Creators** | A set from one of your [favorite creators](/aura/settings/creators/#favorite-creators--automatic-downloads) is downloaded for a new item, or for an item without a saved set with Run for All Items. It says why that creator's set was picked.                                                                                                                                                          |
 | **New Sets Available for Ignored Item**  | An item you ignored until a set is available now has sets or standalone images on MediUX, or one you ignored until a new set is available has new ones. It lists them and links to the sets. `{{StandaloneCount}}` is how many standalone images.                                                                                                                                                        |
@@ -78,6 +79,20 @@ The **Footer** is the line at the bottom of every notification. By default it's 
 | **Job Failed**                           | A scheduled [job](/aura/how-to-use/jobs/) fails, like Backup Database. It says why, and when the job runs next. A job that runs every hour or more often has to fail twice in a row. If it keeps failing, you're told again once a day. Jobs you start from the Jobs page don't send it.                                                                                                                 |
 | **Sonarr & Radarr Webhooks**             | The [Sonarr webhook](/aura/sonarr-webhook-integration/) applies the titlecards of new, upgraded or renamed episodes, and the season poster and backdrop of a new season. The [Radarr webhook](/aura/radarr-webhook-integration/) applies a movie's images after its file is imported, upgraded or renamed. `{{Source}}` is Sonarr or Radarr, then New Download, Upgrade or Rename, like Sonarr, Upgrade. |
 | **Silo Plugin**                          | Silo used an image from aura's Silo plugin, so aura saved its set and downloaded it. It says which image Silo used, and whether you picked it in Silo or Silo picked it on a refresh. Only shown when you have a Silo media server.                                                                                                                                                                      |
+
+### Auto Download Summary
+
+One notification for a whole Auto Download run, instead of or along with one for each set:
+
+- **Only the summary**: turn **Auto Download Summary** on and **Auto Download** off.
+- **Both**: turn both on.
+- **Only one for each set**: leave **Auto Download Summary** off.
+
+It says how many images were downloaded and why, lists the items with the most images, and lists what failed. It's sent after each run of the **Auto Download**, **Check MediUX for Updated Sets** and **Check for New Media Items** jobs, when the last download of the run finishes. A run that downloaded nothing doesn't send one.
+
+Automatic retries of failed images and **Force Autodownload Recheck** aren't part of a run, so they only send the **Auto Download** notification.
+
+Its own variables are `{{ItemCount}}`, `{{ImageCount}}`, `{{FailedCount}}` and `{{Source}}`, which is what started the run.
 
 ## In the Config File
 
@@ -114,6 +129,6 @@ Notifications:
       IncludeImage: true
 ```
 
-Templates you leave out use their defaults. The other template names are `AppStartup`, `TestNotification`, `DownloadQueue`, `NewItemAutoDownload`, `NewSetsAvailableForIgnoredItems`, `CheckForMediaItemChangesJob`, `JobFailed`, `SonarrNotification`, for both webhooks, and `SiloPlugin`.
+Templates you leave out use their defaults. The other template names are `AppStartup`, `TestNotification`, `AutoDownloadSummary`, `DownloadQueue`, `NewItemAutoDownload`, `NewSetsAvailableForIgnoredItems`, `CheckForMediaItemChangesJob`, `JobFailed`, `SonarrNotification`, for both webhooks, and `SiloPlugin`.
 
 <Aside>`Provider` is case-sensitive: use `Discord`, `Pushover`, `Gotify` or `Webhook`.</Aside>

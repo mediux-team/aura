@@ -4,6 +4,7 @@ const (
 	TemplateTypeAppStartup                      = "app_startup"
 	TemplateTypeTestNotification                = "test_notification"
 	TemplateTypeAutodownload                    = "autodownload"
+	TemplateTypeAutodownloadSummary             = "autodownload_summary"
 	TemplateTypeDownloadQueue                   = "download_queue"
 	TemplateTypeNewItemAutoDownload             = "new_item_auto_download"
 	TemplateTypeNewSetsAvailableForIgnoredItems = "new_sets_available_for_ignored_items"
@@ -80,6 +81,17 @@ func AllowedTemplateVariables(templateType string) []string {
 			ImageVariables,
 			DownloadReasonVariables,
 			[]string{"{{Source}}"},
+		)
+	case TemplateTypeAutodownloadSummary:
+		return mergeTemplateVariableGroups(
+			BaseTemplateVariables,
+			DownloadReasonVariables,
+			[]string{
+				"{{ItemCount}}",
+				"{{ImageCount}}",
+				"{{FailedCount}}",
+				"{{Source}}",
+			},
 		)
 	case TemplateTypeDownloadQueue:
 		return mergeTemplateVariableGroups(
@@ -178,6 +190,7 @@ func GetNotificationTemplateVariableCatalog() NotificationTemplateVariableCatalo
 			TemplateTypeAppStartup:                      AllowedTemplateVariables(TemplateTypeAppStartup),
 			TemplateTypeTestNotification:                AllowedTemplateVariables(TemplateTypeTestNotification),
 			TemplateTypeAutodownload:                    AllowedTemplateVariables(TemplateTypeAutodownload),
+			TemplateTypeAutodownloadSummary:             AllowedTemplateVariables(TemplateTypeAutodownloadSummary),
 			TemplateTypeDownloadQueue:                   AllowedTemplateVariables(TemplateTypeDownloadQueue),
 			TemplateTypeNewItemAutoDownload:             AllowedTemplateVariables(TemplateTypeNewItemAutoDownload),
 			TemplateTypeNewSetsAvailableForIgnoredItems: AllowedTemplateVariables(TemplateTypeNewSetsAvailableForIgnoredItems),

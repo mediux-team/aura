@@ -21,6 +21,12 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}",
 			IncludeImage: true,
 		},
+		// Off, as each download already has its own notification
+		AutodownloadSummary: Config_CustomNotification{
+			Enabled: false,
+			Title:   "Summary • {{ReasonTitle}}",
+			Message: "{{Reason}}{{NewLine}}{{NewLine}}From: {{Source}}",
+		},
 		DownloadQueue: Config_CustomNotification{
 			Enabled:      true,
 			Title:        "{{ReasonTitle}}",

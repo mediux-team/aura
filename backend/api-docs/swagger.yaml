@@ -604,6 +604,11 @@ definitions:
         allOf:
         - $ref: '#/definitions/config.Config_CustomNotification'
         description: Custom notification settings for auto-download events.
+      autodownload_summary:
+        allOf:
+        - $ref: '#/definitions/config.Config_CustomNotification'
+        description: Custom notification settings for the summary of an auto-download
+          run.
       check_for_media_item_changes_job:
         allOf:
         - $ref: '#/definitions/config.Config_CustomNotification'
@@ -2174,6 +2179,10 @@ definitions:
         items:
           $ref: '#/definitions/models.QueuedAsset'
         type: array
+      auto_download_run:
+        description: The Auto Download run that queued the job, set by the Download
+          Queue for the run's summary
+        type: string
       collection_images:
         allOf:
         - $ref: '#/definitions/models.QueuedCollectionImages'
@@ -3509,6 +3518,10 @@ definitions:
         items:
           $ref: '#/definitions/models.QueuedAsset'
         type: array
+      auto_download_run:
+        description: The Auto Download run that queued the job, set by the Download
+          Queue for the run's summary
+        type: string
       changed_images:
         items:
           $ref: '#/definitions/models.ChangedImage'

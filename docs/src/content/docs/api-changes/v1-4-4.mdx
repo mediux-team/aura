@@ -1,0 +1,40 @@
+---
+title: API Changes in v1.4.4
+description: What changed in the aura API between v1.4.0 and v1.4.4, for apps and scripts that use it.
+sidebar:
+  label: v1.4.4
+---
+
+These are the changes since v1.4.0. No endpoint or field was removed or renamed, and existing requests keep working.
+
+## Check These in Your App
+
+- **Saving the whole config:** if your app sends every notification template to `POST /api/config`, include `autodownload_summary`. When it's left out, it goes back to its default, which is off. `PATCH` requests that leave it out don't change it.
+
+## What's New
+
+| Endpoint                           | Change                                                            |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| Config                             | `autodownload_summary` in `notifications.templates`               |
+| `POST /api/validate/notifications` | The `template_type` `autodownload_summary`                        |
+| Download Queue jobs                | `auto_download_run` in `payload`, on jobs from Auto Download runs |
+
+## Auto Download Summary
+
+The new notification template `autodownload_summary` is one message for a whole Auto Download run. It has the same fields as the other templates, and is off by default:
+
+```json
+{
+  "autodownload_summary": {
+    "enabled": false,
+    "title": "Summary • {{ReasonTitle}}",
+    "message": "{{Reason}}{{NewLine}}{{NewLine}}From: {{Source}}"
+  }
+}
+```
+
+Its variables are listed with the other templates' in `template_variables`.
+
+## Download Queue Jobs
+
+`auto_download_run` in a job's `payload` is an ID shared by the jobs of the same run. It's left out for other jobs. aura sets it, so a value you send is ignored.

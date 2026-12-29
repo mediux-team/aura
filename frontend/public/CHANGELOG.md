@@ -1,5 +1,9 @@
 ## [1.4.4] - 2026-12-29
 
+### Added
+
+- Added 'Auto Download Summary' notification. One message for a whole Auto Download run.
+
 ### Updated
 
 - With 'Apply Images to Media Server' off, Auto Download no longer downloads images again when only the movie or episode file changed and the image is already saved in the same place.

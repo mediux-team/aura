@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/database"
+	downloadqueue "aura/download/queue"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/mediaserver/localimage"
@@ -72,6 +73,9 @@ type ImageFileWithReason struct {
 }
 
 func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
+	ctx, checked := downloadqueue.StartAutoRun(ctx, models.SourceAutoDownload)
+	defer checked()
+
 	// The rest of the check isn't part of this step
 	getCtx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting all saved sets for AutoDownload Check", logging.LevelDebug)
 	out, Err := database.GetAllSavedSets(getCtx, models.DBFilter{ItemsPerPage: -1})
@@ -105,6 +109,9 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 // CheckItemsWithSets checks the saved items with an auto-download set in setIDs.
 // It returns how many items were checked.
 func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked int, Err logging.LogErrorInfo) {
+	ctx, runChecked := downloadqueue.StartAutoRun(ctx, models.SourceUpdatedSets)
+	defer runChecked()
+
 	getCtx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting saved sets that changed on MediUX", logging.LevelDebug)
 	out, Err := database.GetAllSavedSets(getCtx, models.DBFilter{ItemsPerPage: -1})
 	if Err.Message != "" {
@@ -141,6 +148,8 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 func CheckShowsWithNewEpisodes(ctx context.Context, shows []models.MediaItem) (checked int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Checking Shows with New Episodes", logging.LevelInfo)
 	defer logAction.Complete()
+	ctx, runChecked := downloadqueue.StartAutoRun(ctx, models.SourceNewEpisodes)
+	defer runChecked()
 
 	toCheck := []models.DBSavedItem{}
 	for _, show := range shows {

@@ -24,6 +24,7 @@ func RemoveFromQueue(ctx context.Context, jobID int64) (Err logging.LogErrorInfo
 			logAction.SetErrorFromInfo(deleteErr)
 			return *logAction.Error
 		}
+		removeAutoRunJobs(func(id int64) bool { return id == jobID })
 	}
 
 	QueueBroadcaster.Publish(QueueEvent{Type: "job_removed", Job: &database.DownloadQueueJob{ID: jobID}})
@@ -43,6 +44,9 @@ func RemoveAllFromQueue(ctx context.Context) (Err logging.LogErrorInfo) {
 		logAction.SetErrorFromInfo(deleteErr)
 		return *logAction.Error
 	}
+	// The running jobs say it themselves once they stop
+	running := runningJobIDs()
+	removeAutoRunJobs(func(id int64) bool { return !running[id] })
 	stopAllJobs()
 
 	QueueBroadcaster.Publish(QueueEvent{Type: "queue_cleared"})

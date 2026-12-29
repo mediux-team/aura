@@ -181,6 +181,7 @@ export interface AppConfigNotificationTemplate {
   app_startup: AppConfigNotificationCustomNotification;
   test_notification: AppConfigNotificationCustomNotification;
   autodownload: AppConfigNotificationCustomNotification;
+  autodownload_summary: AppConfigNotificationCustomNotification;
   download_queue: AppConfigNotificationCustomNotification;
   new_item_auto_download: AppConfigNotificationCustomNotification;
   new_sets_available_for_ignored_items: AppConfigNotificationCustomNotification;

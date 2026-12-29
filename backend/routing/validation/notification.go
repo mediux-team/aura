@@ -607,6 +607,25 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		} {
 			add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item, tc.saved, tc.missing), notification.ResultWarning, samplePosterID)
 		}
+	case config.TemplateTypeAutodownloadSummary:
+		// A run that worked, one with failures and one where everything failed
+		movie := models.MediaItem{Title: "Dune", Year: 2021, TMDB_ID: "438631", LibraryTitle: "4K Movies", Type: "movie"}
+		seasonSet, posterSet := set, set
+		seasonSet.OnlyImages = []models.QueuedImage{
+			{ID: "season-1", Type: "season_poster", ReasonTitle: "Season Added"}, {ID: "titlecard", Type: "titlecard", ReasonTitle: "Season Added"},
+		}
+		posterSet.OnlyImages = []models.QueuedImage{{ID: "poster", Type: "poster", ReasonTitle: "Image Updated"}}
+		worked, partial, allFailed := &utils.AutoDownloadSummary{}, &utils.AutoDownloadSummary{}, &utils.AutoDownloadSummary{}
+		for _, summary := range []*utils.AutoDownloadSummary{worked, partial} {
+			summary.Add(item, seasonSet, utils.DownloadOutcome{Applied: []models.ImageFile{season(1), titlecard}})
+		}
+		worked.Add(movie, posterSet, utils.DownloadOutcome{Applied: []models.ImageFile{poster}})
+		for _, summary := range []*utils.AutoDownloadSummary{partial, allFailed} {
+			summary.Add(movie, posterSet, failed(nil, true, poster, slowDown))
+		}
+		for _, summary := range []*utils.AutoDownloadSummary{worked, partial, allFailed} {
+			add(notification.Message{}, utils.TemplateVars_AutoDownloadSummary(summary, models.SourceAutoDownload), summary.Result(), "")
+		}
 	case config.TemplateTypeJobFailed:
 		// A job that runs again, and one that isn't scheduled
 		tomorrow := time.Now().Add(24 * time.Hour)

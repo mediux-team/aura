@@ -20,7 +20,7 @@ func SendPushoverMessage(ctx context.Context, provider *config.Config_Notificati
 	recipient := pushover.NewRecipient(provider.UserKey)
 
 	// Create a new message
-	msg := pushover.NewMessageWithTitle(message, title)
+	msg := pushover.NewMessageWithTitle(truncate(message, pushover.MessageMaxLength), truncate(title, pushover.MessageTitleMaxLength))
 	// If an image URL is provided, download it and add it as an attachment
 	if imageURL != "" {
 		resp, err := http.Get(imageURL)

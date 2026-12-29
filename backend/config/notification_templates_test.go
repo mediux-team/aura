@@ -40,6 +40,7 @@ func TestDefaultNotificationTemplatesUseAllowedVariables(t *testing.T) {
 		TemplateTypeAppStartup:                      defaults.AppStartup,
 		TemplateTypeTestNotification:                defaults.TestNotification,
 		TemplateTypeAutodownload:                    defaults.Autodownload,
+		TemplateTypeAutodownloadSummary:             defaults.AutodownloadSummary,
 		TemplateTypeDownloadQueue:                   defaults.DownloadQueue,
 		TemplateTypeNewItemAutoDownload:             defaults.NewItemAutoDownload,
 		TemplateTypeNewSetsAvailableForIgnoredItems: defaults.NewSetsAvailableForIgnoredItems,
