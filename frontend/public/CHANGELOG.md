@@ -4,6 +4,7 @@
 
 - The search bar now searches the New Sets and Recommended Sets pages.
 - Empty Dashboard sections are shorter, and no longer show 'See all'.
+- Bulk Edit on Saved Items only offers 'Apply Again' and 'Keep Current Images' when a selected item has a changed image.
 
 ### Fixed
 

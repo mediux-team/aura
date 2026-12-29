@@ -280,10 +280,16 @@ export function SavedStandalone() {
   // Bulk Edit picks items to change at once
   const [bulkEditMode, setBulkEditMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<StandaloneBulkAction | "">("");
+  const [chosenAction, setBulkAction] = useState<StandaloneBulkAction | "">("");
   const [bulkRunning, setBulkRunning] = useState(false);
   const picked = items.filter((item) => selected.has(item.key));
   const pickedRows = picked.flatMap((item) => item.assets.map((asset) => asset.row_id));
+  // The Changed Images actions are only offered when a picked item has a changed image
+  const hasChangedPicked = picked.some((item) => changedOf(item).length > 0);
+  const bulkActionGroups = BULK_ACTION_GROUPS.filter((group) => hasChangedPicked || group.group !== "Changed Images");
+  const bulkAction = bulkActionGroups.some((group) => group.actions.some((a) => a.value === chosenAction))
+    ? chosenAction
+    : "";
   const pickedLabel = `${picked.length} ${makePlural(picked.length, "item")}`;
   const toggleBulkEdit = () => {
     setSelected(new Set());
@@ -403,7 +409,7 @@ export function SavedStandalone() {
               {picked.length} selected
             </Badge>
             <Separator orientation="vertical" className="h-5" />
-            <BulkActionSelect groups={BULK_ACTION_GROUPS} value={bulkAction} onChange={setBulkAction} />
+            <BulkActionSelect groups={bulkActionGroups} value={bulkAction} onChange={setBulkAction} />
             {bulkAction === "auto_download_off" && (
               <Button
                 size="icon"

@@ -160,13 +160,22 @@ const SavedSetsPage: React.FC = () => {
 
   const [bulkEditMode, setBulkEditMode] = useState(false);
   const [bulkEditSelectedAction, setBulkEditSelectedAction] = useState<string>("");
-  const BulkActionIcon = bulkActionIcon(BULK_ACTION_GROUPS, bulkEditSelectedAction);
   const [bulkEditSelectedItems, setBulkEditSelectedItems] = useState<Set<string>>(new Set());
   // Every set shown since Bulk Edit started, so the sets picked on other pages are found when it runs
   const seenSavedSets = useRef(new Map<string, DBSavedItem>());
   useEffect(() => {
     for (const set of savedSets) seenSavedSets.current.set(savedSetKey(set), set);
   }, [savedSets]);
+  // The Changed Images actions are only offered when a picked set has a changed image
+  const onPage = new Map(savedSets.map((set) => [savedSetKey(set), set]));
+  const hasChangedPicked = Array.from(bulkEditSelectedItems).some(
+    (key) => !!(onPage.get(key) ?? seenSavedSets.current.get(key))?.changed_images?.length
+  );
+  const bulkActionGroups = BULK_ACTION_GROUPS.filter((group) => hasChangedPicked || group.group !== "Changed Images");
+  const bulkAction = bulkActionGroups.some((group) => group.actions.some((a) => a.value === bulkEditSelectedAction))
+    ? bulkEditSelectedAction
+    : "";
+  const BulkActionIcon = bulkActionIcon(bulkActionGroups, bulkAction);
   const allOnPageSelected =
     savedSets.length > 0 && savedSets.every((set) => bulkEditSelectedItems.has(savedSetKey(set)));
   // Selects or clears the sets on this page, picks on other pages are kept
@@ -915,11 +924,7 @@ const SavedSetsPage: React.FC = () => {
 
                 <Separator orientation="vertical" className="h-5" />
 
-                <BulkActionSelect
-                  groups={BULK_ACTION_GROUPS}
-                  value={bulkEditSelectedAction}
-                  onChange={setBulkEditSelectedAction}
-                />
+                <BulkActionSelect groups={bulkActionGroups} value={bulkAction} onChange={setBulkEditSelectedAction} />
 
                 {BulkActionIcon && bulkEditSelectedAction !== "delete-selected" && (
                   <Button
