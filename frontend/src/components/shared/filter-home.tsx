@@ -17,16 +17,12 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 
 import type { LibrarySection } from "@/types/media-and-posters/media-item-and-library";
 import type {
-  TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
   TYPE_FILTER_IGNORED_OPTIONS,
   TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
   TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
+  TYPE_MISSING_IMAGE_TYPE_OPTIONS,
 } from "@/types/ui-options";
-import {
-  DOWNLOAD_IMAGE_TYPE_OPTIONS,
-  FILTER_IGNORED_OPTIONS,
-  HOME_PAGE_FILTER_IN_DB_OPTIONS,
-} from "@/types/ui-options";
+import { FILTER_IGNORED_OPTIONS, HOME_PAGE_FILTER_IN_DB_OPTIONS, MISSING_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 type HomeFilterProps = {
   // Filtering
@@ -41,8 +37,8 @@ type HomeFilterProps = {
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
   filterWatching: boolean; // Only the items set to Notify on New Sets
   setFilterWatching: (watching: boolean) => void;
-  filterMissingType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | ""; // Only the saved items without an image of this type
-  setFilterMissingType: (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => void;
+  filterMissingType: TYPE_MISSING_IMAGE_TYPE_OPTIONS | ""; // Only the saved items without an image of this type
+  setFilterMissingType: (type: TYPE_MISSING_IMAGE_TYPE_OPTIONS | "") => void;
   filterWithoutTMDB: boolean; // Only the items without a TMDB ID
   setFilterWithoutTMDB: (withoutTMDB: boolean) => void;
   withoutTMDBCount: number;
@@ -125,7 +121,7 @@ export function FilterHome({
     setCurrentPage(1);
   };
   // Only saved items count, so the filters for other items are turned off
-  const changeMissingType = (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => {
+  const changeMissingType = (type: TYPE_MISSING_IMAGE_TYPE_OPTIONS | "") => {
     setFilterMissingType(type);
     if (type) {
       setFilterWithoutTMDB(false);
@@ -150,6 +146,8 @@ export function FilterHome({
     }
     setCurrentPage(1);
   };
+
+  const missingTypeLabel = MISSING_IMAGE_TYPE_OPTIONS.find((o) => o.value === filterMissingType)?.label;
 
   const activeFilters: ActiveFilter[] = [
     ...(searchQuery ? [{ key: "search", label: `“${searchQuery}”`, onRemove: () => setSearchQuery("") }] : []),
@@ -201,7 +199,7 @@ export function FilterHome({
       ? [
           {
             key: "missing-type",
-            label: `Missing ${DOWNLOAD_IMAGE_TYPE_OPTIONS.find((o) => o.value === filterMissingType)?.label ?? filterMissingType}`,
+            label: `Missing ${missingTypeLabel ?? filterMissingType}`,
             onRemove: () => changeMissingType(""),
           },
         ]
@@ -303,11 +301,15 @@ export function FilterHome({
 
       <FilterSection
         title="Missing image type"
-        hint="Only saved items, when none of their saved sets or standalone images has an image of the type."
+        hint={
+          filterMissingType === "some_titlecards"
+            ? "Saved Shows missing titlecards for some of their episodes."
+            : missingTypeLabel && `Saved Items with no '${missingTypeLabel}' image in any saved set.`
+        }
       >
         <ChoiceChips
           anyLabel="Any"
-          options={DOWNLOAD_IMAGE_TYPE_OPTIONS.filter((option) => serverTakesImage(serverType, option.value))}
+          options={MISSING_IMAGE_TYPE_OPTIONS.filter((option) => serverTakesImage(serverType, option.value))}
           value={filterMissingType}
           onChange={changeMissingType}
         />

@@ -1,5 +1,9 @@
 ## [1.4.5] - 2026-12-29
 
+### Added
+
+- Media Items can now be filtered to saved shows that are missing titlecards for some of their episodes, like after a new season. Pick 'Some Titlecards' under 'Missing image type'.
+
 ### Updated
 
 - The search bar now searches the New Sets and Recommended Sets pages.

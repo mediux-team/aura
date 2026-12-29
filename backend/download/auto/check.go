@@ -393,6 +393,9 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 			logging.Event(ctx, logging.LevelWarn, "Failed to save the item's new file info", map[string]any{"error": Err.Message})
 		}
 	}
+	if len(updates) == 0 {
+		saveNewEpisodes(ctx, *mediaItem, dbItem)
+	}
 	return result
 }
 

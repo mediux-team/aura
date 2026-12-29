@@ -5,7 +5,7 @@ sidebar:
   label: v1.4.5
 ---
 
-These are the changes since v1.4.4. No endpoint or field was removed or renamed. Searches can return more results, and two endpoints take a new `search` parameter.
+These are the changes since v1.4.4. No endpoint or field was removed or renamed. Searches can return more results, and two endpoints take a new `search` parameter, and `missing_type` takes a new value.
 
 ## Searching Without Accents
 
@@ -26,3 +26,13 @@ GET /api/home/recommended-sets?search=shogun
 ```
 
 Without `search`, both answer as before.
+
+## Shows With Only Some Titlecards
+
+`missing_type` in `GET /api/mediaserver/library/items` and `GET /api/mediaserver/library/item/related` also takes `some_titlecards`. It returns only the saved shows that have titlecards, but not for every episode. Specials don't count.
+
+```
+GET /api/mediaserver/library/items?missing_type=some_titlecards
+```
+
+The other values answer as before. `titlecard` is still the saved shows without any titlecards.

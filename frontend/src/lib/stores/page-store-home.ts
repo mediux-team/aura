@@ -7,9 +7,9 @@ import { PageStore } from "@/lib/stores/stores";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { PaginationStore, SortStore } from "@/types/store-interfaces";
 import type {
-  TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
   TYPE_FILTER_IGNORED_OPTIONS,
   TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
+  TYPE_MISSING_IMAGE_TYPE_OPTIONS,
   TYPE_SORT_ORDER_OPTIONS,
 } from "@/types/ui-options";
 import type { TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
@@ -32,8 +32,8 @@ interface Home_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, Pag
   filterWatching: boolean;
   setFilterWatching: (watching: boolean) => void;
   // Only the saved items without an image of this type, empty for all items
-  filterMissingType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "";
-  setFilterMissingType: (type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "") => void;
+  filterMissingType: TYPE_MISSING_IMAGE_TYPE_OPTIONS | "";
+  setFilterMissingType: (type: TYPE_MISSING_IMAGE_TYPE_OPTIONS | "") => void;
   // Whether to show only the items without a TMDB ID
   filterWithoutTMDB: boolean;
   setFilterWithoutTMDB: (withoutTMDB: boolean) => void;
@@ -61,7 +61,7 @@ const homeDefaults = {
   filterIgnored: "" as TYPE_FILTER_IGNORED_OPTIONS,
   hasSetsAvailableFilter: "" as TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
   filterWatching: false,
-  filterMissingType: "" as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "",
+  filterMissingType: "" as TYPE_MISSING_IMAGE_TYPE_OPTIONS | "",
   filterWithoutTMDB: false,
 };
 

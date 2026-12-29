@@ -90,6 +90,9 @@ type DB interface {
 	// Update a Media Item's file info, without adding or removing seasons and episodes
 	UpdateMediaItemFiles(ctx context.Context, item models.MediaItem) (Err logging.LogErrorInfo)
 
+	// Add seasons and episodes to a saved show, without changing the ones it has
+	AddMediaItemEpisodes(ctx context.Context, item models.MediaItem) (Err logging.LogErrorInfo)
+
 	// Delete Media Item and Ignored Item entries for a given TMDB ID and Library Title
 	DeleteMediaItemAndIgnoredStatus(ctx context.Context, TMDB_ID, libraryTitle, edition string) (Err logging.LogErrorInfo)
 
@@ -454,6 +457,14 @@ func UpdateMediaItemFiles(ctx context.Context, item models.MediaItem) (Err loggi
 		return logging.Error_DBClientNotInitialized()
 	}
 	return Client.UpdateMediaItemFiles(ctx, item)
+}
+
+// AddMediaItemEpisodes adds the item's seasons and episodes to the saved show, and leaves the ones it has as they are
+func AddMediaItemEpisodes(ctx context.Context, item models.MediaItem) (Err logging.LogErrorInfo) {
+	if Client == nil {
+		return logging.Error_DBClientNotInitialized()
+	}
+	return Client.AddMediaItemEpisodes(ctx, item)
 }
 
 func DeleteMediaItemAndIgnoredStatus(ctx context.Context, TMDB_ID, libraryTitle, edition string) (Err logging.LogErrorInfo) {

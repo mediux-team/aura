@@ -37,6 +37,19 @@ func libraryQuery(ctx context.Context, r *http.Request) (library.Query, logging.
 		return q, logging.LogErrorInfo{}
 	}
 
+	imageType := q.MissingType
+	if q.MissingType == library.SomeTitlecards {
+		imageType = "titlecard"
+		shows, Err := database.ShowsWithoutEveryTitlecard(ctx)
+		if Err.Message != "" {
+			return q, Err
+		}
+		q.NoTitlecard = map[string]bool{}
+		for _, show := range shows {
+			q.NoTitlecard[library.StandaloneKey(show.LibraryTitle, show.TMDB_ID, show.Edition)] = true
+		}
+	}
+
 	// A saved standalone image of the type counts too
 	assets, Err := database.ListSavedAssets(ctx, database.SavedAssetsFilter{})
 	if Err.Message != "" {
@@ -44,7 +57,7 @@ func libraryQuery(ctx context.Context, r *http.Request) (library.Query, logging.
 	}
 	q.Standalone = map[string]bool{}
 	for _, asset := range assets {
-		if asset.Type == q.MissingType {
+		if asset.Type == imageType {
 			q.Standalone[library.StandaloneKey(asset.LibraryTitle, asset.TMDB_ID, asset.Edition)] = true
 		}
 	}
@@ -63,7 +76,7 @@ func libraryQuery(ctx context.Context, r *http.Request) (library.Query, logging.
 // @Param        sets_available  query  string    false  "hasSetsAvailable or noSetsAvailable"
 // @Param        watching        query  bool      false  "Only the items set to Notify on New Sets"
 // @Param        without_tmdb    query  bool      false  "Only the items without a TMDB ID. The other filters are left out."
-// @Param        missing_type    query  string    false  "Only the saved items without an image of this type: poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard"
+// @Param        missing_type    query  string    false  "Only the saved items without an image of this type: poster, backdrop, logo, square_art, thumb, season_poster, season_backdrop or titlecard. some_titlecards is only the saved shows with titlecards for some of their episodes."
 // @Param        sort            query  string    false  "title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded"
 // @Param        order           query  string    false  "asc or desc"
 // @Param        page            query  int       false  "Page, from 1"

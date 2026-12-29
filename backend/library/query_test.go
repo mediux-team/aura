@@ -181,6 +181,31 @@ func TestFindMissingType(t *testing.T) {
 	}
 }
 
+// Only saved shows that have titlecards, but not for every episode
+func TestFindSomeTitlecards(t *testing.T) {
+	saved := func(images ...string) []models.DBSavedSet {
+		return []models.DBSavedSet{{ID: "set", SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}, ImageTypes: images}}
+	}
+	store := cache.Cache_NewLibraryCache()
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			{RatingKey: "every", TMDB_ID: "1", Type: "show", LibraryTitle: "Series", DBSavedSets: saved("poster", "titlecard")},
+			{RatingKey: "some", TMDB_ID: "2", Type: "show", LibraryTitle: "Series", DBSavedSets: saved("poster", "titlecard")},
+			{RatingKey: "none", TMDB_ID: "3", Type: "show", LibraryTitle: "Series", DBSavedSets: saved("poster")},
+			{RatingKey: "standalone", TMDB_ID: "4", Type: "show", LibraryTitle: "Series", DBSavedSets: saved("poster")},
+			{RatingKey: "not saved", TMDB_ID: "5", Type: "show", LibraryTitle: "Series"},
+		},
+	})
+	q := Query{MissingType: SomeTitlecards, Standalone: map[string]bool{StandaloneKey("Series", "4", ""): true}, NoTitlecard: map[string]bool{}}
+	for _, tmdbID := range []string{"2", "3", "4", "5"} {
+		q.NoTitlecard[StandaloneKey("Series", tmdbID, "")] = true
+	}
+	if got, want := keys(Find(store, q)), []string{"some", "standalone"}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestFindWithoutTMDB(t *testing.T) {
 	store := testStore(t)
 	cache.ItemsWithoutTMDBStore.SetLibrary("Movies", []models.MediaItem{

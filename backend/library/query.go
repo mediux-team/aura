@@ -41,6 +41,7 @@ type Query struct {
 	WithoutTMDB   bool            // Only the items without a TMDB ID, which aren't shown otherwise
 	MissingType   string          // Only the saved items without an image of this type, like "logo"
 	Standalone    map[string]bool // The items with a saved standalone image of MissingType, by StandaloneKey
+	NoTitlecard   map[string]bool // The shows with an episode without a titlecard, by StandaloneKey, for SomeTitlecards
 	Sort          string          // "title", "dateUpdated", "dateAdded", "dateReleased" or "newEpisodeAdded"
 	Order         string          // "asc" or "desc"
 	Page          int             // From 1
@@ -69,6 +70,9 @@ type Result struct {
 }
 
 const defaultPerPage = 20
+
+// SomeTitlecards is the MissingType for the saved shows with titlecards for only some of their episodes
+const SomeTitlecards = "some_titlecards"
 
 // Find returns one page of the library, filtered, searched and sorted like the Media Items page
 func Find(store *cache.MediaServerLibraryCache, q Query) Result {
@@ -219,7 +223,11 @@ func matchesFilters(item Item, q Query) bool {
 		return false
 	}
 
-	if q.MissingType != "" && !missesType(item, q.MissingType, q.Standalone) {
+	if q.MissingType == SomeTitlecards {
+		if !missesSomeTitlecards(item, q) {
+			return false
+		}
+	} else if q.MissingType != "" && !missesType(item, q.MissingType, q.Standalone) {
 		return false
 	}
 
@@ -264,6 +272,12 @@ func missesType(item Item, imageType string, standalone map[string]bool) bool {
 		}
 	}
 	return !standalone[StandaloneKey(item.LibraryTitle, item.TMDB_ID, item.Edition)]
+}
+
+// missesSomeTitlecards is whether the show is saved and has titlecards, but not for every episode
+func missesSomeTitlecards(item Item, q Query) bool {
+	return len(item.DBSavedSets) > 0 && q.NoTitlecard[StandaloneKey(item.LibraryTitle, item.TMDB_ID, item.Edition)] &&
+		!missesType(item, "titlecard", q.Standalone)
 }
 
 func sortItems(items []Item, sortBy, order string) {
