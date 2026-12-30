@@ -1,7 +1,8 @@
-## [1.4.6] - 2026-12-29
+## [1.4.6] - 2026-12-30
 
 ### Updated
 
+- Pages without a backdrop now pulse in a dark shade of the theme color instead of red.
 - Updated the frontend dependencies to latest versions for better security and performance.
 - Updated the backend dependencies to latest versions for better security and performance.
 

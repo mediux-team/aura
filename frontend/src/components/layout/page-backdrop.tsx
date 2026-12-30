@@ -117,7 +117,7 @@ function BackdropImage({ url, duration, onReady }: { url: string; duration: numb
       style={IMAGE_MASK}
     >
       {status === "failed" ? (
-        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-red-800 via-black-700 to-grey-800" />
+        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[color-mix(in_oklab,var(--primary-dynamic)_60%,black)] to-transparent" />
       ) : (
         <>
           <img
