@@ -42,6 +42,7 @@ export default defineConfig({
           label: "API Changes",
           items: [
             { label: "Overview", link: "/api-changes/" },
+            { label: "v1.4.6", link: "/api-changes/v1-4-6/" },
             { label: "v1.4.5", link: "/api-changes/v1-4-5/" },
             { label: "v1.4.4", link: "/api-changes/v1-4-4/" },
             { label: "v1.4.0", link: "/api-changes/v1-4-0/" },

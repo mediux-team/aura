@@ -10,7 +10,7 @@ import (
 // Set in tests
 var addMediaItemEpisodes = database.AddMediaItemEpisodes
 
-// saveNewEpisodes saves a show's new episodes that have no saved image, for the missing titlecards filter.
+// saveNewEpisodes saves a show's new episodes that have no saved image, for the Some Titlecards and Some Season Posters filters.
 // An episode with a saved image isn't saved, so it's still new when its set is checked.
 func saveNewEpisodes(ctx context.Context, item models.MediaItem, dbItem models.DBSavedItem) {
 	// Without new episodes the standalone images aren't needed

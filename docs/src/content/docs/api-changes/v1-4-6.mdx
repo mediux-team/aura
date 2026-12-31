@@ -1,0 +1,18 @@
+---
+title: API Changes in v1.4.6
+description: What changed in the aura API between v1.4.5 and v1.4.6, for apps and scripts that use it.
+sidebar:
+  label: v1.4.6
+---
+
+These are the changes since v1.4.5. No endpoint or field was added, removed or renamed. `missing_type` takes a new value.
+
+## Shows With Only Some Season Posters
+
+`missing_type` in `GET /api/mediaserver/library/items` and `GET /api/mediaserver/library/item/related` also takes `some_season_posters`. It returns only the saved shows that have season posters, but not for every season. Specials don't count.
+
+```
+GET /api/mediaserver/library/items?missing_type=some_season_posters
+```
+
+The other values answer as before. `season_poster` is still the saved shows without any season posters.

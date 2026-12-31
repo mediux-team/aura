@@ -98,3 +98,59 @@ func TestShowsWithoutEveryTitlecard(t *testing.T) {
 		t.Errorf("shows = %v, want %v", got, want)
 	}
 }
+
+func TestShowsWithoutEverySeasonPoster(t *testing.T) {
+	db := openTestMediaDB(t)
+	previousClient := Client
+	t.Cleanup(func() { Client = previousClient })
+	Client = db
+	ctx := testContext()
+
+	poster := func(setID string, season int) models.ImageFile {
+		return models.ImageFile{ID: setID + time.Duration(season).String(), Type: "season_poster", SeasonNumber: &season}
+	}
+	// Each show has seasons 0, 1 and 2
+	save := func(tmdbID, edition string, selected bool, seasons ...int) models.MediaItem {
+		t.Helper()
+		item := models.MediaItem{TMDB_ID: tmdbID, LibraryTitle: "Series", Edition: edition, RatingKey: tmdbID + edition, Type: "show", Title: tmdbID, Year: 2020, Series: &models.MediaItemSeries{}}
+		for _, season := range []int{0, 1, 2} {
+			item.Series.Seasons = append(item.Series.Seasons, models.MediaItemSeason{SeasonNumber: season, Episodes: []models.MediaItemEpisode{{SeasonNumber: season, EpisodeNumber: 1}}})
+		}
+		setID := "set" + tmdbID + edition
+		set := models.DBPosterSetDetail{
+			PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: setID, Type: "show", Title: setID, Creator: "creator"}},
+			SelectedTypes: models.SelectedTypes{Poster: true, SeasonPoster: selected},
+		}
+		for _, season := range seasons {
+			image := poster(setID, season)
+			image.ItemTMDB_ID = tmdbID
+			set.Images = append(set.Images, image)
+		}
+		if Err := db.UpsertSavedItem(ctx, models.DBSavedItem{MediaItem: item, PosterSets: []models.DBPosterSetDetail{set}}); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+		return item
+	}
+	save("all", "", true, 1, 2) // Only the specials have none
+	save("some", "", true, 1)
+	save("not selected", "", false, 1, 2)
+	save("editions", "", true, 1, 2)
+	save("editions", "Extended", true, 1)
+	standalone := save("standalone", "", true, 1)
+	if Err := SaveAsset(ctx, standalone, models.QueuedAsset{StandaloneAsset: models.StandaloneAsset{ImageFile: poster("a", 2)}}, time.Time{}); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+
+	shows, Err := ShowsWithoutEverySeasonPoster(ctx)
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := []string{}
+	for _, show := range shows {
+		got = append(got, show.TMDB_ID+"|"+show.Edition)
+	}
+	slices.Sort(got)
+	if want := []string{"editions|Extended", "not selected|", "some|"}; !slices.Equal(got, want) {
+		t.Errorf("shows = %v, want %v", got, want)
+	}
+}

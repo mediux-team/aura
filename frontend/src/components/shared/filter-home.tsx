@@ -304,7 +304,9 @@ export function FilterHome({
         hint={
           filterMissingType === "some_titlecards"
             ? "Saved Shows missing titlecards for some of their episodes."
-            : missingTypeLabel && `Saved Items with no '${missingTypeLabel}' image in any saved set.`
+            : filterMissingType === "some_season_posters"
+              ? "Saved Shows missing posters for some of their seasons."
+              : missingTypeLabel && `Saved Items with no '${missingTypeLabel}' image in any saved set.`
         }
       >
         <ChoiceChips

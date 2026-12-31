@@ -88,11 +88,16 @@ export const DOWNLOAD_IMAGE_TYPE_OPTIONS: {
 ];
 
 // The Media Items page's Missing image type filter
-export type TYPE_MISSING_IMAGE_TYPE_OPTIONS = TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "some_titlecards";
+export type TYPE_MISSING_IMAGE_TYPE_OPTIONS =
+  TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | "some_season_posters" | "some_titlecards";
 export const MISSING_IMAGE_TYPE_OPTIONS: {
   value: TYPE_MISSING_IMAGE_TYPE_OPTIONS;
   label: string;
-}[] = [...DOWNLOAD_IMAGE_TYPE_OPTIONS, { value: "some_titlecards", label: "Some Titlecards" }];
+}[] = [
+  ...DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  { value: "some_season_posters", label: "Some Season Posters" },
+  { value: "some_titlecards", label: "Some Titlecards" },
+];
 
 export type TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS =
   "collection_poster" | "collection_backdrop" | "collection_logo" | "collection_square_art";

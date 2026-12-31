@@ -1,4 +1,8 @@
-## [1.4.6] - 2026-12-30
+## [1.4.6] - 2026-12-31
+
+### Added
+
+- Media Items can now be filtered to saved shows that are missing posters for some of their seasons, like after a new season. Pick 'Some Season Posters' under 'Missing image type'.
 
 ### Updated
 

@@ -67,14 +67,7 @@ WHERE id = ?;`, seriesID); err != nil {
 // ShowsWithoutEveryTitlecard is the saved shows with an episode that no saved set or standalone image has a titlecard for.
 // Specials don't count.
 func ShowsWithoutEveryTitlecard(ctx context.Context) ([]ItemKey, logging.LogErrorInfo) {
-	conn, _, Err := GetDBConnection(ctx)
-	if Err.Message != "" {
-		return nil, Err
-	}
-	fail := func(message string, err error) ([]ItemKey, logging.LogErrorInfo) {
-		return nil, dbError(ctx, "Getting the shows without every titlecard", message, err)
-	}
-	rows, err := conn.QueryContext(ctx, `
+	return showKeys(ctx, "Getting the shows without every titlecard", `
 SELECT mi.tmdb_id, mi.library_title, mi.edition
 FROM MediaItems mi
 JOIN Series sr ON sr.media_item_id = mi.id
@@ -96,6 +89,43 @@ WHERE EXISTS (
             AND sa.image_type = 'titlecard' AND sa.season_number = sn.season_number AND sa.episode_number = ep.episode_number
       )
 );`)
+}
+
+// ShowsWithoutEverySeasonPoster is the saved shows with a season that no saved set or standalone image has a poster for.
+// Specials don't count.
+func ShowsWithoutEverySeasonPoster(ctx context.Context) ([]ItemKey, logging.LogErrorInfo) {
+	return showKeys(ctx, "Getting the shows without every season poster", `
+SELECT mi.tmdb_id, mi.library_title, mi.edition
+FROM MediaItems mi
+JOIN Series sr ON sr.media_item_id = mi.id
+WHERE EXISTS (
+    SELECT 1 FROM Seasons sn
+    WHERE sn.series_id = sr.id AND sn.season_number > 0
+      AND NOT EXISTS (
+          SELECT 1 FROM SavedItems si
+          JOIN ImageFiles im ON im.poster_set_id = si.poster_set_id AND im.item_tmdb_id = si.tmdb_id
+          WHERE si.tmdb_id = mi.tmdb_id AND si.library_title = mi.library_title AND si.edition = mi.edition
+            AND si.season_poster_selected = 1 AND im.image_type = 'season_poster'
+            AND im.image_season_number = sn.season_number
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM SavedAssets sa
+          WHERE sa.tmdb_id = mi.tmdb_id AND sa.library_title = mi.library_title AND sa.edition = mi.edition
+            AND sa.image_type = 'season_poster' AND sa.season_number = sn.season_number
+      )
+);`)
+}
+
+// showKeys returns the shows a query finds
+func showKeys(ctx context.Context, action, query string) ([]ItemKey, logging.LogErrorInfo) {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	fail := func(message string, err error) ([]ItemKey, logging.LogErrorInfo) {
+		return nil, dbError(ctx, action, message, err)
+	}
+	rows, err := conn.QueryContext(ctx, query)
 	if err != nil {
 		return fail("Failed to get the shows", err)
 	}
