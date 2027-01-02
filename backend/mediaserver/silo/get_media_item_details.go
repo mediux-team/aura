@@ -406,7 +406,7 @@ func fetchSeasonsAndEpisodesForShow(ctx context.Context, msConfig config.Config_
 		return *logAction.Error
 	}
 
-	var seasons []models.MediaItemSeason
+	seasons := []models.MediaItemSeason{}
 	for _, siloSeason := range seasonsResp.Items {
 		season := models.MediaItemSeason{
 			RatingKey:    siloSeason.ContentID,

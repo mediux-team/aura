@@ -1,0 +1,25 @@
+---
+title: API Changes in v1.4.7
+description: What changed in the aura API between v1.4.6 and v1.4.7, for apps and scripts that use it.
+sidebar:
+  label: v1.4.7
+---
+
+These are the changes since v1.4.6. No endpoint or field was added, removed or renamed. `seasons` is now an empty list instead of `null` for a show without episodes.
+
+## Shows Without Episodes
+
+A show can be in the library without any episode files. On Plex, Emby, Jellyfin and Silo, its `series.seasons` was `null`. It is now `[]`, as it already was on Tofa.
+
+This applies wherever a show is returned with its seasons, like `media_item` in `GET /api/mediaserver/item` and `included_items` in `GET /api/mediux/sets/item`.
+
+```json
+"series": {
+  "seasons": [],
+  "season_count": 0,
+  "episode_count": 0,
+  "location": "/tv/Show"
+}
+```
+
+If your app checks for `null` to find these shows, check for an empty list too. Older aura versions still return `null`.

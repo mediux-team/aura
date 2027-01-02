@@ -270,7 +270,7 @@ func fetchSeasonsAndEpisodesForShow(ctx context.Context, msConfig config.Config_
 	itemInfo.LatestEpisodeAddedAt = latestEpisodeAddedAt
 
 	// Convert map to slice and sort by Season Number
-	var seasons []models.MediaItemSeason
+	seasons := []models.MediaItemSeason{}
 	for _, season := range seasonsMap {
 		seasons = append(seasons, *season)
 	}

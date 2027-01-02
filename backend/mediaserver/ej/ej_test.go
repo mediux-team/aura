@@ -362,3 +362,19 @@ func TestEJShowCounts(t *testing.T) {
 		t.Errorf("Fields = %q", fields)
 	}
 }
+
+func TestEJShowWithoutEpisodes(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"TotalRecordCount":0,"Items":[]}`))
+	}))
+	t.Cleanup(server.Close)
+
+	item := models.MediaItem{RatingKey: "400", Title: "Show"}
+	if Err := fetchSeasonsForShow(testContext(), config.Config_MediaServer{Type: "Jellyfin", URL: server.URL, UserID: "user"}, &item); Err.Message != "" {
+		t.Fatalf("fetchSeasonsForShow: %s", Err.Message)
+	}
+	// The API returns [] and not null
+	if item.Series.Seasons == nil || len(item.Series.Seasons) != 0 {
+		t.Errorf("seasons = %#v, want an empty list", item.Series.Seasons)
+	}
+}

@@ -1,3 +1,11 @@
+## [1.4.7] - 2027-01-01
+
+### Fixed
+
+- Fixed issue where the page of a show with no seasons or episodes in your library crashed. [#171](https://github.com/mediux-team/aura/issues/171) (Thanks to [trevorswanson](https://github.com/trevorswanson) for the detailed report!)
+
+---
+
 ## [1.4.6] - 2026-12-31
 
 ### Added

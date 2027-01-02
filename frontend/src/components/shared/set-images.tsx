@@ -367,8 +367,8 @@ function ShowSeasonImages({
   const episodeTitle = (season: number, episode?: number) => {
     const item = includedItems[tmdbID]?.media_item;
     return item?.series?.seasons
-      .find((s) => s.season_number === season)
-      ?.episodes.find((e) => e.episode_number === episode)?.title;
+      ?.find((s) => s.season_number === season)
+      ?.episodes?.find((e) => e.episode_number === episode)?.title;
   };
   const named = (heading: string) => (showName ? `${showName} · ${heading}` : heading);
 

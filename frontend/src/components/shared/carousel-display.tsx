@@ -503,7 +503,7 @@ export function hasSeason(
   if (!inServer || typeof inServer === "boolean") return false;
   const mediaItem = inServer as MediaItem;
   if (!mediaItem.series) return false;
-  const season = mediaItem.series.seasons.find((s) => s.season_number === season_number);
+  const season = mediaItem.series.seasons?.find((s) => s.season_number === season_number);
   return season !== undefined;
 }
 
@@ -521,14 +521,14 @@ export function hasEpisode(
   if (!mediaItem.series) {
     return false;
   }
-  const season = mediaItem.series.seasons.find((s) => s.season_number === season_number);
+  const season = mediaItem.series.seasons?.find((s) => s.season_number === season_number);
   if (!season) {
     return false;
   }
   if (episode_number == null) {
     return false;
   }
-  const episode = season.episodes.find((e) => e.episode_number === episode_number);
+  const episode = season.episodes?.find((e) => e.episode_number === episode_number);
   if (!episode) {
     return false;
   }

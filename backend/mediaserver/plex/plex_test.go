@@ -491,3 +491,19 @@ func TestOverlayRemovedFromManyEpisodesInParts(t *testing.T) {
 		t.Errorf("requests = %d, want 3 for 250 episodes", len(fake.changes))
 	}
 }
+
+func TestPlexShowWithoutEpisodes(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"MediaContainer":{"size":0}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	item := models.MediaItem{RatingKey: "show", Title: "Show"}
+	if Err := fetchSeasonsAndEpisodesForShow(testContext(), config.Config_MediaServer{Type: "Plex", URL: server.URL}, &item); Err.Message != "" {
+		t.Fatalf("fetchSeasonsAndEpisodesForShow: %s", Err.Message)
+	}
+	// The API returns [] and not null
+	if item.Series.Seasons == nil || len(item.Series.Seasons) != 0 {
+		t.Errorf("seasons = %#v, want an empty list", item.Series.Seasons)
+	}
+}

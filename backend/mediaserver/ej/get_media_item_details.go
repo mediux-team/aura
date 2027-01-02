@@ -209,7 +209,7 @@ func fetchSeasonsForShow(ctx context.Context, msConfig config.Config_MediaServer
 		return Err
 	}
 
-	var seasons []models.MediaItemSeason
+	seasons := []models.MediaItemSeason{}
 	var latestEpisodeAddedAt int64
 	for _, season := range ejResp.Items {
 		season := models.MediaItemSeason{
