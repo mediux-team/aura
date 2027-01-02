@@ -6,7 +6,7 @@ require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/gen2brain/gav1d v0.4.1
 	github.com/kanrichan/resvg-go v0.0.1
-	github.com/rs/zerolog v1.35.1
+	github.com/rs/zerolog v1.36.0
 	golang.org/x/image v0.49.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
@@ -18,26 +18,26 @@ require (
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
-	github.com/go-openapi/core/json v0.0.5 // indirect
-	github.com/go-openapi/go-yaml v0.1.0 // indirect
+	github.com/go-openapi/core/json v0.0.6 // indirect
+	github.com/go-openapi/go-yaml v0.2.1 // indirect
 	github.com/go-openapi/jsonpointer v1.0.6 // indirect
 	github.com/go-openapi/jsonreference v1.0.5 // indirect
-	github.com/go-openapi/spec v1.0.5 // indirect
-	github.com/go-openapi/swag/conv v0.31.0 // indirect
-	github.com/go-openapi/swag/jsonutils v0.31.0 // indirect
-	github.com/go-openapi/swag/loading v0.31.0 // indirect
-	github.com/go-openapi/swag/pools v0.31.0 // indirect
-	github.com/go-openapi/swag/stringutils v0.31.0 // indirect
-	github.com/go-openapi/swag/typeutils v0.31.0 // indirect
-	github.com/go-openapi/swag/yamlutils v0.31.0 // indirect
+	github.com/go-openapi/spec v1.0.6 // indirect
+	github.com/go-openapi/swag/conv v0.33.0 // indirect
+	github.com/go-openapi/swag/jsonutils v0.33.0 // indirect
+	github.com/go-openapi/swag/loading v0.33.0 // indirect
+	github.com/go-openapi/swag/pools v0.33.0 // indirect
+	github.com/go-openapi/swag/stringutils v0.33.0 // indirect
+	github.com/go-openapi/swag/typeutils v0.33.0 // indirect
+	github.com/go-openapi/swag/yamlutils v0.33.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/lestrrat-go/blackmagic v1.0.4 // indirect
 	github.com/lestrrat-go/dsig v1.5.1 // indirect
 	github.com/lestrrat-go/dsig-secp256k1 v1.0.0 // indirect
 	github.com/lestrrat-go/httpcc v1.0.2 // indirect
-	github.com/lestrrat-go/httprc/v3 v3.0.7 // indirect
-	github.com/lestrrat-go/jwx/v3 v3.6.1 // indirect
+	github.com/lestrrat-go/httprc/v3 v3.1.0 // indirect
+	github.com/lestrrat-go/jwx/v3 v3.6.3 // indirect
 	github.com/lestrrat-go/option/v2 v2.0.0 // indirect
 	github.com/ncruces/go-strftime v1.3.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
@@ -64,7 +64,7 @@ require (
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/robfig/cron/v3 v3.0.1
-	github.com/rs/cors v1.11.1
+	github.com/rs/cors v1.12.0
 	github.com/swaggo/http-swagger v1.3.4
 	github.com/swaggo/swag v1.16.6
 	golang.org/x/sys v0.51.0 // indirect

@@ -4,6 +4,11 @@
 
 - Fixed issue where the page of a show with no seasons or episodes in your library crashed. [#171](https://github.com/mediux-team/aura/issues/171) (Thanks to [trevorswanson](https://github.com/trevorswanson) for the detailed report!)
 
+### Updated
+
+- Updated the frontend dependencies to latest versions for better security and performance.
+- Updated the backend dependencies to latest versions for better security and performance.
+
 ---
 
 ## [1.4.6] - 2026-12-31
